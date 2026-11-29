@@ -36,3 +36,6 @@ assets/firmware/*
 
 # Entwicklernotizen: nur lokal, nicht im öffentlichen Repo
 docs/
+
+# Worktrees des Skills coding-with-ai:start-change
+.worktrees/

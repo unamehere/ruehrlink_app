@@ -1,19 +1,26 @@
 # Arbeitsweise mit Git
 
-Gilt für alle Repos des Projekts (`ruehrlink_esp`, `ruehrlink_app`, `ruehrlink_hardware`). Stand 13.11.2026.
+Gilt für alle Repos des Projekts (`ruehrlink_esp`, `ruehrlink_app`, `ruehrlink_hardware`). Stand 29.11.2026.
 
 ## Branches
 
 | Branch | Zweck | entsteht aus | geht zurück in |
 |---|---|---|---|
-| `main` (Hardware: `master`) | getesteter Stand – das, was auf Beta-Geräten läuft | – | – |
-| `develop` | Integration: alles Fertige, noch nicht an der Maschine getestet | `main` | `main` (Release) |
-| `feature/<kurz>` | neue Funktion, z. B. `feature/sequencer` | `develop` | `develop` |
-| `fix/<kurz>` | Fehler aus der Entwicklung, z. B. `fix/schuessel-status` | `develop` | `develop` |
-| `hotfix/<kurz>` | dringender Fehler im ausgelieferten Stand | `main` | `main` **und** `develop` |
+| `main` (Hardware: `master`) | letzter veröffentlichter Stand (Release) | – | – |
+| `development` | Integration: alles Fertige; jeder Push baut einen Entwicklungsbuild (App) | `main` | `main` (Release) |
+| `feature/<kurz>` | neue Funktion, z. B. `feature/sequencer` | `development` | `development` |
+| `fix/<kurz>` | Fehler aus der Entwicklung, z. B. `fix/schuessel-status` | `development` | `development` |
+| `hotfix/<kurz>` | dringender Fehler im ausgelieferten Stand | `main` | `main` **und** `development` |
 
 - Zusammenführen immer mit `git merge --no-ff`, damit der Branch in der Historie sichtbar bleibt.
-- Kleine reine Doku-Änderungen dürfen direkt auf `develop`.
+- Kleine reine Doku-Änderungen dürfen direkt auf `development`.
+- Jede Änderung in einem eigenen Worktree (`git worktree add ../_worktrees/<name> -b fix/<kurz> development`),
+  der Haupt-Checkout bleibt auf `development`.
+- **Nach dem Merge aufräumen:** Worktree entfernen (`git worktree remove …`), Branch lokal und auf GitHub löschen
+  (`git branch -d …`, `git push origin --delete …`). Der `--no-ff`-Merge-Commit hält fest, was der Branch war.
+- Größere Änderungen können mit dem Skill `coding-with-ai:start-change` laufen (Branch, Worktree, Abschluss mit
+  Merge in `development` und Aufräumen). Dessen Story/Spec/Plan unter `docs/` sind Entwicklernotizen und kommen
+  nicht ins öffentliche Repo.
 
 ## Commit-Nachrichten
 
@@ -36,13 +43,13 @@ unter **Unveröffentlicht** (Neu / Geändert / Behoben, in Nutzersprache). Reine
 ## Release
 
 1. Testplan an der echten Maschine durchlaufen (`ruehrlink_esp/docs/testplan.md`), Ergebnis eintragen.
-2. `develop` → `main` mergen, Tag `vX.Y.Z` (App) bzw. `fw-vX.Y.Z` (Firmware) setzen. App und Firmware haben **dieselbe Mittelzahl** (App 0.6.x ↔ Firmware 0.6.y): Der Patch zählt je Repo unabhängig, die Mittelzahl geht gemeinsam hoch, wenn beide betroffen sind (Funktion/API). Die App bringt immer eine Firmware mit gleicher Mittelzahl mit (`FIRMWARE_VERSION`), das prüfen `ci.yml` und `release.yml`. Technisch abgesichert bleibt es über `api`, `features` und `minApp` (siehe ruehrlink_esp/docs/updates.md).
+2. `development` → `main` mergen (`--no-ff`), Tag `vX.Y.Z` (App) bzw. `fw-vX.Y.Z` (Firmware) setzen. App und Firmware haben **dieselbe Mittelzahl** (App 0.6.x ↔ Firmware 0.6.y): Der Patch zählt je Repo unabhängig, die Mittelzahl geht gemeinsam hoch, wenn beide betroffen sind (Funktion/API). Die App bringt immer eine Firmware mit gleicher Mittelzahl mit (`FIRMWARE_VERSION`), das prüfen `ci.yml` und `release.yml`. Technisch abgesichert bleibt es über `api`, `features` und `minApp` (siehe ruehrlink_esp/docs/updates.md).
 3. Im `CHANGELOG.md` die Einträge unter „Unveröffentlicht“ in die neue Version verschieben (Datum dazu).
 4. Fehler aus Tests kommen in die Fehlerliste (`Ruehrlink/user_feedback/fehlerliste.md`, lokal, nicht im Repo).
 
 ### Entwicklungsbuilds
 
-Jeder Push auf `test/beta` baut automatisch eine signierte APK `<version>-dev.<lauf>` (z. B. `0.6.2-dev.57`):
+Jeder Push auf `development` baut automatisch eine signierte APK `<version>-dev.<lauf>` (z. B. `0.6.2-dev.57`):
 GitHub → Actions → Lauf „Release“ → Artifacts. Nichts wird veröffentlicht, der Download hält 14 Tage. Die
 Build-Nummer aller Builds sind die Minuten seit 1.1.2026, so lässt sich jede neuere APK über eine ältere
 installieren – egal ob Entwicklungsbuild, Testversion oder Release. Firmware-Entwicklungsbuilds werden **nie**

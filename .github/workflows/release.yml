@@ -1,5 +1,5 @@
 # Release-Pipeline App: Tag v<version> pushen → Tests → Release-APK bauen und signieren → Pre-Release
-# mit der APK. Jeder Push auf test/beta (und manueller Start) baut einen Entwicklungsbuild
+# mit der APK. Jeder Push auf development (und manueller Start) baut einen Entwicklungsbuild
 # <version>-dev.<lauf>: signiert, nur als Download unter Actions (14 Tage), nichts veröffentlicht.
 # Build-Nummer aller Builds = Minuten seit 2026 – steigt immer, damit jede neuere APK drüber installiert.
 #
@@ -12,7 +12,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
-    branches: [test/beta]
+    branches: [development]
   workflow_dispatch:
 
 permissions:
