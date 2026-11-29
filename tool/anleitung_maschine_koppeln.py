@@ -135,7 +135,8 @@ def bild2():
     return b
 
 
-def bild3():
+def wifi_seite(ziel):
+    """WiFi-Einstellungen; ziel = "ignorieren" (erst zurücksetzen) oder "connect" (danach verbinden)."""
     b = close_btn() + title("WiFi")
     b += text(DX + 230, DY + 140, "Off", 28, "#B9B6B0", 500)
     b += f'  <rect x="{DX + 272}" y="{DY + 116}" width="76" height="34" rx="17" fill="{PILL}"/>\n'
@@ -143,8 +144,17 @@ def bild3():
     b += text(DX + 395, DY + 140, "Ein", 28, WHITE, 600)
     b += pill(DX + 50, DY + 190, 520, 60, "Connect …", 30, rx=16)
     b += pill(DX + 50, DY + 272, 520, 60, "Netzwerk ignorieren …", 28, rx=16)
-    b += mark(DX + 50, DY + 190, 520, 60, 16)
+    y = DY + 272 if ziel == "ignorieren" else DY + 190
+    b += mark(DX + 50, y, 520, 60, 16)
     return b
+
+
+def bild3():
+    return wifi_seite("ignorieren")
+
+
+def bild5():
+    return wifi_seite("connect")
 
 
 def warte(cy):
@@ -162,14 +172,14 @@ def bild4():
     return b
 
 
-def bild5():
+def bild6():
     b = close_btn() + title("Verbinden")
     b += text(W / 2, DY + 210, "WiFi startet …", 34)
     b += warte(DY + 280)
     return b
 
 
-def bild6():
+def bild7():
     b = close_btn() + title("Verbinden")
     b += text(DX + 120, DY + 215, "SSID:", 34, WHITE, 500, "start")
     b += text(DX + 245, DY + 215, "KENWOOD", 34, WHITE, 600, "start")
@@ -185,10 +195,11 @@ def bild6():
 BILDER = {
     "01-startseite-zahnrad.svg": bild1,
     "02-einstellungen-wifi.svg": bild2,
-    "03-wifi-connect.svg": bild3,
+    "03-netzwerk-ignorieren.svg": bild3,
     "04-wiederherstellung.svg": bild4,
-    "05-wifi-startet.svg": bild5,
-    "06-ssid-angezeigt.svg": bild6,
+    "05-wifi-connect.svg": bild5,
+    "06-wifi-startet.svg": bild6,
+    "07-ssid-angezeigt.svg": bild7,
 }
 
 if __name__ == "__main__":

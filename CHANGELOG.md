@@ -7,6 +7,12 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ## Unveröffentlicht
 
+### Behoben
+
+- Einrichtung: Die Bildanleitung „Maschine koppeln“ zeigt jetzt den richtigen Ablauf – an der Maschine
+  erst „Netzwerk ignorieren …“, nach dem Zurücksetzen dann „Connect …“ (vorher stand „Connect …“ einen
+  Schritt zu früh).
+
 ## 0.6.1 – 27.11.2026
 
 Enthält Firmware 0.6.1 (Sicherheit). Alles aus der Testversion 0.6.1-rc.1 (unten) plus:

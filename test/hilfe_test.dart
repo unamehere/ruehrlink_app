@@ -105,7 +105,7 @@ void main() {
     await tester.tap(find.text("So geht's an der Maschine"));
     await tester.pumpAndSettle();
     expect(find.byType(MaschineKoppelnAnleitung), findsOneWidget);
-    expect(find.text('Bild 1 von 6'), findsOneWidget);
+    expect(find.text('Bild 1 von 7'), findsOneWidget);
   });
 
   testWidgets('Bildanleitung: blättern bis „Fertig“, dann zu', (tester) async {
@@ -126,11 +126,11 @@ void main() {
     await tester.pumpAndSettle();
 
     for (var i = 1; i < maschineKoppelnBilder.length; i++) {
-      expect(find.text('Bild $i von 6'), findsOneWidget);
+      expect(find.text('Bild $i von 7'), findsOneWidget);
       await tester.tap(find.text('Weiter'));
       await tester.pumpAndSettle();
     }
-    expect(find.text('Bild 6 von 6'), findsOneWidget);
+    expect(find.text('Bild 7 von 7'), findsOneWidget);
     expect(find.textContaining('SSID: KENWOOD'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
