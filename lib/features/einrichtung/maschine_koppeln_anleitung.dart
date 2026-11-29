@@ -9,10 +9,11 @@ import '../../ui/theme.dart';
 const maschineKoppelnBilder = [
   'assets/anleitung/maschine-koppeln/01-startseite-zahnrad.svg',
   'assets/anleitung/maschine-koppeln/02-einstellungen-wifi.svg',
-  'assets/anleitung/maschine-koppeln/03-wifi-connect.svg',
+  'assets/anleitung/maschine-koppeln/03-netzwerk-ignorieren.svg',
   'assets/anleitung/maschine-koppeln/04-wiederherstellung.svg',
-  'assets/anleitung/maschine-koppeln/05-wifi-startet.svg',
-  'assets/anleitung/maschine-koppeln/06-ssid-angezeigt.svg',
+  'assets/anleitung/maschine-koppeln/05-wifi-connect.svg',
+  'assets/anleitung/maschine-koppeln/06-wifi-startet.svg',
+  'assets/anleitung/maschine-koppeln/07-ssid-angezeigt.svg',
 ];
 
 List<String> _texte(AppLocalizations l10n) => [
@@ -22,6 +23,7 @@ List<String> _texte(AppLocalizations l10n) => [
   l10n.helpGuideStep4,
   l10n.helpGuideStep5,
   l10n.helpGuideStep6,
+  l10n.helpGuideStep7,
 ];
 
 /// Öffnet die blätterbare Bildanleitung „So geht's an der Maschine“ als Vollbild.
