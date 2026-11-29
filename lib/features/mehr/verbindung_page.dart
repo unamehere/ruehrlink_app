@@ -12,10 +12,14 @@ import '../../core/api/http_bridge_api.dart';
 import '../../core/discovery/bridge_discovery.dart';
 import '../../core/models/models.dart';
 import '../../l10n/l10n.dart';
+import '../../ui/hilfe_knopf.dart';
+import '../hilfe/hilfe_themen.dart';
 import '../../ui/layout.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/big_button.dart';
 import '../../ui/widgets/hint_card.dart';
+import '../einrichtung/setup_controller.dart';
+import 'storage_row.dart';
 
 /// Brücke wählen: Demo-Modus, im WLAN gefunden (mDNS) oder IP von Hand.
 /// Bei einer echten Brücke folgt die Kopplung aus api.md: Anfrage stellen, ein
@@ -47,6 +51,15 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
   Future<void> _useDemo() async {
     await ref.read(bridgeTargetProvider.notifier).select(const DemoTarget());
     if (mounted) context.go('/maschine');
+  }
+
+  /// Kein gekoppeltes Handy mehr da (App neu installiert, Handy gewechselt):
+  /// über die Einrichtung mit dem Code vom Etikett koppeln (Bluetooth). Ein
+  /// schon eingerichtetes Heim-WLAN und die Maschine erkennt sie und überspringt sie.
+  Future<void> _setupWithCode() async {
+    setState(() => _pairing = null);
+    ref.read(setupEntryProvider.notifier).set(SetupStep.bridge);
+    await ref.read(setupDoneProvider.notifier).set(false);
   }
 
   /// Kopplung anfragen und alle 2 s nachfragen, bis bestätigt oder abgelaufen.
@@ -81,7 +94,10 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
         return;
       }
     } on BridgeException catch (e) {
-      error = e.kind == BridgeErrorKind.rejected
+      error = e.statusCode == 429
+          // Firmware ≥ 0.6.1: eine andere Anfrage läuft noch (wird nicht ersetzt).
+          ? l10n.connectionPairBusy
+          : e.kind == BridgeErrorKind.rejected
           ? l10n.connectionPairTimeout
           : l10n.bridgeUnreachableHint;
     } finally {
@@ -100,10 +116,14 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final current = ref.watch(bridgeTargetProvider);
+    final storage = ref.watch(bridgeInfoProvider).value?.storage;
 
     if (_pairing != null) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.connectionPairTitle)),
+        appBar: AppBar(
+          title: Text(l10n.connectionPairTitle),
+          actions: const [HilfeKnopf(hilfeKopplungBestaetigen)],
+        ),
         body: AdaptivePage(
           primary: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -116,6 +136,8 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
               ),
               const SizedBox(height: Tokens.xl),
               const Center(child: CircularProgressIndicator()),
+              const SizedBox(height: Tokens.xl),
+              _NoOtherPhone(onPressed: _setupWithCode),
               const SizedBox(height: Tokens.xl),
               // Nur für Entwicklung: Firmware im Entwicklermodus.
               Text(
@@ -136,7 +158,10 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.connectionTitle)),
+      appBar: AppBar(
+        title: Text(l10n.connectionTitle),
+        actions: const [HilfeKnopf(hilfeVerbindung)],
+      ),
       body: AdaptivePage(
         primary: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -161,6 +186,11 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
                 }),
               ),
             ),
+            // Fehlt `storage` (ältere Firmware), keine Zeile.
+            if (storage != null) ...[
+              const SizedBox(height: Tokens.s),
+              StorageRow(storage),
+            ],
             if (current is! DemoTarget) ...[
               const SizedBox(height: Tokens.m),
               BigButton(
@@ -177,6 +207,8 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
                 text: _error!,
                 emphasized: true,
               ),
+              const SizedBox(height: Tokens.m),
+              _NoOtherPhone(onPressed: _setupWithCode),
             ],
           ],
         ),
@@ -271,6 +303,39 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// „Kein anderes Handy da?“ – Ausweg über den Code vom Etikett.
+class _NoOtherPhone extends StatelessWidget {
+  const _NoOtherPhone({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.connectionNoOtherPhone,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.connectionNoOtherPhoneText,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: Tokens.s),
+        BigButton(
+          label: l10n.connectionPairWithCode,
+          icon: Icons.qr_code_scanner_rounded,
+          kind: BigButtonKind.secondary,
+          onPressed: onPressed,
+        ),
+      ],
     );
   }
 }

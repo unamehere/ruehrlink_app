@@ -64,7 +64,7 @@ class Recipe {
           DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
       title: readString(json['title']),
       servings: readInt(json['servings'], 1),
-      photo: json['photo'] as String?,
+      photo: json['photo'] is String ? json['photo'] as String : null,
       tags: json['tags'] is List
           ? List.unmodifiable((json['tags'] as List).whereType<String>())
           : const [],
@@ -118,13 +118,22 @@ class Ingredient {
   final String name;
 
   /// Lässt sich mit der Waage abwiegen? Dann die Menge in Gramm, sonst `null`.
+  /// Flüssigkeiten in ml/l werden über die Dichte umgerechnet ([liquidDensity]).
   double? get grams => amount <= 0
       ? null
       : switch (unit.trim().toLowerCase()) {
           'g' => amount,
           'kg' => amount * 1000,
+          'ml' => amount * liquidDensity(name),
+          'l' => amount * 1000 * liquidDensity(name),
           _ => null,
         };
+
+  /// Mengenangabe in ml/l (die Waage zeigt dann „≈ … g“)?
+  bool get isVolume => switch (unit.trim().toLowerCase()) {
+    'ml' || 'l' => true,
+    _ => false,
+  };
 
   Ingredient scaled(double factor) =>
       Ingredient(amount: amount * factor, unit: unit, name: name);
@@ -141,6 +150,38 @@ class Ingredient {
     'unit': unit,
     'name': name,
   };
+}
+
+/// Einheiten zur Auswahl im Editor (in dieser Reihenfolge). `''` = ohne Einheit („2 Eier“).
+/// Abwiegen lassen sich g, kg, ml und l.
+const recipeUnits = [
+  'g',
+  'kg',
+  'ml',
+  'l',
+  'EL',
+  'TL',
+  'Prise',
+  'Msp.',
+  'Pck.',
+  'Stück',
+  '',
+];
+
+/// Dichte in g/ml für das Abwiegen von Flüssigkeiten; grob genug für die Toleranz der Waage
+/// (3 %). Unbekannt → wie Wasser.
+double liquidDensity(String name) {
+  final n = name.toLowerCase();
+  // „Öl“, „Rapsöl“, „Olivenöl extra“ – aber nicht „Kölsch“
+  if (n
+      .split(RegExp(r'[\s,()/-]+'))
+      .any((w) => w.endsWith('öl') || w.endsWith('oel'))) {
+    return 0.92;
+  }
+  if (n.contains('honig')) return 1.4;
+  if (n.contains('sirup')) return 1.33;
+  if (n.contains('milch') || n.contains('buttermilch')) return 1.03;
+  return 1.0;
 }
 
 /// Gleiche Zutaten (Name und Einheit, Groß-/Kleinschreibung egal) zusammenzählen; Reihenfolge
@@ -238,7 +279,7 @@ class RecipeStep {
 
   factory RecipeStep.fromJson(Json json) => RecipeStep(
     text: readString(json['text']),
-    photo: json['photo'] as String?,
+    photo: json['photo'] is String ? json['photo'] as String : null,
     ingredients: readList(json['ingredients'], Ingredient.fromJson),
     tool: Werkzeug.fromJson(json['tool']),
     machine: json['machine'] is Map
@@ -257,21 +298,60 @@ class RecipeStep {
 }
 
 /// Maschinenschritt im Rezept: entweder ein Programm ([programId])
-/// oder direkte Einzelwerte ([settings]).
+/// oder direkte Einzelwerte ([settings]), optional mit weiteren Phasen direkt im Anschluss
+/// ([then], z. B. 1 min Stufe min → 5 min Stufe 1). Der Kochmodus schickt alle Phasen als ein
+/// Programm, gestartet wird einmal am Gerät.
+///
+/// JSON: die Werte der ersten Phase wie bisher direkt im `machine`-Objekt, weitere Phasen als
+/// `then: [{temperature, time, speed}, …]`. Ältere Apps kennen `then` nicht und führen nur die
+/// erste Phase aus.
 class StepMachine {
-  const StepMachine.program(String this.programId) : settings = null;
-  const StepMachine.settings(MachineSettings this.settings) : programId = null;
+  const StepMachine.program(String this.programId)
+    : settings = null,
+      then = const [];
+  const StepMachine.settings(
+    MachineSettings this.settings, {
+    this.then = const [],
+  }) : programId = null;
+
+  /// Aus einer Liste von Phasen (mindestens eine).
+  factory StepMachine.phasen(List<MachineSettings> phasen) =>
+      StepMachine.settings(
+        phasen.first,
+        then: List.unmodifiable(phasen.skip(1)),
+      );
 
   final String? programId;
   final MachineSettings? settings;
 
+  /// Weitere Phasen nach [settings] (nur bei Einzelwerten).
+  final List<MachineSettings> then;
+
+  /// Alle Phasen in Reihenfolge; leer bei einem Programm.
+  List<MachineSettings> get phasen => [?settings, ...then];
+
+  /// Gesamtdauer aller Phasen in Sekunden (0 bei einem Programm).
+  int get gesamtS => phasen.fold(0, (sum, p) => sum + p.time);
+
   factory StepMachine.fromJson(Json json) => json['programId'] is String
       ? StepMachine.program(json['programId'] as String)
-      : StepMachine.settings(MachineSettings.fromJson(json));
+      : StepMachine.settings(
+          MachineSettings.fromJson(json),
+          then: List.unmodifiable(
+            readList(json['then'], MachineSettings.fromJson),
+          ),
+        );
 
-  Json toJson() =>
-      programId != null ? {'programId': programId} : settings!.toJson();
+  Json toJson() => programId != null
+      ? {'programId': programId}
+      : {
+          ...settings!.toJson(),
+          if (then.isNotEmpty) 'then': [for (final p in then) p.toJson()],
+        };
 }
+
+/// Höchstens so viele Phasen pro Maschinenschritt (Editor; die Brücke nimmt 20 Programmschritte).
+const maschinenPhasenMax = 6;
 
 /// Ergebnis von `PUT`/`DELETE /api/v1/recipes/{id}` mit `If-Match`.
 sealed class RecipeWriteResult {
@@ -293,6 +373,15 @@ class RecipeConflict extends RecipeWriteResult {
   final bool deleted;
 }
 
+Recipe? _tryRecipe(Json json) {
+  try {
+    final r = Recipe.fromJson(json);
+    return r.id.isEmpty ? null : r;
+  } on Object {
+    return null;
+  }
+}
+
 /// Antwort von `GET /api/v1/recipes?since=<rev>`.
 class RecipeChanges {
   const RecipeChanges({
@@ -307,7 +396,10 @@ class RecipeChanges {
 
   factory RecipeChanges.fromJson(Json json) => RecipeChanges(
     rev: readInt(json['rev']),
-    changed: readList(json['changed'], Recipe.fromJson),
+    // Ein unlesbares Rezept darf den Abgleich der übrigen nicht verhindern (F20).
+    changed: [
+      for (final r in readList(json['changed'], (j) => j)) ?_tryRecipe(r),
+    ],
     deleted: json['deleted'] is List
         ? List.unmodifiable((json['deleted'] as List).whereType<String>())
         : const [],

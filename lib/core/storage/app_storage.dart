@@ -55,11 +55,30 @@ class AppStorage {
   bool get scalePopup => _prefs.getBool(_kScalePopup) ?? true;
   Future<void> setScalePopup(bool on) => _prefs.setBool(_kScalePopup, on);
 
+  static const _kWeighAutoNext = 'weighAutoNext';
+
+  /// Kochmodus: nach erreichter Zielmenge von selbst zur nächsten Zutat (ab Werk aus).
+  bool get weighAutoNext => _prefs.getBool(_kWeighAutoNext) ?? false;
+  Future<void> setWeighAutoNext(bool on) => _prefs.setBool(_kWeighAutoNext, on);
+
+  static const _kTextSize = 'textSize';
+
+  /// Schriftgröße: 0 klein, 1 mittel (ab Werk), 2 groß.
+  int get textSize => _prefs.getInt(_kTextSize) ?? 1;
+  Future<void> setTextSize(int v) => _prefs.setInt(_kTextSize, v);
+
   static const _kSafetyHints = 'safetyHints';
 
   /// Sicherheitshinweise: 0 alle, 1 nur kritische, 2 aus.
   int get safetyHints => _prefs.getInt(_kSafetyHints) ?? 0;
   Future<void> setSafetyHints(int v) => _prefs.setInt(_kSafetyHints, v);
+
+  static const _kFeatureHintFw = 'featureHintFw';
+
+  /// Firmware-Version, zu der der Hinweis „Dafür braucht dein Rührlink ein Update“ schon kam.
+  String? get featureHintFw => _prefs.getString(_kFeatureHintFw);
+  Future<void> setFeatureHintFw(String fw) =>
+      _prefs.setString(_kFeatureHintFw, fw);
 }
 
 /// Wird in `main.dart` mit der geladenen Instanz überschrieben.

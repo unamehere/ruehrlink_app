@@ -10,17 +10,17 @@ import '../../core/api/bridge_providers.dart';
 import '../../core/models/models.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/format.dart';
+import '../../ui/hilfe_knopf.dart';
 import '../../ui/input.dart';
 import '../../ui/layout.dart';
 import '../../ui/theme.dart';
 import '../../ui/werkzeug.dart';
 import '../../ui/widgets/big_button.dart';
 import '../../ui/widgets/speed_slider.dart';
-import '../kochen/programs.dart';
+import '../hilfe/hilfe_themen.dart';
 import 'photo_picker.dart';
 import 'recipe_library.dart';
 import 'recipe_widgets.dart';
-import 'rezepte_hilfe.dart';
 
 /// Einfacher Rezept-Editor: Titel, Portionen, Tags, Foto, Zutaten, Schritte
 /// (Text, optional Wiegen oder Maschine – Programm oder Einzelwerte).
@@ -39,15 +39,43 @@ class _IngredientRow {
     : amount = TextEditingController(
         text: i == null || i.amount == 0 ? '' : formatAmount(i.amount),
       ),
-      unit = TextEditingController(text: i?.unit ?? 'g'),
+      unit = i?.unit.trim() ?? 'g',
       name = TextEditingController(text: i?.name ?? '');
 
-  final TextEditingController amount, unit, name;
+  final TextEditingController amount, name;
+
+  /// Aus [recipeUnits]; ältere Rezepte können eine eigene Einheit haben (bleibt wählbar).
+  String unit;
 
   void dispose() {
     amount.dispose();
-    unit.dispose();
     name.dispose();
+  }
+}
+
+/// Eine Phase eines Maschinenschritts (Temperatur, Zeit, Stufe).
+class _PhaseRow {
+  _PhaseRow([MachineSettings? m])
+    : temperature = TextEditingController(text: '${m?.temperature ?? 0}'),
+      time = TextEditingController(
+        text: m == null ? '' : formatDuration(m.time),
+      ),
+      speed = m?.speed ?? 0;
+
+  final TextEditingController temperature, time;
+  int? speed;
+
+  /// `null`, wenn Zeit oder Stufe fehlt.
+  MachineSettings? get built {
+    final t = parseDurationText(time.text);
+    final temp = int.tryParse(temperature.text.trim()) ?? 0;
+    if (t == null || t <= 0 || speed == null || temp < 0) return null;
+    return MachineSettings(temperature: temp, time: t, speed: speed!);
+  }
+
+  void dispose() {
+    temperature.dispose();
+    time.dispose();
   }
 }
 
@@ -58,41 +86,37 @@ class _StepRow {
       ingredients = [...?s?.ingredients.map(_IngredientRow.new)],
       tool = s?.tool,
       hasMachine = s?.machine != null,
-      useProgram = s?.machine?.programId != null,
-      programId = s?.machine?.programId,
-      temperature = TextEditingController(
-        text: '${s?.machine?.settings?.temperature ?? 0}',
-      ),
-      time = TextEditingController(
-        text: s?.machine?.settings == null
-            ? ''
-            : formatDuration(s!.machine!.settings!.time),
-      ),
-      speed = s?.machine?.settings?.speed;
+      phases = [
+        for (final m in s?.machine?.phasen ?? const <MachineSettings>[])
+          _PhaseRow(m),
+      ] {
+    if (phases.isEmpty) phases.add(_PhaseRow());
+  }
 
-  final TextEditingController text, temperature, time;
+  final TextEditingController text;
+
+  /// Phasen der Einzelwerte, mindestens eine (die zweite und weitere laufen direkt im Anschluss).
+  final List<_PhaseRow> phases;
   final String?
   photo; // Schrittfotos bleiben erhalten, werden hier (noch) nicht bearbeitet
   final List<_IngredientRow> ingredients;
   Werkzeug? tool;
   bool hasMachine;
-  bool useProgram;
-  String? programId;
-  int? speed;
 
   List<Ingredient> get builtIngredients => [
     for (final r in ingredients)
       if (r.name.text.trim().isNotEmpty)
         Ingredient(
           amount: _parseNumber(r.amount.text) ?? 0,
-          unit: r.unit.text.trim(),
+          unit: r.unit,
           name: r.name.text.trim(),
         ),
   ];
 
   void dispose() {
-    for (final c in [text, temperature, time]) {
-      c.dispose();
+    text.dispose();
+    for (final p in phases) {
+      p.dispose();
     }
     for (final r in ingredients) {
       r.dispose();
@@ -157,19 +181,13 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
       final ingredients = s.builtIngredients;
       StepMachine? machine;
       if (s.hasMachine) {
-        if (s.useProgram) {
-          if (s.programId == null) return null;
-          machine = StepMachine.program(s.programId!);
-        } else {
-          final time = parseDurationText(s.time.text);
-          final temp = int.tryParse(s.temperature.text.trim()) ?? 0;
-          if (time == null || time <= 0 || s.speed == null || temp < 0) {
-            return null;
-          }
-          machine = StepMachine.settings(
-            MachineSettings(temperature: temp, time: time, speed: s.speed!),
-          );
-        }
+        // Nur Einzelwerte mit Phasen; gespeicherte Box-Programme wählt man im Editor nicht mehr.
+        final phasen = [for (final p in s.phases) p.built];
+        if (phasen.any((p) => p == null)) return null;
+        // Die Brücke startet kein Programm, das mit „Motor aus ohne Wärme“ beginnt.
+        final erste = phasen.first!;
+        if (erste.speed == 0 && erste.temperature == 0) return null;
+        machine = StepMachine.phasen([for (final p in phasen) p!]);
       }
       if (text.isEmpty && ingredients.isEmpty && machine == null) continue;
       steps.add(
@@ -327,8 +345,6 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final caps = ref.watch(bridgeInfoProvider).value?.readyCaps;
-    final programs = ref.watch(bridgeProgramsProvider).value ?? const [];
-
     final basics = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -440,16 +456,40 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
       children: [
         Text(l10n.editorSteps, style: theme.textTheme.headlineSmall),
         const SizedBox(height: Tokens.s),
-        for (final (i, row) in _steps.indexed)
-          _StepEditor(
-            key: ObjectKey(row),
-            number: i + 1,
-            row: row,
-            caps: caps,
-            programs: programs,
-            onChanged: () => setState(() {}),
-            onRemove: () => setState(() => _steps.removeAt(i).dispose()),
-          ),
+        // Ziehen am Griff oder über das ⋮-Menü (nach oben/unten, davor/danach einfügen).
+        ReorderableListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          buildDefaultDragHandles: false,
+          itemCount: _steps.length,
+          onReorderItem: (from, to) =>
+              setState(() => _steps.insert(to, _steps.removeAt(from))),
+          itemBuilder: (context, i) {
+            final row = _steps[i];
+            return _StepEditor(
+              key: ObjectKey(row),
+              index: i,
+              count: _steps.length,
+              row: row,
+              caps: caps,
+              onChanged: () => setState(() {}),
+              onAction: (a) => setState(() {
+                switch (a) {
+                  case _StepAction.up:
+                    _steps.insert(i - 1, _steps.removeAt(i));
+                  case _StepAction.down:
+                    _steps.insert(i + 1, _steps.removeAt(i));
+                  case _StepAction.insertBefore:
+                    _steps.insert(i, _StepRow());
+                  case _StepAction.insertAfter:
+                    _steps.insert(i + 1, _StepRow());
+                  case _StepAction.remove:
+                    _steps.removeAt(i).dispose();
+                }
+              }),
+            );
+          },
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -469,7 +509,7 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
           title: Text(
             widget.id == null ? l10n.editorNewTitle : l10n.editorEditTitle,
           ),
-          actions: const [RezepteHilfeButton()],
+          actions: const [HilfeKnopf(hilfeEditor)],
         ),
         body: AdaptivePage(
           primary: basics,
@@ -497,7 +537,7 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
     } else {
       image = AspectRatio(
         aspectRatio: 16 / 10,
-        child: RecipeIllustration(title: _title.text),
+        child: const RecipeIllustration(),
       );
     }
     return ClipRRect(
@@ -522,70 +562,128 @@ class _IngredientEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final name = TextField(
+      controller: row.name,
+      onChanged: (_) => onChanged?.call(),
+      textCapitalization: TextCapitalization.sentences,
+      decoration: InputDecoration(labelText: l10n.editorIngredientName),
+    );
+    final amount = TextField(
+      controller: row.amount,
+      onChanged: (_) => onChanged?.call(),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))],
+      decoration: InputDecoration(labelText: l10n.editorAmount),
+    );
+    final unit = DropdownButtonFormField<String>(
+      initialValue: row.unit,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: l10n.editorUnit),
+      items: [
+        for (final u in {...recipeUnits, row.unit})
+          DropdownMenuItem(
+            value: u,
+            child: Text(
+              u.isEmpty ? l10n.editorUnitNone : u,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: (u) {
+        if (u == null) return;
+        row.unit = u;
+        onChanged?.call();
+      },
+    );
+    final remove = IconButton(
+      tooltip: l10n.editorRemove,
+      onPressed: onRemove,
+      icon: const Icon(Icons.close_rounded),
+    );
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: Tokens.s),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 96,
-            child: TextField(
-              controller: row.amount,
-              onChanged: (_) => onChanged?.call(),
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
+      padding: const EdgeInsets.only(bottom: Tokens.m),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // Breit (Tablet, quer): alles in einer Zeile, die Zutat bekommt den Rest.
+          if (box.maxWidth >= 600) {
+            return Row(
+              children: [
+                SizedBox(width: 120, child: amount),
+                const SizedBox(width: Tokens.s),
+                SizedBox(width: 140, child: unit),
+                const SizedBox(width: Tokens.s),
+                Expanded(child: name),
+                remove,
               ],
-              decoration: InputDecoration(labelText: l10n.editorAmount),
-            ),
-          ),
-          const SizedBox(width: Tokens.s),
-          SizedBox(
-            width: 80,
-            child: TextField(
-              controller: row.unit,
-              onChanged: (_) => onChanged?.call(),
-              decoration: InputDecoration(labelText: l10n.editorUnit),
-            ),
-          ),
-          const SizedBox(width: Tokens.s),
-          Expanded(
-            child: TextField(
-              controller: row.name,
-              onChanged: (_) => onChanged?.call(),
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.editorIngredientName),
-            ),
-          ),
-          IconButton(
-            tooltip: l10n.editorRemove,
-            onPressed: onRemove,
-            icon: const Icon(Icons.close_rounded),
-          ),
-        ],
+            );
+          }
+          // Handy: Zutat über die ganze Breite, darunter Menge und Einheit –
+          // sonst bleibt vom Namen nur „Zuc“ übrig.
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    name,
+                    const SizedBox(height: Tokens.s),
+                    Row(
+                      children: [
+                        Expanded(child: amount),
+                        const SizedBox(width: Tokens.s),
+                        Expanded(child: unit),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Padding(padding: const EdgeInsets.only(top: 4), child: remove),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
+enum _StepAction { up, down, insertBefore, insertAfter, remove }
+
+PopupMenuItem<_StepAction> _menuItem(
+  _StepAction value,
+  IconData icon,
+  String label, {
+  bool enabled = true,
+}) => PopupMenuItem(
+  value: value,
+  enabled: enabled,
+  child: Row(
+    children: [
+      Icon(icon),
+      const SizedBox(width: Tokens.m),
+      Flexible(child: Text(label)),
+    ],
+  ),
+);
+
 class _StepEditor extends StatelessWidget {
   const _StepEditor({
     super.key,
-    required this.number,
+    required this.index,
+    required this.count,
     required this.row,
     required this.caps,
-    required this.programs,
     required this.onChanged,
-    required this.onRemove,
+    required this.onAction,
   });
 
-  final int number;
+  final int index;
+  final int count;
   final _StepRow row;
   final ApplianceCaps? caps;
-  final List<Program> programs;
   final VoidCallback onChanged;
-  final VoidCallback onRemove;
+  final ValueChanged<_StepAction> onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -601,16 +699,57 @@ class _StepEditor extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  ReorderableDragStartListener(
+                    index: index,
+                    child: Tooltip(
+                      message: l10n.editorStepDrag,
+                      child: const Padding(
+                        padding: EdgeInsets.fromLTRB(0, 8, 8, 8),
+                        child: Icon(Icons.drag_indicator_rounded, size: 28),
+                      ),
+                    ),
+                  ),
                   Expanded(
                     child: Text(
-                      l10n.editorStepNumber(number),
+                      l10n.editorStepNumber(index + 1),
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
-                  IconButton(
-                    tooltip: l10n.editorRemove,
-                    onPressed: onRemove,
-                    icon: const Icon(Icons.delete_outline_rounded),
+                  PopupMenuButton<_StepAction>(
+                    tooltip: l10n.editorStepMenu,
+                    icon: const Icon(Icons.more_vert_rounded),
+                    onSelected: onAction,
+                    itemBuilder: (context) => [
+                      _menuItem(
+                        _StepAction.up,
+                        Icons.arrow_upward_rounded,
+                        l10n.editorStepUp,
+                        enabled: index > 0,
+                      ),
+                      _menuItem(
+                        _StepAction.down,
+                        Icons.arrow_downward_rounded,
+                        l10n.editorStepDown,
+                        enabled: index < count - 1,
+                      ),
+                      const PopupMenuDivider(),
+                      _menuItem(
+                        _StepAction.insertBefore,
+                        Icons.vertical_align_top_rounded,
+                        l10n.editorStepInsertBefore,
+                      ),
+                      _menuItem(
+                        _StepAction.insertAfter,
+                        Icons.vertical_align_bottom_rounded,
+                        l10n.editorStepInsertAfter,
+                      ),
+                      const PopupMenuDivider(),
+                      _menuItem(
+                        _StepAction.remove,
+                        Icons.delete_outline_rounded,
+                        l10n.editorRemove,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -701,49 +840,96 @@ class _StepEditor extends StatelessWidget {
     final theme = Theme.of(context);
     return [
       const SizedBox(height: Tokens.s),
-      SegmentedButton<bool>(
-        segments: [
-          ButtonSegment(value: false, label: Text(l10n.editorMachineValues)),
-          ButtonSegment(value: true, label: Text(l10n.editorMachineProgram)),
-        ],
-        selected: {row.useProgram},
-        onSelectionChanged: (v) {
-          row.useProgram = v.first;
-          onChanged();
-        },
-      ),
-      const SizedBox(height: Tokens.s),
-      if (row.useProgram)
-        if (programs.isEmpty && row.programId == null)
-          Text(l10n.editorProgramNone, style: theme.textTheme.bodyMedium)
-        else
-          DropdownButtonFormField<String>(
-            initialValue: row.programId,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l10n.editorProgramChoose),
-            items: [
-              for (final p in programs)
-                DropdownMenuItem(value: p.id, child: Text(p.name)),
-              if (row.programId != null &&
-                  !programs.any((p) => p.id == row.programId))
-                DropdownMenuItem(
-                  value: row.programId,
-                  child: Text(row.programId!),
+      ...[
+        for (final (i, phase) in row.phases.indexed) ...[
+          if (i > 0) ...[
+            const SizedBox(height: Tokens.m),
+            Row(
+              children: [
+                const Icon(Icons.subdirectory_arrow_right_rounded),
+                const SizedBox(width: Tokens.s),
+                Expanded(
+                  child: Text(
+                    l10n.editorPhaseNumber(i + 1),
+                    style: theme.textTheme.titleSmall,
+                  ),
                 ),
-            ],
-            onChanged: (v) {
-              row.programId = v;
-              onChanged();
-            },
-          )
-      else ...[
+                IconButton(
+                  tooltip: l10n.editorPhaseRemove,
+                  onPressed: () {
+                    row.phases.removeAt(i).dispose();
+                    onChanged();
+                  },
+                  icon: const Icon(Icons.remove_circle_outline_rounded),
+                ),
+              ],
+            ),
+          ],
+          _PhaseEditor(
+            key: ObjectKey(phase),
+            phase: phase,
+            caps: caps,
+            onChanged: onChanged,
+          ),
+        ],
+        if (_ersteOhneMotor(row.phases.first)) ...[
+          const SizedBox(height: Tokens.s),
+          Text(
+            l10n.editorPhaseFirstOff,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
+        if (row.phases.length < maschinenPhasenMax)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () {
+                // Neue Phase übernimmt die Werte der letzten – meist ändert sich nur Stufe/Zeit.
+                row.phases.add(_PhaseRow(row.phases.last.built));
+                onChanged();
+              },
+              icon: const Icon(Icons.add_rounded),
+              label: Text(l10n.editorPhaseAdd),
+            ),
+          ),
+      ],
+    ];
+  }
+}
+
+/// Erste Phase „Motor aus ohne Wärme“? Nimmt die Brücke nicht an (`first_step`).
+bool _ersteOhneMotor(_PhaseRow p) =>
+    p.speed == 0 && (int.tryParse(p.temperature.text.trim()) ?? 0) == 0;
+
+/// Regler einer Phase: Temperatur, Zeit, Stufe (wie bisher für den ganzen Schritt).
+class _PhaseEditor extends StatelessWidget {
+  const _PhaseEditor({
+    super.key,
+    required this.phase,
+    required this.caps,
+    required this.onChanged,
+  });
+
+  final _PhaseRow phase;
+  final ApplianceCaps? caps;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Row(
           children: [
             Expanded(
               child: TextField(
-                controller: row.temperature,
+                controller: phase.temperature,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                onChanged: (_) => onChanged(),
                 decoration: InputDecoration(
                   labelText: l10n.dialTemperature,
                   helperText: l10n.editorTempHint,
@@ -753,7 +939,7 @@ class _StepEditor extends StatelessWidget {
             const SizedBox(width: Tokens.s),
             Expanded(
               child: TextField(
-                controller: row.time,
+                controller: phase.time,
                 keyboardType: TextInputType.number,
                 inputFormatters: [DurationDigitsFormatter()],
                 decoration: InputDecoration(
@@ -766,33 +952,29 @@ class _StepEditor extends StatelessWidget {
         ),
         const SizedBox(height: Tokens.s),
         if (caps != null)
-          DropdownButtonFormField<int>(
-            initialValue: caps!.speedOption(row.speed ?? -1) == null
-                ? null
-                : row.speed,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l10n.dialSpeed),
-            items: [
-              for (final o in caps!.speeds)
-                DropdownMenuItem(
-                  value: o.v,
-                  child: Text(speedText(context, caps, o.v)),
-                ),
-            ],
+          // Derselbe Regler wie im Maschinen-Tab: Rührintervall | Aus | min 1 … 6 max.
+          SpeedSlider(
+            label: l10n.dialSpeed,
+            options: caps!.speeds,
+            selected: phase.speed ?? 0,
+            framed: false,
             onChanged: (v) {
-              row.speed = v;
+              phase.speed = v;
               onChanged();
             },
           )
         else
           TextFormField(
-            initialValue: row.speed?.toString() ?? '',
+            initialValue: phase.speed?.toString() ?? '',
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(labelText: l10n.dialSpeed),
-            onChanged: (v) => row.speed = int.tryParse(v),
+            onChanged: (v) {
+              phase.speed = int.tryParse(v);
+              onChanged();
+            },
           ),
       ],
-    ];
+    );
   }
 }

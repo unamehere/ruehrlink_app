@@ -15,16 +15,21 @@ import 'features/kochen/sequence_nudge.dart';
 import 'features/waage/scale.dart';
 import 'features/waage/scale_sheet.dart';
 import 'features/maschine/maschine_page.dart';
+import 'features/mehr/maschine_koppeln_page.dart';
 import 'features/mehr/update_page.dart';
 import 'features/mehr/mehr_page.dart';
 import 'features/mehr/pair_request_watcher.dart';
+import 'features/mehr/problem_melden_page.dart';
 import 'features/mehr/verbindung_page.dart';
 import 'features/rezepte/kochmodus_page.dart';
 import 'features/rezepte/recipe_editor_page.dart';
 import 'features/rezepte/recipe_page.dart';
+import 'features/rezepte/rezept_teilen.dart';
+import 'features/rezepte/rezept_vorschau_page.dart';
 import 'features/rezepte/rezepte_page.dart';
 import 'l10n/l10n.dart';
 import 'ui/layout.dart';
+import 'ui/text_size.dart';
 import 'ui/theme.dart';
 
 class RuehrlinkApp extends ConsumerStatefulWidget {
@@ -81,6 +86,7 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
       GlobalWidgetsLocalizations.delegate,
     ],
     routerConfig: ref.watch(routerProvider),
+    builder: (context, child) => AppTextScale(child: child!),
   );
 }
 
@@ -105,6 +111,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: _tabs.first.path,
     refreshListenable: refresh,
     redirect: (context, state) {
+      // Datei-Adressen aus „Öffnen mit“ (content://, file://) sind keine Seiten der App; die Datei selbst
+      // kommt über den Kanal in MainActivity (RezeptEmpfangWatcher).
+      final scheme = state.uri.scheme;
+      if (scheme == 'content' || scheme == 'file') return _tabs.first.path;
       final done = ref.read(setupDoneProvider);
       final inSetup = state.matchedLocation == '/einrichtung';
       if (!done && !inSetup) return '/einrichtung';
@@ -119,9 +129,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => PairRequestWatcher(
           child: SequenceNudgeWatcher(
-            child: ScalePopupWatcher(
-              shell: shell,
-              child: AppShell(shell: shell),
+            child: RezeptEmpfangWatcher(
+              child: ScalePopupWatcher(
+                shell: shell,
+                child: AppShell(shell: shell),
+              ),
             ),
           ),
         ),
@@ -144,6 +156,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'neu',
                     parentNavigatorKey: _rootNavigator,
                     builder: (context, state) => const RecipeEditorPage(),
+                  ),
+                  GoRoute(
+                    path: 'uebernehmen',
+                    parentNavigatorKey: _rootNavigator,
+                    builder: (context, state) => const RezeptVorschauPage(),
                   ),
                   GoRoute(
                     path: ':id',
@@ -197,6 +214,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'hinweise',
                     builder: (context, state) => const NudgeSettingsPage(),
+                  ),
+                  GoRoute(
+                    path: 'problem',
+                    builder: (context, state) => const ProblemMeldenPage(),
+                  ),
+                  GoRoute(
+                    path: 'maschine-koppeln',
+                    builder: (context, state) => const MaschineKoppelnPage(),
                   ),
                 ],
               ),

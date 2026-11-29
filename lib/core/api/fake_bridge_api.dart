@@ -91,6 +91,7 @@ class FakeBridgeApi implements BridgeApi {
       name: 'Rührlink (Demo)',
       fw: '0.1.0',
       api: 1,
+      features: const {...legacyFeatures, 'machine.repair', 'reset.wipe'},
       storage: const StorageInfo(
         backend: 'sd',
         totalKB: 30000000,
@@ -183,6 +184,11 @@ class FakeBridgeApi implements BridgeApi {
           caps.tooFastWhenHot(v.speed)) {
         throw const BridgeException(BridgeErrorKind.rejected, 400, 'hot_speed');
       }
+    }
+    // Wie die Brücke: ein Programm darf nicht mit „Motor aus, ohne Hitze“ beginnen.
+    final first = program.steps.first.settings;
+    if (first.speed == 0 && first.temperature == 0) {
+      throw const BridgeException(BridgeErrorKind.rejected, 400, 'first_step');
     }
     _seqSteps = program.steps;
     _applyStep(0);
@@ -295,6 +301,13 @@ class FakeBridgeApi implements BridgeApi {
                 if (e.value > since) e.key,
             ],
     );
+  }
+
+  @override
+  Future<Recipe?> recipe(String id) async {
+    await _wait();
+    final r = _recipes[id];
+    return r == null ? null : Recipe.fromJson(r);
   }
 
   @override
@@ -423,6 +436,18 @@ class FakeBridgeApi implements BridgeApi {
     });
   }
 
+  /// Demo: Kopplung vergessen – die Maschine ist getrennt, bis sie neu gekoppelt wird.
+  @override
+  Future<void> repairMachine() async {
+    await _wait();
+    if (_status.active || _status.running || _seq.active) {
+      throw const BridgeException(BridgeErrorKind.rejected, 409, 'busy');
+    }
+    _onboard?.cancel();
+    _paired = false;
+    _update(ApplianceStatus.disconnected);
+  }
+
   Timer? _pairTimer;
   bool? _pairApproved; // null = keine Anfrage
 
@@ -471,7 +496,19 @@ class FakeBridgeApi implements BridgeApi {
   }
 
   @override
-  Future<void> reset() async {
+  Future<Json> diag() async {
+    await _wait();
+    return {
+      'fw': '0.1.0',
+      'uptimeS': 42,
+      'resetReason': 'poweron',
+      'appliance': {'connected': _status.connected, 'active': _status.active},
+      'log': 'I (42) demo: Demo-Modus, kein echtes Log\n',
+    };
+  }
+
+  @override
+  Future<void> reset({bool wipe = false}) async {
     await _wait();
     _paired = false;
     _update(ApplianceStatus.disconnected);

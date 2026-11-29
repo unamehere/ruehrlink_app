@@ -12,8 +12,10 @@ void main() {
 {
   "id": "98C0",
   "name": "Rührlink",
-  "fw": "0.1.0",
+  "fw": "0.4.0",
   "api": 1,
+  "apiSupported": [1],
+  "features": ["scale", "scale.tare", "sequence"],
   "storage": {"backend": "sd", "totalKB": 30000000, "freeKB": 29000000},
   "appliance": {
     "paired": true,
@@ -48,6 +50,49 @@ void main() {
     expect(caps.remoteStart, isFalse);
     // Rundreise: toJson ergibt wieder dasselbe JSON.
     expect(info.toJson(), _json(raw));
+  });
+
+  test('GET /info: api und Fähigkeiten', () {
+    BridgeInfo info(Map<String, Object?> j) =>
+        BridgeInfo.fromJson({'id': 'X', 'fw': '0.3.3', ...j});
+    // Firmware 0.3.x: api 1, aber noch keine features → alles, was 0.3 konnte.
+    final alt = info({'api': 1});
+    expect(alt.compat, BridgeCompat.ok);
+    expect(alt.apiSupported, [1]);
+    expect(alt.has('scale.tare'), isTrue);
+    // ganz ohne api → wie 1
+    expect(info({}).compat, BridgeCompat.ok);
+    // fehlende Fähigkeit, unbekannte ignoriert
+    final neu = info({
+      'api': 1,
+      'features': ['scale', 'zukunft'],
+    });
+    expect(neu.has('scale'), isTrue);
+    expect(neu.has('scale.tare'), isFalse);
+    // API passt nicht → nur Status, Steuern gesperrt
+    const appliance = {
+      'connected': true,
+      'caps': {'model': 'm', 'speeds': <Object>[]},
+    };
+    final zuNeu = info({
+      'api': 2,
+      'apiSupported': [2],
+      'appliance': appliance,
+    });
+    expect(zuNeu.compat, BridgeCompat.appTooOld);
+    expect(zuNeu.readyCaps, isNull);
+    expect(
+      info({'api': 0, 'appliance': appliance}).compat,
+      BridgeCompat.bridgeTooOld,
+    );
+    // neue Firmware, die die alte API noch mitspricht
+    final beide = info({
+      'api': 2,
+      'apiSupported': [1, 2],
+      'appliance': appliance,
+    });
+    expect(beide.compat, BridgeCompat.ok);
+    expect(beide.readyCaps, isNotNull);
   });
 
   test('WebSocket-Nachrichten', () {
@@ -133,6 +178,34 @@ void main() {
       ],
     });
     expect((back['steps'] as List)[2], (_json(raw)['steps'] as List)[2]);
+  });
+
+  test('Maschinenschritt mit Phasen (then)', () {
+    final m = StepMachine.fromJson(
+      _json(
+        '{"temperature":0,"time":60,"speed":1,'
+        '"then":[{"temperature":0,"time":300,"speed":2},'
+        '{"temperature":37,"time":600,"speed":0}]}',
+      ),
+    );
+    expect(
+      m.settings,
+      const MachineSettings(temperature: 0, time: 60, speed: 1),
+    );
+    expect(m.phasen.map((p) => p.time), [60, 300, 600]);
+    expect(m.gesamtS, 960);
+    expect(StepMachine.fromJson(m.toJson()).toJson(), m.toJson());
+    // ohne weitere Phasen: kein `then` im JSON (ältere Apps/Box sehen nichts Neues)
+    const eins = StepMachine.settings(
+      MachineSettings(temperature: 0, time: 60, speed: 1),
+    );
+    expect(eins.toJson().containsKey('then'), isFalse);
+    expect(eins.phasen.length, 1);
+    expect(StepMachine.phasen(m.phasen).toJson(), m.toJson());
+    // Programm: keine Phasen
+    expect(const StepMachine.program('x').phasen, isEmpty);
+    // ältere App (liest nur temperature/time/speed) bekommt Phase 1
+    expect(MachineSettings.fromJson(m.toJson()), m.settings);
   });
 
   test('Programm', () {

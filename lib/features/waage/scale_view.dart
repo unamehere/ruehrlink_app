@@ -15,6 +15,15 @@ import 'scale.dart';
 /// grau → bernstein (fast) → grün (passt) → rot (zu viel), kurze Vibration beim Erreichen.
 ///
 /// Einsetzbar im Kochmodus (Schritt mit `weigh`), im Waage-Fenster des Koch-Tabs usw.
+/// So lange muss das Gewicht ruhig im Zielbereich liegen, bevor es als „fertig eingewogen“ gilt.
+const scaleSettleTime = Duration(milliseconds: 2500);
+
+/// Danach bleibt „Passt!“ so lange sichtbar (mit Balken und „Hier bleiben“), bevor es weitergeht.
+const scaleAdvanceDelay = Duration(seconds: 3);
+
+/// Ruhig heißt: Das Gewicht ändert sich um höchstens so viel (Rieseln zählt nicht als ruhig).
+double scaleStillTolerance(double target) => (target * 0.01).clamp(2, 5);
+
 class ScaleView extends ConsumerStatefulWidget {
   const ScaleView({
     super.key,
@@ -23,6 +32,7 @@ class ScaleView extends ConsumerStatefulWidget {
     this.size = 240,
     this.autoTare = false,
     this.onReached,
+    this.onSettled,
   });
 
   /// Beim ersten Messwert einmal Tara setzen (Kochmodus: jede Zutat für sich wiegen).
@@ -30,6 +40,12 @@ class ScaleView extends ConsumerStatefulWidget {
 
   /// Wird einmal aufgerufen, wenn das Gewicht in den Zielbereich kommt.
   final VoidCallback? onReached;
+
+  /// Wird einmal aufgerufen, wenn das Gewicht [scaleSettleTime] ruhig im Zielbereich lag und
+  /// danach [scaleAdvanceDelay] lang „Passt!“ zu sehen war (für „automatisch zur nächsten
+  /// Zutat“). Ändert sich das Gewicht oder verlässt es den Bereich, beginnt die Zeit neu;
+  /// „Hier bleiben“ bricht ab.
+  final VoidCallback? onSettled;
 
   /// Zielmenge in Gramm (`null` = einfach wiegen).
   final double? target;
@@ -49,6 +65,11 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
   bool _taring = false;
   bool _autoTared = false;
   bool _reached = false;
+  bool _settled = false;
+  Timer? _settle;
+  double? _settleFrom;
+  Timer? _advance;
+  bool _stay = false;
   ScaleZone? _lastZone;
 
   @override
@@ -61,6 +82,8 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
   @override
   void dispose() {
     _tick.cancel();
+    _settle?.cancel();
+    _advance?.cancel();
     super.dispose();
   }
 
@@ -78,6 +101,19 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
     }
   }
 
+  void _cancelAdvance() {
+    _advance?.cancel();
+    _advance = null;
+  }
+
+  /// „Hier bleiben“: für diese Zutat nicht mehr automatisch weiter.
+  void _stayHere() => setState(() {
+    _stay = true;
+    _settle?.cancel();
+    _settle = null;
+    _cancelAdvance();
+  });
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -91,8 +127,11 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
         DateTime.now().difference(reading.at) < scaleStaleAfter;
     final net = live ? reading.net : null;
     final target = widget.target;
+    // Tara gibt es erst mit Fähigkeit `scale.tare` (alle bisherigen Firmwares haben sie).
+    final canTare =
+        ref.watch(bridgeInfoProvider).value?.has('scale.tare') ?? true;
 
-    if (widget.autoTare && live && !_autoTared) {
+    if (widget.autoTare && canTare && live && !_autoTared) {
       _autoTared = true;
       // nach dem Bauen, nicht währenddessen (setState in _tare)
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -100,7 +139,7 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
       });
     }
     // Erst nach der Auto-Tara bewerten, sonst zählt der Schüsselinhalt mit.
-    final settled = !widget.autoTare || (_autoTared && !_taring);
+    final settled = !widget.autoTare || !canTare || (_autoTared && !_taring);
     final zone = net != null && target != null && settled
         ? scaleZone(net, target)
         : null;
@@ -113,6 +152,40 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
           WidgetsBinding.instance.addPostFrameCallback((_) => cb());
         }
       }
+    }
+    if (zone == ScaleZone.onTarget && net != null && !_stay) {
+      // Noch in Bewegung (z. B. Mehl rieselt nach)? Dann Zeit neu beginnen.
+      final from = _settleFrom;
+      if (from != null && (net - from).abs() > scaleStillTolerance(target!)) {
+        _settle?.cancel();
+        _settle = null;
+        _cancelAdvance();
+      }
+      if (_settle == null &&
+          _advance == null &&
+          !_settled &&
+          widget.onSettled != null) {
+        _settleFrom = net;
+        _settle = Timer(scaleSettleTime, () {
+          _settle = null;
+          if (!mounted || _settled) return;
+          setState(() {
+            _advance = Timer(scaleAdvanceDelay, () {
+              if (!mounted || _settled) return;
+              setState(() {
+                _advance = null;
+                _settled = true;
+              });
+              widget.onSettled?.call();
+            });
+          });
+        });
+      }
+    } else {
+      _settle?.cancel();
+      _settle = null;
+      _settleFrom = null;
+      _cancelAdvance();
     }
     _lastZone = zone;
 
@@ -200,25 +273,67 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
           ),
         ),
         const SizedBox(height: Tokens.m),
-        SizedBox(
-          height: 28,
-          child: Text(
-            hint,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: zone == null ? scheme.onSurfaceVariant : color,
-              fontWeight: zone == ScaleZone.onTarget ? FontWeight.w600 : null,
+        if (_advance != null)
+          _Advancing(color: color, onStay: _stayHere)
+        else
+          SizedBox(
+            height: 28,
+            child: Text(
+              hint,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: zone == null ? scheme.onSurfaceVariant : color,
+                fontWeight: zone == ScaleZone.onTarget ? FontWeight.w600 : null,
+              ),
             ),
           ),
-        ),
         const SizedBox(height: Tokens.m),
         BigButton(
           label: l10n.scaleTare,
           icon: Icons.exposure_zero_rounded,
           kind: BigButtonKind.secondary,
           busy: _taring,
-          onPressed: live ? _tare : null,
+          onPressed: live && canTare ? _tare : null,
         ),
+      ],
+    );
+  }
+}
+
+/// „Passt!“ mit ablaufendem Balken, bevor es zur nächsten Zutat geht.
+class _Advancing extends StatelessWidget {
+  const _Advancing({required this.color, required this.onStay});
+
+  final Color color;
+  final VoidCallback onStay;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.scaleAdvancing,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: Tokens.s),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: scaleAdvanceDelay,
+          builder: (context, v, _) => LinearProgressIndicator(
+            value: v,
+            minHeight: 6,
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        TextButton(onPressed: onStay, child: Text(l10n.scaleStay)),
       ],
     );
   }

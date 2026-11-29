@@ -7,6 +7,160 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ## Unveröffentlicht
 
+## 0.6.1 – 27.11.2026
+
+Enthält Firmware 0.6.1 (Sicherheit). Alles aus der Testversion 0.6.1-rc.1 (unten) plus:
+
+### Neu
+
+- Rezepte: Jeder Maschinenschritt zeigt klein das Werkzeug, das drin sein soll („mit Schneebesen“) – in
+  der Rezeptansicht, der Vorschau und im Kochmodus, auch wenn der Wechsel ein paar Schritte vorher war.
+
+### Behoben
+
+- Kochmodus: Nach dem Abwiegen sprang die Anzeige sofort zur nächsten Zutat, auch ohne „Automatisch zur
+  nächsten Zutat“. Jetzt bleibt die Zutat stehen; automatisch weiter geht es nur mit der Einstellung, nach
+  ruhigem Gewicht und 3 s „Passt!“ (F39).
+
+### Aus der Testversion 0.6.1-rc.1
+
+#### Neu
+- **Sicherheit:** Mehr → Rührlink zurücksetzen bietet „Auch Rezepte und Fotos auf dem Rührlink löschen“ an –
+  z. B. vor Weitergabe oder Verkauf (ab Firmware 0.6.1). Die Rezepte in der App bleiben.
+- **Sicherheit:** Läuft am Rührlink schon eine Kopplungsanfrage, sagt die App jetzt „Bitte in einer Minute noch
+  einmal versuchen“ statt „nicht erreichbar“ (Firmware 0.6.1 lässt laufende Anfragen nicht mehr ersetzen).
+- Meldeweg für Sicherheitslücken: `SECURITY.md`.
+
+#### Behoben
+- Kochen-Tab: Ein laufender Rezept- oder Assistenten-Schritt zeigte ein Reagenzglas (Symbol für Testprogramme)
+  und „Schritt 1 von 1“. Jetzt die Schüssel, und gezählt wird nur bei mehreren Schritten (F36).
+- Kochmodus: „Schritt 2: 1 Zutat offen“ erschien auch für Schritte, durch die man nur geblättert hat (z. B. um
+  später weiterzukochen). Jetzt nur, wenn man mindestens 4 s dort war oder dort etwas abgehakt hat. Mit ✕
+  lässt sich der Hinweis ausblenden (F37).
+
+## 0.6.0 – 27.11.2026
+
+Eingebaute Firmware bleibt 0.6.0. Ab jetzt gehören App und Firmware mit gleicher Mittelzahl zusammen (0.6.x).
+
+### Neu
+- Rezept-Editor: Schritte lassen sich am Griff ⠿ ziehen oder über das ⋮-Menü nach oben/unten schieben;
+  dort auch „Schritt davor einfügen“ und „Schritt danach einfügen“.
+- Mehr → Schriftgröße: Klein, Mittel oder Groß für die ganze App (zusätzlich zur Schriftgröße des Handys).
+
+### Geändert
+- Rezept-Editor: Die Zutat steht jetzt über die ganze Breite, Menge und Einheit darunter. Vorher war vom Namen
+  nur der Anfang zu lesen („Zuc“, „Zitr“ …) (F31).
+- Kochmodus, „Automatisch zur nächsten Zutat“: Es geht erst weiter, wenn das Gewicht wirklich still liegt
+  (nachrieselndes Mehl zählt nicht). Danach ist 3 s lang „Passt!“ mit Balken zu sehen, „Hier bleiben“ hält an.
+  Das erscheint nur, wenn es eine nächste Zutat gibt (F32).
+- Kochmodus: Zurück ist nur noch ein Pfeil links unten (brach bei großer Schrift auf zwei Zeilen um), der
+  Hauptknopf wird breiter (F33).
+- Kochmodus: Den Kreis vor einer Zutat kannst du antippen, um sie abzuhaken oder wieder zu öffnen – z. B. wenn
+  oben „2 Zutaten offen“ steht, obwohl sie schon drin sind (F34).
+- Kochmodus: Zutaten ohne Waage („3 Eier“, „1 Prise Salz“) stehen jetzt in derselben Reihenfolge wie die
+  gewogenen, mit eigener Karte „3 Eier zugeben“. Vorher standen sie nur oben in der Liste und gingen leicht unter
+  (F35).
+
+### Behoben
+- App neu installiert und kein anderes Handy mehr gekoppelt: Beim Warten auf die Bestätigung bietet die App jetzt
+  „Mit Code vom Etikett koppeln“ an und springt direkt zum Code-Schritt der Einrichtung.
+- Einrichtung mit schon gekoppelter Maschine: „Maschine koppeln“ entfällt, „Fertig“ sagt, dass die Maschine schon
+  gekoppelt ist (vorher musste man den Schritt überspringen).
+
+## 0.5.4 – 26.11.2026
+
+### Geändert
+- Zutaten-Icons neu gezeichnet (52 Stück im Rührlink-Stil). Ein Icon gibt es nur noch, wenn die Zutat sicher bekannt ist – unbekannte Zutaten bekommen keins statt eines falschen (vorher z. B. Fleisch bei „gehackte Mandeln“).
+- Rezepte ohne Foto zeigen oben kein geratenes Bild mehr; in der Rezeptliste steht ein neutraler Platzhalter.
+- Bildanleitung „Maschine koppeln“: klare Zeichnungen des Maschinen-Displays statt Fotos, der nächste Tipp ist jeweils orange markiert.
+
+## 0.5.3 – 24.11.2026
+
+### Geändert
+- Eingebaute Firmware 0.6.0 für die Rührlink-Platine (ESP32-C6): Maschine koppeln und Waage wieder zuverlässig.
+- Die App ist jetzt mit einem eigenen Schlüssel signiert. **Einmalig:** Wer eine ältere Version installiert hat,
+  muss sie deinstallieren, 0.5.3 installieren und den Rührlink neu koppeln. Danach gehen Updates wieder darüber.
+
+## 0.5.2 – 23.11.2026
+
+### Geändert
+- Kochmodus: Der Knopf heißt nur „Nächste Zutat“; mit ‹ › neben „Zutat 2 von 4“ geht es auch zurück zu schon
+  gewogenen Zutaten (F23).
+- Rezept-Editor: Die Stufe wählt man mit demselben Regler wie im Maschinen-Tab statt aus einer Liste.
+- Rezept-Editor: Die Auswahl „Einzelwerte / Programm“ entfällt. Maschinenschritte bestehen aus Phasen; Box-Programme
+  startet man weiter im Koch-Tab.
+
+## 0.5.1 – 22.11.2026
+
+### Neu
+- Rezepte: Maschinenschritte können mehrere Phasen haben (z. B. 1 min Stufe min → 5 min Stufe 1), die mit einem
+  Start an der Maschine durchlaufen; im Editor über „Phase anhängen“ (F24).
+- Assistent als Rezept und Grundrezepte (Pizza, Brot, Hefezopf, Strudel, Pudding): Unterrühren und Kneten laufen
+  als ein Schritt.
+
+### Geändert
+- Kochmodus: Der Hauptknopf führt durch alle Wiegezutaten eines Schritts („Nächste Zutat: …“, „Zutat 2 von 4“,
+  Liste mit Haken), erst danach zum nächsten Schritt (F23).
+- Kochmodus: Wischen zwischen Schritten bleibt frei; offene Zutaten in verlassenen Schritten werden oben dezent
+  angezeigt.
+- Neue Einstellung (Mehr → Hinweise beim Kochen): „Automatisch zur nächsten Zutat“. Liegt das Gewicht gut 2 s
+  ruhig im Zielbereich, zeigt der Kochmodus die nächste Zutat. Ab Werk aus.
+- Die App holt den Programmstand nach dem Wiederverbinden und während eines Programms alle 5 s neu.
+- Wird ein Start abgelehnt, nennt die App nur, was fehlt, z. B. „Kopf der Maschine schließen.“ (F25).
+
+### Behoben
+- Programm-Karte blieb bei „Knopf an der Maschine drücken“ stehen, obwohl die Maschine lief; Uhr und Nachstellen
+  fehlten (F26). Der große Hinweis schließt sich, sobald es weitergeht.
+- Rezept-Datei aus WhatsApp öffnen führte zu „no routes found“ (F22).
+
+## 0.5.0 – 22.11.2026
+
+### Neu
+- Rezepte teilen: Rezeptseite → Teilen erzeugt eine `.rlrezept`-Datei (mit Fotos) für WhatsApp, Mail usw.
+- Rezept-Dateien öffnen: „Öffnen mit Rührlink“ oder Rezeptliste → „Rezept-Datei öffnen“, mit Vorschau. Übernommen
+  wird immer als neues Rezept, bei gleichem Titel mit „(2)“.
+- 10 Grundrezepte (Pizzateig, Brot, Hefezopf, Marmorkuchen, Biskuit, Sahne, Baiser, Strudelteig, Béchamel,
+  Vanillepudding) über „Grundrezepte hinzufügen“ in der Rezeptliste.
+- Assistenten: Das Ergebnis lässt sich als normales Rezept speichern („Meine Pizza“ …) und danach im Editor ändern.
+- Nachstellen: Nach einem Maschinenschritt „Noch nicht fertig?“ mit kurzen Verlängerungen (+30 s/+1 min,
+  +1/+5 min, beim Gehen +5/+10 min) mit derselben Stufe und Temperatur.
+- Kleine (?)-Knöpfe erklären an vielen Stellen kurz, was passiert: Einrichtung, Maschine, Waage, Programme,
+  Kochmodus, Rezept-Editor, Update und Verbindung. Sie öffnen sich nur auf Tipp.
+- Bildanleitung „So geht's an der Maschine“ mit sechs Fotos beim Koppeln der Maschine.
+- Mehr → „Problem melden“: kurze Beschreibung, optional ein Bild, dazu ein Diagnosebericht, den du vor dem Senden
+  komplett siehst. Versand über das Teilen-Menü oder per E-Mail; die App selbst sendet nichts.
+- Mehr → „Maschine neu koppeln“ ohne Werksreset; Heim-WLAN, Handys und Rezepte bleiben (F18).
+- Mehr → Verbindung zeigt den Speicher des Rührlink (SD-Karte oder intern, Belegung, Hinweis wenn fast voll).
+
+### Geändert
+- Die Testprogramme (Zwei Stufen, Ruhephase, Rampe) sind aus dem Kochen-Tab entfernt.
+- Kochmodus: Nach einem fertigen Maschinenschritt bleibt die Seite stehen, damit man nachstellen kann; „Weiter“
+  geht wie gewohnt weiter.
+- Der Hinweis zum Koppeln nennt die Beschriftungen wie auf dem Display (Zahnrad → WiFi → Connect …).
+- Die Rezepthilfe nennt beim Wiegen jetzt auch ml und l.
+
+### Behoben
+- Ein neu angelegtes Rezept konnte nach dem Abgleich verschwinden und ließ sich nicht wieder öffnen (F20).
+
+## 0.4.0 – 22.11.2026
+
+### Neu
+- Rührlink-Update per Datei: „Update-Datei wählen“ spielt eine heruntergeladene Rührlink-Firmware (`.rlfw`)
+  auf. Die App prüft sie vorher selbst und zeigt Version und Änderungen.
+- Link „Neueste Version auf GitHub“ (öffnet den Browser). Die App selbst verbindet sich weiterhin nie mit
+  dem Internet.
+
+### Geändert
+- Die App hat eine eigene Versionsnummer, unabhängig von der Firmware des Rührlink.
+- Eine ältere Firmware wird nur nach Rückfrage installiert, während eines Programms gar nicht.
+- Passen App und Rührlink nicht zusammen, zeigt die App weiter den Status und sagt, was aktualisiert werden
+  muss. Fehlt dem Rührlink eine Funktion, kommt einmal ein dezenter Hinweis.
+- Rezept-Editor: Die Einheit wählst du aus einer Liste (g, kg, ml, l, EL, TL, Prise, Msp., Pck., Stück, ohne)
+  statt sie einzutippen.
+- Kochmodus: Flüssigkeiten in ml oder l lassen sich jetzt auch abwiegen, z. B. „500 ml Milch (≈ 515 g)“.
+  Vorher wurde bei ml-Zutaten keine Waage angezeigt.
+- „Prise Salz“ und ähnliche Angaben ohne Menge zeigen die Einheit jetzt mit an.
+
 ## 0.3.9 – 15.11.2026
 
 ### Behoben

@@ -6,14 +6,15 @@ import '../../core/api/bridge_api.dart';
 import '../../core/api/bridge_providers.dart';
 import '../../core/models/models.dart';
 import '../../l10n/l10n.dart';
-import '../../ui/illustrations.dart';
 import '../../ui/layout.dart';
 import '../../ui/theme.dart';
 import '../../ui/werkzeug.dart';
 import '../../ui/widgets/big_button.dart';
+import '../../ui/zutat_icons.dart';
 import '../kochen/programs.dart';
 import 'recipe_library.dart';
 import 'recipe_widgets.dart';
+import 'rezept_teilen.dart';
 
 /// Rezeptseite: Foto, Portionen −/+, Zutaten (skaliert), Schritte, „Jetzt kochen“.
 /// Breit (Tablet quer): Zutaten links, Schritte rechts.
@@ -34,28 +35,26 @@ class _RecipePageState extends ConsumerState<RecipePage> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final recipe = ref.watch(recipeProvider(widget.id));
-    if (recipe == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: Center(
-          child: Text(l10n.recipeNotFound, style: theme.textTheme.bodyLarge),
-        ),
-      );
-    }
+    if (recipe == null) return _RecipeMissing(id: widget.id);
     final base = recipe.servings < 1 ? 1 : recipe.servings;
     final servings = _servings ?? base;
     final factor = servings / base;
     final caps = ref.watch(bridgeInfoProvider).value?.readyCaps;
     final programs = ref.watch(bridgeProgramsProvider).value ?? const [];
+    final mitIcons = ZutatIcon.irgendeins(
+      recipe.ingredients.map((i) => i.name),
+    );
 
     final primary = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(Tokens.radius),
-          child: RecipeImage(recipe: recipe, aspectRatio: 16 / 10),
-        ),
-        const SizedBox(height: Tokens.m),
+        if (recipe.photo != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(Tokens.radius),
+            child: RecipeImage(recipe: recipe, aspectRatio: 16 / 10),
+          ),
+          const SizedBox(height: Tokens.m),
+        ],
         Text(recipe.title, style: theme.textTheme.headlineMedium),
         const SizedBox(height: Tokens.s / 2),
         const Align(
@@ -86,11 +85,10 @@ class _RecipePageState extends ConsumerState<RecipePage> {
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
               children: [
-                Illustration(
-                  Illustrations.forName(i.name) ?? Illustrations.bowl,
-                  size: 40,
-                ),
-                const SizedBox(width: Tokens.m),
+                if (mitIcons) ...[
+                  ZutatIcon(i.name, size: 36),
+                  const SizedBox(width: Tokens.m),
+                ],
                 Expanded(
                   child: Text(
                     ingredientText(i, factor),
@@ -189,6 +187,12 @@ class _RecipePageState extends ConsumerState<RecipePage> {
                             ],
                           ),
                         ),
+                      if (s.machine != null)
+                        if (werkzeugIn(recipe.steps, n) case final w?)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: WerkzeugMarke(w),
+                          ),
                     ],
                   ),
                 ),
@@ -201,6 +205,13 @@ class _RecipePageState extends ConsumerState<RecipePage> {
     return Scaffold(
       appBar: AppBar(
         actions: [
+          Builder(
+            builder: (context) => IconButton(
+              tooltip: l10n.recipeFileShare,
+              icon: const Icon(Icons.share_rounded),
+              onPressed: () => _share(context, recipe),
+            ),
+          ),
           IconButton(
             tooltip: l10n.recipeEdit,
             icon: const Icon(Icons.edit_rounded),
@@ -227,6 +238,23 @@ class _RecipePageState extends ConsumerState<RecipePage> {
               ),
       ),
     );
+  }
+
+  Future<void> _share(BuildContext button, Recipe recipe) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final box = button.findRenderObject() as RenderBox?;
+    try {
+      await teileRezept(
+        ref,
+        recipe,
+        origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+      );
+    } on Object {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.recipeFileShareFailed)),
+      );
+    }
   }
 
   Future<void> _delete(Recipe recipe) async {
@@ -312,6 +340,62 @@ class _ServingsStepper extends StatelessWidget {
           icon: const Icon(Icons.add_rounded),
         ),
       ],
+    );
+  }
+}
+
+/// Rezept (noch) nicht in der Kopie (F20): erst den laufenden Abgleich abwarten, dann einmal direkt
+/// bei der Brücke nachfragen – „gibt es nicht mehr“ erst, wenn auch die es nicht kennt.
+class _RecipeMissing extends ConsumerStatefulWidget {
+  const _RecipeMissing({required this.id});
+
+  final String id;
+
+  @override
+  ConsumerState<_RecipeMissing> createState() => _RecipeMissingState();
+}
+
+class _RecipeMissingState extends ConsumerState<_RecipeMissing> {
+  /// null = noch nicht gefragt, sonst läuft bzw. fertig.
+  Future<void>? _asked;
+  bool _unreachable = false;
+
+  Future<void> _ask() async {
+    try {
+      await ref.read(recipeLibraryProvider.notifier).fetch(widget.id);
+    } on BridgeException {
+      if (mounted) setState(() => _unreachable = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final busy = ref.watch(
+      recipeLibraryProvider.select((s) => s.loading || s.syncing),
+    );
+    if (!busy) _asked ??= _ask();
+    return Scaffold(
+      appBar: AppBar(),
+      body: FutureBuilder<void>(
+        future: _asked,
+        builder: (context, snap) {
+          if (busy || snap.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(Tokens.l),
+              child: Text(
+                _unreachable ? l10n.bridgeUnreachable : l10n.recipeNotFound,
+                style: theme.textTheme.bodyLarge,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

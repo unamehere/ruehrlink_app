@@ -1,12 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/bridge_providers.dart';
 import '../../core/models/models.dart';
-import '../../core/update/firmware.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/format.dart';
+import '../../ui/hilfe_knopf.dart';
 import '../../ui/illustrations.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/big_button.dart';
@@ -14,8 +13,11 @@ import '../../ui/widgets/hint_card.dart';
 import '../../ui/widgets/smooth_countdown.dart';
 import '../../ui/widgets/speed_slider.dart';
 import '../assistenten/assistenten_section.dart';
+import '../hilfe/hilfe_themen.dart';
 import '../maschine/live_status_band.dart';
+import '../mehr/compat_hints.dart';
 import '../waage/scale_sheet.dart';
+import 'nachstellen.dart';
 import 'programs.dart';
 import 'schnellprogramme.dart';
 
@@ -46,7 +48,7 @@ class KochenPage extends ConsumerWidget {
                   HintCard(icon: Icons.science_outlined, text: l10n.demoBanner),
                   const SizedBox(height: Tokens.m),
                 ],
-                const _FirmwareHint(),
+                const BridgeHints(),
                 const _StatusLine(),
                 const SizedBox(height: Tokens.l),
                 const _SequencePanel(),
@@ -56,38 +58,6 @@ class KochenPage extends ConsumerWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Brücke älter als die Firmware der App → Update anbieten; neuer → App aktualisieren.
-class _FirmwareHint extends ConsumerWidget {
-  const _FirmwareHint();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final check = ref.watch(firmwareCheckProvider);
-    if (check == FirmwareCheck.current) return const SizedBox.shrink();
-    final older = check != FirmwareCheck.bridgeNewer;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Tokens.m),
-      child: GestureDetector(
-        onTap: older ? () => context.go('/mehr/update') : null,
-        child: HintCard(
-          icon: older
-              ? Icons.system_update_rounded
-              : Icons.info_outline_rounded,
-          text: switch (check) {
-            FirmwareCheck.bugfix => l10n.updateBugfixAvailable,
-            FirmwareCheck.bridgeNewer => l10n.updateAppOlder,
-            _ => l10n.updateAvailable,
-          },
-          detail: older ? l10n.updateTapHint : l10n.updateAppOlderDetail,
-          // Bugfix nur dezent, ein nötiges Update hervorgehoben.
-          emphasized: check == FirmwareCheck.bridgeOlder,
         ),
       ),
     );
@@ -127,8 +97,9 @@ class _Greeting extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final info = ref.watch(bridgeInfoProvider).value;
     final hasScale =
-        ref.watch(bridgeInfoProvider).value?.readyCaps?.hasScale ?? false;
+        (info?.readyCaps?.hasScale ?? false) && (info?.has('scale') ?? false);
     final dark = theme.brightness == Brightness.dark;
     return Row(
       children: [
@@ -171,10 +142,13 @@ class _Greeting extends ConsumerWidget {
 }
 
 /// Bild zu einem Programm: passend zum Namen, sonst Schüssel bzw. Reagenzglas für Tests.
-/// (Inline-Programme wie die der Assistenten haben auf der Brücke keine id.)
-String programIllustration(String id, String name) =>
+/// Inline-Programme (Rezeptschritte, Assistenten) haben auf der Brücke keine id ([id] = `null`)
+/// und bekommen nie das Reagenzglas.
+String programIllustration(String? id, String name) =>
     Illustrations.forName(name) ??
-    (id.startsWith('test') ? Illustrations.test : Illustrations.bowl);
+    (id != null && id.startsWith('test')
+        ? Illustrations.test
+        : Illustrations.bowl);
 
 // ---------------------------------------------------------------------------
 // Laufendes Programm
@@ -249,7 +223,7 @@ class _SequencePanelState extends ConsumerState<_SequencePanel> {
               Row(
                 children: [
                   Illustration(
-                    programIllustration(seq.programId ?? 'test', seq.name),
+                    programIllustration(seq.programId, seq.name),
                     size: 48,
                   ),
                   const SizedBox(width: Tokens.m),
@@ -258,15 +232,17 @@ class _SequencePanelState extends ConsumerState<_SequencePanel> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(seq.name, style: theme.textTheme.titleLarge),
-                        Text(
-                          [
-                            l10n.seqStep(seq.step, seq.of),
-                            if (seq.label.isNotEmpty) seq.label,
-                          ].join(' · '),
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                        // „Schritt 1 von 1“ sagt nichts – nur bei mehreren Schritten zählen.
+                        if (seq.of > 1 || seq.label.isNotEmpty)
+                          Text(
+                            [
+                              if (seq.of > 1) l10n.seqStep(seq.step, seq.of),
+                              if (seq.label.isNotEmpty) seq.label,
+                            ].join(' · '),
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -335,6 +311,16 @@ class _SequencePanelState extends ConsumerState<_SequencePanel> {
                 done: seq.state == SequenceRunState.done,
               ),
               const SizedBox(height: Tokens.l),
+              if (nachstellAngebot(
+                    seq,
+                    ref.watch(letzterLaufProvider),
+                    ref.watch(bridgeInfoProvider).value?.readyCaps,
+                  ) !=
+                  null)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: Tokens.l),
+                  child: NachstellenLeiste(),
+                ),
               if (finished)
                 BigButton(
                   label: l10n.seqDismiss,
@@ -427,12 +413,18 @@ class _ProgramSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final caps = ref.watch(bridgeInfoProvider).value?.readyCaps;
+    final info = ref.watch(bridgeInfoProvider).value;
+    // Ohne Fähigkeit `sequence` (ältere Firmware) keine Programme – der Hinweis steht oben.
+    final caps = (info?.has('sequence') ?? false) ? info?.readyCaps : null;
     final fromBridge =
         ref.watch(bridgeProgramsProvider).value ?? const <Program>[];
 
     final children = <Widget>[
-      Text(l10n.programsTitle, style: theme.textTheme.headlineSmall),
+      UeberschriftMitHilfe(
+        l10n.programsTitle,
+        hilfeProgramme,
+        style: theme.textTheme.headlineSmall,
+      ),
       const SizedBox(height: Tokens.s),
     ];
     if (caps == null) {
@@ -462,14 +454,6 @@ class _ProgramSection extends ConsumerWidget {
       children
         ..add(const SizedBox(height: Tokens.m))
         ..add(_ProgramGrid(programs: fromBridge, caps: caps));
-    }
-    final tests = testPrograms(caps, l10n);
-    if (tests.isNotEmpty) {
-      children
-        ..add(const SizedBox(height: Tokens.l))
-        ..add(Text(l10n.programsTestTitle, style: theme.textTheme.titleMedium))
-        ..add(const SizedBox(height: Tokens.s))
-        ..add(_ProgramGrid(programs: tests, caps: caps));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

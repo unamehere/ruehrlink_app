@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/bridge_api.dart';
 import '../../core/api/bridge_providers.dart';
+import '../../core/models/models.dart';
 import '../../core/update/firmware.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/layout.dart';
+import '../../ui/text_size.dart';
 import '../../ui/theme.dart';
 import '../../version.dart';
 import '../einrichtung/setup_controller.dart';
+import 'maschine_koppeln_page.dart';
 
 /// Mehr-Tab. Vorerst nur die Verbindung zur Brücke; folgt: Brücke (Firmware,
 /// Update, Speicher), Home Assistant, Datensicherung, Hilfe.
@@ -19,6 +22,8 @@ class MehrPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final canRepair =
+        ref.watch(bridgeInfoProvider).value?.has('machine.repair') ?? false;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabMehr)),
       body: AdaptivePage(
@@ -38,7 +43,9 @@ class MehrPage extends ConsumerWidget {
               child: ListTile(
                 leading: Badge(
                   isLabelVisible:
-                      ref.watch(firmwareCheckProvider) != FirmwareCheck.current,
+                      ref.watch(bundledUpdateProvider) != null ||
+                      ref.watch(bridgeInfoProvider).value?.compat ==
+                          BridgeCompat.bridgeTooOld,
                   child: const Icon(Icons.system_update_rounded, size: 32),
                 ),
                 title: Text(l10n.updateTitle),
@@ -61,6 +68,29 @@ class MehrPage extends ConsumerWidget {
                 title: Text(l10n.nudgeTitle),
                 trailing: const Icon(Icons.chevron_right_rounded, size: 32),
                 onTap: () => context.go('/mehr/hinweise'),
+              ),
+            ),
+            const SizedBox(height: Tokens.s),
+            const _TextSizeCard(),
+            if (canRepair) ...[
+              const SizedBox(height: Tokens.s),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.link_rounded, size: 32),
+                  title: Text(l10n.repairMachineTile),
+                  subtitle: Text(l10n.repairMachineTileText),
+                  onTap: () => confirmRepairMachine(context, ref),
+                ),
+              ),
+            ],
+            const SizedBox(height: Tokens.s),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.bug_report_outlined, size: 32),
+                title: Text(l10n.problemTitle),
+                subtitle: Text(l10n.problemSubtitle),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 32),
+                onTap: () => context.go('/mehr/problem'),
               ),
             ),
             const SizedBox(height: Tokens.s),
@@ -114,35 +144,59 @@ class MehrPage extends ConsumerWidget {
   Future<void> _reset(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
+    // „Alles löschen“ (vor Weitergabe/Verkauf) nur, wenn die Firmware es kann.
+    final canWipe =
+        ref.read(bridgeInfoProvider).value?.has('reset.wipe') ?? false;
+    var wipe = false;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        icon: Icon(
-          Icons.warning_amber_rounded,
-          size: 40,
-          color: Theme.of(context).colorScheme.error,
-        ),
-        title: Text(l10n.resetTitle),
-        content: Text(l10n.resetText),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          icon: Icon(
+            Icons.warning_amber_rounded,
+            size: 40,
+            color: Theme.of(context).colorScheme.error,
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
+          title: Text(l10n.resetTitle),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(wipe ? l10n.resetWipeText : l10n.resetText),
+              if (canWipe) ...[
+                const SizedBox(height: Tokens.m),
+                CheckboxListTile(
+                  value: wipe,
+                  onChanged: (v) => setState(() => wipe = v ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(l10n.resetWipe),
+                  subtitle: Text(l10n.resetWipeDetail),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancel),
             ),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.resetConfirm),
-          ),
-        ],
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(wipe ? l10n.resetWipeConfirm : l10n.resetConfirm),
+            ),
+          ],
+        ),
       ),
     );
     if (ok != true) return;
     try {
-      await ref.read(bridgeApiProvider).reset();
+      await ref.read(bridgeApiProvider).reset(wipe: wipe);
     } on BridgeException {
       messenger.showSnackBar(SnackBar(content: Text(l10n.resetFailed)));
       return;
@@ -150,5 +204,59 @@ class MehrPage extends ConsumerWidget {
     // Brücke ist jetzt leer: Token vergessen, Einrichtung von vorn.
     await ref.read(bridgeTargetProvider.notifier).forget();
     await ref.read(setupDoneProvider.notifier).set(false);
+  }
+}
+
+/// Schriftgröße klein / mittel / groß – wirkt sofort in der ganzen App.
+class _TextSizeCard extends ConsumerWidget {
+  const _TextSizeCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final size = ref.watch(textSizeProvider);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.m),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.format_size_rounded, size: 32),
+                const SizedBox(width: Tokens.m),
+                Expanded(
+                  child: Text(
+                    l10n.textSizeTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Tokens.m),
+            SegmentedButton<TextSize>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: TextSize.small,
+                  label: Text(l10n.textSizeSmall),
+                ),
+                ButtonSegment(
+                  value: TextSize.medium,
+                  label: Text(l10n.textSizeMedium),
+                ),
+                ButtonSegment(
+                  value: TextSize.large,
+                  label: Text(l10n.textSizeLarge),
+                ),
+              ],
+              selected: {size},
+              onSelectionChanged: (s) =>
+                  ref.read(textSizeProvider.notifier).set(s.first),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

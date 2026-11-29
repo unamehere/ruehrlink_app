@@ -39,6 +39,9 @@ abstract class BridgeApi {
   /// (0 = alles). Ist `rev` der Antwort kleiner als [since], muss die App alles neu holen.
   Future<RecipeChanges> recipeChanges(int since);
 
+  /// `GET /api/v1/recipes/{id}` – ein Rezept; `null`, wenn es das nicht (mehr) gibt.
+  Future<Recipe?> recipe(String id);
+
   /// `PUT /api/v1/recipes/{id}` mit `If-Match: <recipe.rev>` (0 = neues Rezept).
   /// Hat jemand anderes inzwischen geändert oder gelöscht → [RecipeConflict] statt Überschreiben.
   Future<RecipeWriteResult> putRecipe(Recipe recipe);
@@ -56,6 +59,11 @@ abstract class BridgeApi {
   /// Fortschritt per [OnboardEvent]; währenddessen ist die Brücke im Heim-WLAN
   /// nicht erreichbar, das Ergebnis steht danach in [info] (`appliance.connected`).
   Future<void> onboardMachine();
+
+  /// `POST /api/v1/machine/repair` – „Maschine neu koppeln“ ohne Werksreset (Fähigkeit
+  /// `machine.repair`): Der Rührlink vergisst nur die Kopplung mit der Maschine, danach
+  /// folgt [onboardMachine]. Programm läuft → [BridgeException] `busy` (409).
+  Future<void> repairMachine();
 
   /// `POST /api/v1/scale/watch` – Waage für [seconds] Sekunden liefern lassen. Solange die App
   /// die Waage zeigt, alle ~10 s erneuern; danach schaltet die Brücke sie ab (spart RAM).
@@ -83,9 +91,14 @@ abstract class BridgeApi {
   /// Zeitzone wird weggelassen (ohne Zusatzpaket nicht als IANA-Name verfügbar).
   Future<void> setTime(DateTime now);
 
+  /// `GET /api/v1/diag` – Zustand des Rührlink und seine letzten Log-Ausgaben (Fähigkeit `diag`,
+  /// für „Problem melden“). Zugangsdaten maskiert schon der Rührlink.
+  Future<Json> diag();
+
   /// `POST /api/v1/reset` – Werksreset: Heim-WLAN, App-Kopplungen und
-  /// Maschinen-Kopplung werden gelöscht, die Brücke startet neu.
-  Future<void> reset();
+  /// Maschinen-Kopplung werden gelöscht, die Brücke startet neu. [wipe] (Fähigkeit
+  /// `reset.wipe`): zusätzlich Rezepte, Fotos und Protokolle auf dem Rührlink löschen.
+  Future<void> reset({bool wipe = false});
 
   /// `POST /api/v1/ota` – Firmware-Image hochladen (Prüfsumme und Signatur aus dem Manifest).
   /// [onProgress] bekommt 0…1. Danach startet die Brücke neu; ob die neue Firmware läuft,

@@ -12,7 +12,12 @@ import 'package:ruehrlink/core/api/fake_bridge_api.dart';
 import 'package:ruehrlink/core/models/models.dart';
 import 'package:ruehrlink/core/storage/app_storage.dart';
 import 'package:ruehrlink/core/storage/recipe_store.dart';
+import 'package:ruehrlink/features/kochen/programs.dart';
 import 'package:ruehrlink/features/rezepte/recipe_library.dart';
+import 'package:ruehrlink/features/rezepte/rezept_datei.dart';
+import 'package:ruehrlink/features/rezepte/rezept_teilen.dart';
+import 'package:ruehrlink/features/waage/scale.dart';
+import 'package:ruehrlink/features/waage/scale_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Recipe _recipe(String id, {int rev = 0, String title = 'Test'}) => Recipe(
@@ -189,6 +194,97 @@ void main() {
     });
   });
 
+  group('F20: neues Rezept bleibt da', () {
+    late _GateApi api;
+    late MemoryRecipeStore store;
+    late ProviderContainer c;
+
+    Future<void> make() async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      api = _GateApi();
+      store = MemoryRecipeStore();
+      c = ProviderContainer(
+        overrides: [
+          appStorageProvider.overrideWithValue(AppStorage(prefs)),
+          bridgeApiProvider.overrideWithValue(api),
+          recipeStoreProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(() {
+        c.dispose();
+        api.close();
+      });
+      c.listen(recipeLibraryProvider, (_, _) {});
+      await c.read(recipeLibraryProvider.notifier).sync();
+    }
+
+    test(
+      'Abgleich-Antwort von vor dem Speichern entfernt es nicht (since=0)',
+      () async {
+        await make();
+        // Frische Box ohne Rezepte → die App fragt immer mit since=0.
+        api.empty = true;
+        final library = c.read(recipeLibraryProvider.notifier);
+        await library.sync();
+        expect(c.read(recipeLibraryProvider).rev, 0);
+
+        // Ein Abgleich läuft (z. B. vom Start), seine Antwort ist schon unterwegs …
+        final gate = api.gate = Completer();
+        final running = library.sync();
+        // … währenddessen wird ein neues Rezept gespeichert.
+        final saved = await library.save(_recipe('neu-f20'));
+        expect(saved, isA<RecipeWritten>());
+        var missing = false;
+        c.listen(recipeLibraryProvider, (_, s) {
+          if (!s.recipes.containsKey('neu-f20')) missing = true;
+        });
+        api.empty = false;
+        gate.complete();
+        await running;
+        await library.sync();
+        expect(missing, isFalse);
+        expect(c.read(recipeLibraryProvider).recipes['neu-f20'], isNotNull);
+      },
+    );
+
+    test('nach dem Speichern sofort in der lokalen Kopie', () async {
+      await make();
+      await c.read(recipeLibraryProvider.notifier).save(_recipe('neu-kopie'));
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        store.libraries['demo']!.recipes.map((r) => r.id),
+        contains('neu-kopie'),
+      );
+    });
+
+    test('Rezept, das der Abgleich nicht kennt, einzeln nachladen', () async {
+      await make();
+      final library = c.read(recipeLibraryProvider.notifier);
+      api.empty = true; // Abgleich liefert es (noch) nicht
+      await api.putRecipe(_recipe('direkt'));
+      await library.sync();
+      expect(c.read(recipeLibraryProvider).recipes['direkt'], isNull);
+      final r = await library.fetch('direkt');
+      expect(r?.title, 'Test');
+      expect(c.read(recipeLibraryProvider).recipes['direkt'], isNotNull);
+      expect(await library.fetch('gibt-es-nicht'), isNull);
+    });
+
+    test('ein unlesbares Rezept bricht den Abgleich nicht ab', () {
+      final changes = RecipeChanges.fromJson({
+        'rev': 3,
+        'changed': [
+          {'id': 'a', 'rev': 1, 'title': 'Gut', 'photo': 12},
+          {'rev': 2, 'title': 'Ohne ID'},
+          'Unsinn',
+        ],
+      });
+      expect(changes.changed.map((r) => r.id), ['a']);
+      expect(changes.changed.single.photo, isNull);
+    });
+  });
+
   group('Bildschirme', () {
     // Simulierte Brücke tickt weiter, daher kein pumpAndSettle; zwei Bilder für Übergänge.
     Future<void> settle(WidgetTester tester) async {
@@ -196,18 +292,25 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    Future<void> open(WidgetTester tester, Size size) async {
+    Future<void> open(
+      WidgetTester tester,
+      Size size, {
+      Stream<ScaleReading>? waage,
+      bool autoWeiter = false,
+    }) async {
       tester.view
         ..physicalSize = size
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({'setupDone': true});
       final prefs = await SharedPreferences.getInstance();
+      if (autoWeiter) await AppStorage(prefs).setWeighAutoNext(true);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             appStorageProvider.overrideWithValue(AppStorage(prefs)),
             recipeStoreProvider.overrideWithValue(MemoryRecipeStore()),
+            if (waage != null) scaleProvider.overrideWith((ref) => waage),
           ],
           child: const RuehrlinkApp(),
         ),
@@ -267,10 +370,39 @@ void main() {
         await settle(tester);
         expect(tester.takeException(), isNull);
         expect(find.text('315 g Weizenmehl abwiegen'), findsOneWidget);
+        expect(find.text('Zutat 1 von 2'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        // bis zum Maschinenschritt (Schritt 3)
+        // Hauptknopf führt erst zur nächsten Zutat, nicht zum nächsten Schritt (F23)
+        expect(find.text('Weiter'), findsNothing);
+        await tester.tap(find.text('Nächste Zutat'));
+        await settle(tester);
+        expect(find.text('625 g Milch abwiegen'), findsOneWidget);
+        expect(find.text('Zutat 2 von 2'), findsOneWidget);
+        // zurück zur schon gewogenen ersten Zutat und wieder vor
+        await tester.tap(find.byTooltip('Vorige Zutat'));
+        await settle(tester);
+        expect(find.text('Zutat 1 von 2'), findsOneWidget);
+        await tester.tap(find.byTooltip('Nächste Zutat'));
+        await settle(tester);
+        expect(find.text('Zutat 2 von 2'), findsOneWidget);
+        expect(find.text('Schritt 1 von 4'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // bis zum Maschinenschritt (Schritt 3); Schritt 2 (Eier, Salz) führt jetzt auch
+        // durch die Zutaten ohne Waage
         for (var i = 0; i < 2; i++) {
+          if (i == 1) {
+            expect(find.textContaining('Eier zugeben'), findsOneWidget);
+            expect(
+              find.text('Ohne Waage – zugeben und weiter.'),
+              findsOneWidget,
+            );
+          }
+          while (find.text('Nächste Zutat').evaluate().isNotEmpty) {
+            await tester.tap(find.text('Nächste Zutat'));
+            await settle(tester);
+          }
           await tester.tap(find.text('Weiter'));
           await settle(tester);
         }
@@ -279,6 +411,274 @@ void main() {
         await close(tester);
       });
     }
+
+    for (final autoWeiter in [false, true]) {
+      testWidgets(
+        'Kochmodus: erreichte Zutat bleibt stehen (F39, automatisch weiter: $autoWeiter)',
+        (tester) async {
+          final waage = StreamController<ScaleReading>.broadcast();
+          addTearDown(waage.close);
+          await open(
+            tester,
+            const Size(390, 844),
+            waage: waage.stream,
+            autoWeiter: autoWeiter,
+          );
+          await tester.scrollUntilVisible(
+            find.text('Pfannkuchen'),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.drag(
+            find.byType(Scrollable).first,
+            const Offset(0, -80),
+          );
+          await tester.pump();
+          await tester.tap(find.text('Pfannkuchen'));
+          await settle(tester);
+          await tester.tap(find.text('Jetzt kochen'));
+          await settle(tester);
+          await tester.tap(find.text('Weiter'));
+          await settle(tester);
+          await tester.tap(find.text('Erledigt, weiter'));
+          await settle(tester);
+          expect(find.text('Zutat 1 von 2'), findsOneWidget);
+
+          // 250 g Mehl liegen auf der Waage (nichts von Hand ausgewählt)
+          Future<void> wiegen(Duration dauer) async {
+            final ende = tester.binding.clock.now().add(dauer);
+            while (tester.binding.clock.now().isBefore(ende)) {
+              waage.add(ScaleReading(net: 250, at: DateTime.now()));
+              await tester.pump(const Duration(milliseconds: 500));
+            }
+          }
+
+          await wiegen(const Duration(seconds: 1));
+          expect(find.text('Zutat 1 von 2'), findsOneWidget);
+          await wiegen(const Duration(seconds: 2));
+          expect(find.text('Zutat 1 von 2'), findsOneWidget);
+          if (autoWeiter) {
+            // erst „Passt!“ mit Balken, dann nach ein paar Sekunden weiter
+            expect(find.textContaining('Passt!'), findsOneWidget);
+            await wiegen(scaleAdvanceDelay + const Duration(seconds: 1));
+            expect(find.text('Zutat 2 von 2'), findsOneWidget);
+          } else {
+            await wiegen(const Duration(seconds: 6));
+            expect(find.text('Zutat 1 von 2'), findsOneWidget);
+          }
+          await close(tester);
+        },
+      );
+    }
+
+    testWidgets('Maschinenschritt zeigt klein das Werkzeug, das drin ist', (
+      tester,
+    ) async {
+      await open(tester, const Size(390, 844));
+      await tester.scrollUntilVisible(
+        find.text('Pfannkuchen'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+      await tester.pump();
+      await tester.tap(find.text('Pfannkuchen'));
+      await settle(tester);
+      // Rezeptansicht: „Glatt rühren“ (Schritt 3) mit dem Schneebesen aus Schritt 1
+      final marke = find.text('mit Schneebesen');
+      await tester.scrollUntilVisible(
+        marke,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(marke, findsOneWidget);
+      // Kochmodus: an der Maschinenkarte von Schritt 3
+      await tester.tap(find.text('Jetzt kochen'));
+      await settle(tester);
+      expect(find.text('mit Schneebesen'), findsNothing);
+      // Übersicht und Werkzeugwechsel liegen vor den Schritten
+      for (
+        var i = 0;
+        i < 8 && find.text('Schritt 3 von 4').evaluate().isEmpty;
+        i++
+      ) {
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 1500);
+        await settle(tester);
+      }
+      expect(find.text('Schritt 3 von 4'), findsOneWidget);
+      expect(find.text('mit Schneebesen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets(
+      'Kochmodus: Wegwischen mit offenen Zutaten wird dezent angemerkt',
+      (tester) async {
+        await open(tester, const Size(390, 844));
+        await tester.scrollUntilVisible(
+          find.text('Pfannkuchen'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+        await tester.pump();
+        await tester.tap(find.text('Pfannkuchen'));
+        await settle(tester);
+        await tester.tap(find.text('Jetzt kochen'));
+        await settle(tester);
+        await tester.tap(find.text('Weiter'));
+        await settle(tester);
+        await tester.tap(find.text('Erledigt, weiter'));
+        await settle(tester);
+        expect(find.text('Zutat 1 von 2'), findsOneWidget);
+
+        // Wischen bleibt frei – kein Dialog, nur ein Hinweis oben
+        Future<void> wischen(double dx) async {
+          await tester.fling(find.byType(PageView), Offset(dx, 0), 1500);
+          await settle(tester);
+        }
+
+        // Nur durchgeblättert (kürzer als 4 s, nichts abgehakt): kein Hinweis
+        await wischen(-300);
+        expect(find.text('Schritt 2 von 4'), findsOneWidget);
+        expect(find.textContaining('Zutaten offen'), findsNothing);
+        await wischen(300);
+        expect(find.text('Zutat 1 von 2'), findsOneWidget);
+
+        // Mehl mit dem Hauptknopf abhaken, dann wegwischen: 1 Zutat offen
+        await tester.tap(find.text('Nächste Zutat'));
+        await settle(tester);
+        expect(find.text('Zutat 2 von 2'), findsOneWidget);
+        expect(find.byIcon(Icons.check_circle_rounded), findsWidgets);
+        // Liste: zurück zum Mehl antippen und wieder weg – weiter geht's bei der ersten offenen
+        final mehl = find.widgetWithText(InkWell, '250 g Weizenmehl');
+        await tester.ensureVisible(mehl);
+        await tester.pump();
+        await tester.tap(mehl);
+        await settle(tester);
+        expect(find.text('Zutat 1 von 2'), findsOneWidget);
+        await wischen(-300);
+        expect(find.text('Schritt 1: 1 Zutat offen'), findsOneWidget);
+        // ✕ blendet den Hinweis aus – bis man wieder in Schritt 1 war
+        await tester.tap(find.byTooltip('Hinweis ausblenden'));
+        await settle(tester);
+        expect(find.text('Schritt 2 von 4'), findsOneWidget);
+        expect(find.textContaining('Zutat offen'), findsNothing);
+        await wischen(300);
+        await wischen(-300);
+        expect(find.text('Schritt 1: 1 Zutat offen'), findsOneWidget);
+        await tester.tap(find.text('Schritt 1: 1 Zutat offen'));
+        await settle(tester);
+        expect(find.text('Zutat 2 von 2'), findsOneWidget);
+        expect(find.text('500 g Milch abwiegen'), findsOneWidget);
+
+        // Kreis vor der Zutat antippen = von Hand abhaken (z. B. ohne Waage abgewogen)
+        final kreis = find.byTooltip('Abhaken');
+        await tester.ensureVisible(kreis);
+        await tester.pump();
+        await tester.tap(kreis);
+        await settle(tester);
+        expect(find.byTooltip('Abhaken'), findsNothing);
+        await wischen(-300);
+        expect(find.textContaining('Zutat offen'), findsNothing);
+        await wischen(300);
+
+        // letzte Zutat: Hauptknopf heißt wieder „Weiter“ und blättert
+        await tester.tap(find.text('Weiter'));
+        await settle(tester);
+        expect(find.text('Schritt 2 von 4'), findsOneWidget);
+        expect(find.textContaining('Zutaten offen'), findsNothing);
+        expect(find.textContaining('Zutat offen'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await close(tester);
+      },
+    );
+
+    testWidgets('Maschinenschritt mit Phasen: Kochmodus und Editor', (
+      tester,
+    ) async {
+      await open(tester, const Size(390, 844));
+      const id = '11111111-2222-4333-8444-555555555555';
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
+      unawaited(
+        container
+            .read(recipeLibraryProvider.notifier)
+            .save(
+              Recipe(
+                id: id,
+                rev: 0,
+                updated: DateTime.utc(2026, 11, 22),
+                title: 'Strudelteig',
+                servings: 1,
+                steps: const [
+                  RecipeStep(
+                    text: 'Unterrühren, dann kneten',
+                    machine: StepMachine.settings(
+                      MachineSettings(temperature: 0, time: 60, speed: 5),
+                      then: [
+                        MachineSettings(temperature: 0, time: 300, speed: 6),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+      );
+      await settle(tester);
+      await settle(tester);
+
+      // Kochmodus: Phasenliste, Gesamtzeit, ein Programm mit zwei Schritten
+      container.read(routerProvider).go('/rezepte/$id/kochen');
+      await settle(tester);
+      await tester.tap(find.text('Weiter'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('2 Phasen · 6:00 gesamt'), findsOneWidget);
+      expect(find.text('1:00 Stufe min → 5:00 Stufe 1'), findsOneWidget);
+      await tester.ensureVisible(find.text('An die Maschine senden'));
+      await tester.pump();
+      await tester.tap(find.text('An die Maschine senden'));
+      await settle(tester);
+      final seq = container.read(sequenceProvider).value!;
+      expect(seq.of, 2);
+      expect(seq.step, 1);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('Kochmodus beenden'));
+      await settle(tester);
+      unawaited(container.read(sequenceControllerProvider).abort());
+      await settle(tester);
+
+      // Editor: Phase 2 sichtbar, „Phase anhängen“ übernimmt die letzten Werte
+      container.read(routerProvider).go('/rezepte/$id/bearbeiten');
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Phase 2 – direkt im Anschluss'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Phase anhängen'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Phase anhängen'));
+      await tester.pump();
+      expect(find.text('Phase 3 – direkt im Anschluss'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Speichern'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Speichern'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      final gespeichert = container.read(recipeLibraryProvider).recipes[id]!;
+      expect(gespeichert.steps.single.machine!.phasen, const [
+        MachineSettings(temperature: 0, time: 60, speed: 5),
+        MachineSettings(temperature: 0, time: 300, speed: 6),
+        MachineSettings(temperature: 0, time: 300, speed: 6),
+      ]);
+      await close(tester);
+    });
 
     testWidgets('Rezept von der echten Box (15.11., altes Format) öffnen', (
       tester,
@@ -331,6 +731,85 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('Rezept-Datei: Vorschau, übernehmen, Namenskollision', (
+      tester,
+    ) async {
+      await open(tester, const Size(390, 844));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
+      final pfannkuchen = container
+          .read(recipeLibraryProvider)
+          .recipes
+          .values
+          .firstWhere((r) => r.title == 'Pfannkuchen');
+      container
+          .read(rezeptEingangProvider.notifier)
+          .set(
+            RezeptEingang(
+              name: 'Pfannkuchen.rlrezept',
+              bytes: RezeptDatei.schreiben(pfannkuchen, const {}),
+            ),
+          );
+      container.read(routerProvider).go(rezeptUebernehmenPfad);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Rezept übernehmen'), findsOneWidget);
+      expect(find.textContaining('„Pfannkuchen (2)“'), findsOneWidget);
+      await tester.tap(find.text('In meine Rezepte übernehmen'));
+      await settle(tester);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Pfannkuchen (2)'), findsWidgets);
+      expect(find.byTooltip('Teilen'), findsOneWidget);
+      final lib = container.read(recipeLibraryProvider);
+      expect(
+        lib.recipes.values
+            .where((r) => r.title.startsWith('Pfannkuchen'))
+            .length,
+        2,
+      );
+
+      // kaputte Datei → Meldung statt Absturz
+      container
+          .read(rezeptEingangProvider.notifier)
+          .set(
+            RezeptEingang(
+              name: 'x.rlrezept',
+              bytes: Uint8List.fromList([1, 2]),
+            ),
+          );
+      container.read(routerProvider).go(rezeptUebernehmenPfad);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(
+          'Diese Datei ist kein Rührlink-Rezept oder sie ist beschädigt.',
+        ),
+        findsOneWidget,
+      );
+      await close(tester);
+    });
+
+    testWidgets('Menü: Grundrezepte hinzufügen (ohne Duplikate)', (
+      tester,
+    ) async {
+      await open(tester, const Size(390, 844));
+      await tester.tap(find.byWidgetPredicate((w) => w is PopupMenuButton));
+      await settle(tester);
+      expect(find.text('Rezept-Datei öffnen'), findsOneWidget);
+      await tester.tap(find.text('Grundrezepte hinzufügen'));
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        if (find.textContaining('hinzugefügt').evaluate().isNotEmpty) break;
+      }
+      expect(tester.takeException(), isNull);
+      // „Baiser“ gibt es in der Demo schon
+      expect(find.text('9 Grundrezepte hinzugefügt.'), findsOneWidget);
+      await settle(tester); // Abgleich danach
+      await close(tester);
+    });
+
     testWidgets('Editor: neues Rezept anlegen', (tester) async {
       await open(tester, const Size(390, 844));
       await tester.tap(find.text('Neues Rezept'));
@@ -366,5 +845,80 @@ void main() {
       expect(find.byTooltip('Bearbeiten'), findsOneWidget);
       await close(tester);
     });
+
+    testWidgets('Editor: Schritte einfügen und verschieben', (tester) async {
+      await open(tester, const Size(390, 844));
+      await tester.tap(find.text('Neues Rezept'));
+      await settle(tester);
+      final scroll = find.byType(Scrollable).first;
+      List<String> texte() => [
+        for (final f
+            in find.widgetWithText(TextField, 'Was ist zu tun?').evaluate())
+          (f.widget as TextField).controller!.text,
+      ];
+      Future<void> menue(int nr, String aktion) async {
+        final knopf = find
+            .byTooltip('Schritt verschieben oder einfügen')
+            .at(nr - 1);
+        await tester.ensureVisible(knopf);
+        await tester.pump();
+        await tester.tap(knopf);
+        await settle(tester);
+        await tester.tap(find.text(aktion).last);
+        await settle(tester);
+      }
+
+      await tester.scrollUntilVisible(
+        find.text('Schritt 1'),
+        200,
+        scrollable: scroll,
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Was ist zu tun?'),
+        'Kneten',
+      );
+      await menue(1, 'Schritt davor einfügen');
+      expect(find.text('Schritt 2'), findsOneWidget);
+      expect(texte(), ['', 'Kneten']);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Was ist zu tun?').first,
+        'Abwiegen',
+      );
+      await menue(1, 'Schritt danach einfügen');
+      expect(texte(), ['Abwiegen', '', 'Kneten']);
+      await menue(3, 'Nach oben');
+      expect(texte(), ['Abwiegen', 'Kneten', '']);
+      await menue(1, 'Nach unten');
+      expect(texte(), ['Kneten', 'Abwiegen', '']);
+      await menue(3, 'Entfernen');
+      expect(texte(), ['Kneten', 'Abwiegen']);
+      expect(find.text('Schritt 3'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
   });
+}
+
+/// Demo-Brücke, deren Abgleich-Antworten sich zurückhalten lassen (F20).
+class _GateApi extends FakeBridgeApi {
+  _GateApi() : super(latency: Duration.zero);
+
+  /// Antwortet wie eine leere Box (rev 0).
+  bool empty = false;
+
+  /// Solange gesetzt: Antwort wird beim Aufruf festgehalten und erst danach ausgeliefert.
+  Completer<void>? gate;
+
+  @override
+  Future<RecipeChanges> recipeChanges(int since) async {
+    final snapshot = empty
+        ? const RecipeChanges(rev: 0)
+        : await super.recipeChanges(since);
+    final g = gate;
+    if (g != null) {
+      gate = null;
+      await g.future;
+    }
+    return snapshot;
+  }
 }
