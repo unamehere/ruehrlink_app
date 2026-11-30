@@ -29,6 +29,7 @@ import 'features/rezepte/rezept_teilen.dart';
 import 'features/rezepte/rezept_vorschau_page.dart';
 import 'features/rezepte/rezepte_page.dart';
 import 'l10n/l10n.dart';
+import 'l10n/sprache.dart';
 import 'ui/layout.dart';
 import 'ui/text_size.dart';
 import 'ui/theme.dart';
@@ -40,7 +41,8 @@ class RuehrlinkApp extends ConsumerStatefulWidget {
   ConsumerState<RuehrlinkApp> createState() => _RuehrlinkAppState();
 }
 
-class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
+class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp>
+    with WidgetsBindingObserver {
   // Zurück im Vordergrund (z. B. nach dem Entsperren): sofort neu verbinden und den Stand holen,
   // statt auf das Zeitlimit der eingeschlafenen Verbindung zu warten (Fehlerliste F5).
   late final _lifecycle = AppLifecycleListener(
@@ -57,10 +59,18 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
   void initState() {
     super.initState();
     _lifecycle; // anlegen
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Sprache des Handys geändert: bei „Automatisch“ zieht die App mit.
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    if (locales != null) ref.read(handySprachenProvider.notifier).set(locales);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _lifecycle.dispose();
     super.dispose();
   }
@@ -76,7 +86,8 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
     onGenerateTitle: (context) => context.l10n.appTitle,
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),
-    locale: const Locale('de'),
+    // Ohne feste Wahl nach dem Handy: Deutsch, sonst Englisch (Mehr → Sprache).
+    locale: Locale(ref.watch(appSpracheProvider)),
     supportedLocales: AppLocalizations.supportedLocales,
     // Nicht `AppLocalizations.localizationsDelegates`: der Generator kennt
     // material_ui noch nicht und würde die Delegates aus flutter/material nehmen.

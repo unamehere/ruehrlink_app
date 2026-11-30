@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "id": "grundrezept-en-hefezopf",
+  "rev": 0,
+  "updated": "2026-11-22T00:00:00.000Z",
+  "title": "Braided yeast bread",
+  "servings": 12,
+  "photo": null,
+  "tags": [
+    "Basic recipe",
+    "Dough",
+    "Sweet",
+    "Baking"
+  ],
+  "ingredients": [
+    {
+      "amount": 200,
+      "unit": "ml",
+      "name": "milk, lukewarm"
+    },
+    {
+      "amount": 21,
+      "unit": "g",
+      "name": "fresh yeast"
+    },
+    {
+      "amount": 80,
+      "unit": "g",
+      "name": "sugar"
+    },
+    {
+      "amount": 500,
+      "unit": "g",
+      "name": "plain flour (type 405)"
+    },
+    {
+      "amount": 80,
+      "unit": "g",
+      "name": "butter, soft"
+    },
+    {
+      "amount": 1,
+      "unit": "",
+      "name": "egg"
+    },
+    {
+      "amount": 5,
+      "unit": "g",
+      "name": "salt"
+    },
+    {
+      "amount": 1,
+      "unit": "",
+      "name": "egg yolk for brushing"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Put the milk, yeast and sugar into the bowl.",
+      "ingredients": [
+        {
+          "amount": 200,
+          "unit": "ml",
+          "name": "milk, lukewarm"
+        },
+        {
+          "amount": 21,
+          "unit": "g",
+          "name": "fresh yeast"
+        },
+        {
+          "amount": 80,
+          "unit": "g",
+          "name": "sugar"
+        }
+      ],
+      "tool": "knethaken"
+    },
+    {
+      "text": "Add the flour, butter, egg and salt.",
+      "ingredients": [
+        {
+          "amount": 500,
+          "unit": "g",
+          "name": "plain flour (type 405)"
+        },
+        {
+          "amount": 80,
+          "unit": "g",
+          "name": "butter, soft"
+        },
+        {
+          "amount": 1,
+          "unit": "",
+          "name": "egg"
+        },
+        {
+          "amount": 5,
+          "unit": "g",
+          "name": "salt"
+        }
+      ]
+    },
+    {
+      "text": "Stir in slowly, then knead into a smooth, soft dough.",
+      "machine": {
+        "temperature": 0,
+        "time": 60,
+        "speed": 5,
+        "then": [
+          {
+            "temperature": 0,
+            "time": 360,
+            "speed": 6
+          }
+        ]
+      }
+    },
+    {
+      "text": "Cover and leave to rise for about 1 hour until visibly larger. Divide into three strands, braid them and leave to rise on the tray for another 30 minutes."
+    },
+    {
+      "text": "Brush with beaten egg yolk and bake at 180 °C (conventional) for 30–35 minutes.",
+      "ingredients": [
+        {
+          "amount": 1,
+          "unit": "",
+          "name": "egg yolk for brushing"
+        }
+      ]
+    }
+  ]
+}

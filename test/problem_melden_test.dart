@@ -25,13 +25,13 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Mehr'));
     await tester.pump(const Duration(seconds: 1));
-    // Mehr-Seite ist länger als der Bildschirm (u. a. „Rezepte sichern“) – erst hinscrollen.
+    final kachel = find.text('Problem melden');
     await tester.scrollUntilVisible(
-      find.text('Problem melden'),
+      kachel,
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text('Problem melden'));
+    await tester.tap(kachel);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 4));
 

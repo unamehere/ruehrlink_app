@@ -32,11 +32,20 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Neu
 
+- Die App gibt es jetzt auch **auf Englisch** (britisch): Sie folgt den Sprachen des Handys – Deutsch,
+  wenn Deutsch dort vor Englisch steht, sonst Englisch. Unter Mehr → Sprache lässt sich Automatisch,
+  Deutsch oder English fest wählen; das wirkt sofort und bleibt gespeichert. Übersetzt sind alle Texte,
+  die Assistenten, die Hilfe, der Demo-Modus und die Grundrezepte – auf Englisch fügt „Add basic
+  recipes“ die englische Fassung hinzu, aber keine, die es auf Deutsch schon gibt. Einheiten bleiben
+  metrisch, EL/TL/Prise heißen auf Englisch tbsp/tsp/pinch, Stückzahlen stehen ohne Einheit („2 eggs“).
+  Englische Zutatennamen wie „flour“ bekommen dasselbe Bild wie „Mehl“.
 - Mehr → Verbindung zeigt, ob die Verbindung verschlüsselt ist. Meldet sich der Rührlink mit einer anderen
   Kennung, verbindet die App nicht und bietet „Mit Code vom Etikett koppeln“ an.
 
 ### Behoben
 
+- Kochen: Die Programmkacheln laufen auf schmalen Handys (360 dp) nicht mehr ein paar Pixel über den
+  Rand.
 - Einrichtung: Die Bildanleitung „Maschine koppeln“ zeigt jetzt den richtigen Ablauf – an der Maschine
   erst „Netzwerk ignorieren …“, nach dem Zurücksetzen dann „Connect …“ (vorher stand „Connect …“ einen
   Schritt zu früh).

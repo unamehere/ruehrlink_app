@@ -91,7 +91,7 @@ class _RecipePageState extends ConsumerState<RecipePage> {
                 ],
                 Expanded(
                   child: Text(
-                    ingredientText(i, factor),
+                    ingredientText(context.l10n, i, factor),
                     style: theme.textTheme.bodyLarge,
                   ),
                 ),
@@ -150,7 +150,7 @@ class _RecipePageState extends ConsumerState<RecipePage> {
                           child: Text(
                             [
                               for (final i in s.ingredients)
-                                ingredientText(i, factor),
+                                ingredientText(context.l10n, i, factor),
                             ].join(' · '),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,

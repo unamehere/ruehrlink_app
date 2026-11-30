@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "id": "grundrezept-en-bechamel",
+  "rev": 0,
+  "updated": "2026-11-22T00:00:00.000Z",
+  "title": "Béchamel sauce",
+  "servings": 4,
+  "photo": null,
+  "tags": [
+    "Basic recipe",
+    "Sauce"
+  ],
+  "ingredients": [
+    {
+      "amount": 50,
+      "unit": "g",
+      "name": "butter"
+    },
+    {
+      "amount": 50,
+      "unit": "g",
+      "name": "plain flour (type 405)"
+    },
+    {
+      "amount": 500,
+      "unit": "ml",
+      "name": "milk, cold"
+    },
+    {
+      "amount": 0.5,
+      "unit": "TL",
+      "name": "salt"
+    },
+    {
+      "amount": 0,
+      "unit": "",
+      "name": "pepper"
+    },
+    {
+      "amount": 1,
+      "unit": "Prise",
+      "name": "nutmeg, grated"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Put the butter into the bowl.",
+      "ingredients": [
+        {
+          "amount": 50,
+          "unit": "g",
+          "name": "butter"
+        }
+      ],
+      "tool": "kochRuehrelement"
+    },
+    {
+      "text": "Melt.",
+      "machine": {
+        "temperature": 100,
+        "time": 120,
+        "speed": 4
+      }
+    },
+    {
+      "text": "Add the flour and cook briefly.",
+      "ingredients": [
+        {
+          "amount": 50,
+          "unit": "g",
+          "name": "plain flour (type 405)"
+        }
+      ],
+      "machine": {
+        "temperature": 120,
+        "time": 120,
+        "speed": 1
+      }
+    },
+    {
+      "text": "Pour in the cold milk and bring to the boil while stirring until the sauce thickens.",
+      "ingredients": [
+        {
+          "amount": 500,
+          "unit": "ml",
+          "name": "milk, cold"
+        }
+      ],
+      "machine": {
+        "temperature": 95,
+        "time": 600,
+        "speed": 5
+      }
+    },
+    {
+      "text": "Season with salt, pepper and nutmeg.",
+      "ingredients": [
+        {
+          "amount": 0.5,
+          "unit": "TL",
+          "name": "salt"
+        },
+        {
+          "amount": 0,
+          "unit": "",
+          "name": "pepper"
+        },
+        {
+          "amount": 1,
+          "unit": "Prise",
+          "name": "nutmeg, grated"
+        }
+      ]
+    }
+  ]
+}

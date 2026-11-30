@@ -173,14 +173,13 @@ const recipeUnits = [
 double liquidDensity(String name) {
   final n = name.toLowerCase();
   // „Öl“, „Rapsöl“, „Olivenöl extra“ – aber nicht „Kölsch“
-  if (n
-      .split(RegExp(r'[\s,()/-]+'))
-      .any((w) => w.endsWith('öl') || w.endsWith('oel'))) {
+  final woerter = n.split(RegExp(r'[\s,()/-]+'));
+  if (woerter.any((w) => w.endsWith('öl') || w.endsWith('oel') || w == 'oil')) {
     return 0.92;
   }
-  if (n.contains('honig')) return 1.4;
-  if (n.contains('sirup')) return 1.33;
-  if (n.contains('milch') || n.contains('buttermilch')) return 1.03;
+  if (n.contains('honig') || n.contains('honey')) return 1.4;
+  if (n.contains('sirup') || n.contains('syrup')) return 1.33;
+  if (n.contains('milch') || n.contains('milk')) return 1.03;
   return 1.0;
 }
 

@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "id": "grundrezept-en-strudelteig",
+  "rev": 0,
+  "updated": "2026-11-22T00:00:00.000Z",
+  "title": "Strudel dough",
+  "servings": 8,
+  "photo": null,
+  "tags": [
+    "Basic recipe",
+    "Dough"
+  ],
+  "ingredients": [
+    {
+      "amount": 250,
+      "unit": "g",
+      "name": "plain flour (type 405)"
+    },
+    {
+      "amount": 125,
+      "unit": "ml",
+      "name": "milk, lukewarm"
+    },
+    {
+      "amount": 30,
+      "unit": "ml",
+      "name": "sunflower oil"
+    },
+    {
+      "amount": 1,
+      "unit": "Prise",
+      "name": "salt"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Put the flour, milk, oil and salt into the bowl.",
+      "ingredients": [
+        {
+          "amount": 250,
+          "unit": "g",
+          "name": "plain flour (type 405)"
+        },
+        {
+          "amount": 125,
+          "unit": "ml",
+          "name": "milk, lukewarm"
+        },
+        {
+          "amount": 30,
+          "unit": "ml",
+          "name": "sunflower oil"
+        },
+        {
+          "amount": 1,
+          "unit": "Prise",
+          "name": "salt"
+        }
+      ],
+      "tool": "knethaken"
+    },
+    {
+      "text": "Stir in slowly, then knead until the dough is smooth and comes away from the bowl.",
+      "machine": {
+        "temperature": 0,
+        "time": 60,
+        "speed": 5,
+        "then": [
+          {
+            "temperature": 0,
+            "time": 480,
+            "speed": 6
+          }
+        ]
+      }
+    },
+    {
+      "text": "Shape into a ball, brush thinly with oil and leave to rest covered for at least 30 minutes. Stretch paper-thin on a floured cloth."
+    }
+  ]
+}

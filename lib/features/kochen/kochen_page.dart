@@ -510,11 +510,16 @@ class _ProgramTile extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Illustration(
-                    programIllustration(program.id, program.name),
-                    size: 72,
+                  // Auf schmalen Handys (360 dp) wird das Bild etwas kleiner statt überzulaufen.
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Illustration(
+                        programIllustration(program.id, program.name),
+                        size: 72,
+                      ),
+                    ),
                   ),
-                  const Spacer(),
                   IconButton(
                     tooltip: l10n.qpDetails,
                     icon: const Icon(Icons.info_outline_rounded),

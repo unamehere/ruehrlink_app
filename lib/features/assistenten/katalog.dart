@@ -71,7 +71,9 @@ String mengeText(AppLocalizations l10n, ZutatMenge z) {
   final m = z.menge;
   final zahl = m == m.roundToDouble()
       ? '${m.round()}'
-      : m.toStringAsFixed(1).replaceAll('.', ',');
+      : l10n.localeName == 'de'
+      ? m.toStringAsFixed(1).replaceAll('.', ',')
+      : m.toStringAsFixed(1);
   return switch (z.einheit) {
     Einheit.g => '$zahl g',
     Einheit.ml => '$zahl ml',

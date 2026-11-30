@@ -9,6 +9,7 @@ import '../../core/api/bridge_api.dart';
 import '../../core/api/bridge_providers.dart';
 import '../../core/models/models.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/sprache.dart';
 import '../../ui/format.dart';
 import '../../ui/hilfe_knopf.dart';
 import '../../ui/input.dart';
@@ -35,9 +36,9 @@ class RecipeEditorPage extends ConsumerStatefulWidget {
 }
 
 class _IngredientRow {
-  _IngredientRow([Ingredient? i])
+  _IngredientRow([Ingredient? i, String sprache = 'de'])
     : amount = TextEditingController(
-        text: i == null || i.amount == 0 ? '' : formatAmount(i.amount),
+        text: i == null || i.amount == 0 ? '' : formatAmount(i.amount, sprache),
       ),
       unit = i?.unit.trim() ?? 'g',
       name = TextEditingController(text: i?.name ?? '');
@@ -80,10 +81,10 @@ class _PhaseRow {
 }
 
 class _StepRow {
-  _StepRow([RecipeStep? s])
+  _StepRow([RecipeStep? s, String sprache = 'de'])
     : text = TextEditingController(text: s?.text ?? ''),
       photo = s?.photo,
-      ingredients = [...?s?.ingredients.map(_IngredientRow.new)],
+      ingredients = [...?s?.ingredients.map((i) => _IngredientRow(i, sprache))],
       tool = s?.tool,
       hasMachine = s?.machine != null,
       phases = [
@@ -159,7 +160,8 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
     _title.text = _original.title;
     _tags.text = _original.tags.join(', ');
     _servings = _original.servings < 1 ? 1 : _original.servings;
-    _steps.addAll(_original.steps.map(_StepRow.new));
+    final sprache = ref.read(appSpracheProvider);
+    _steps.addAll(_original.steps.map((s) => _StepRow(s, sprache)));
     if (_steps.isEmpty) _steps.add(_StepRow());
   }
 
@@ -446,7 +448,10 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
         ]))
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Text(ingredientText(i, 1), style: theme.textTheme.bodyLarge),
+            child: Text(
+              ingredientText(context.l10n, i, 1),
+              style: theme.textTheme.bodyLarge,
+            ),
           ),
       ],
     );
@@ -584,7 +589,7 @@ class _IngredientEditor extends StatelessWidget {
           DropdownMenuItem(
             value: u,
             child: Text(
-              u.isEmpty ? l10n.editorUnitNone : u,
+              u.isEmpty ? l10n.editorUnitNone : einheitText(l10n, u),
               overflow: TextOverflow.ellipsis,
             ),
           ),

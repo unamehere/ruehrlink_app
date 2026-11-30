@@ -173,19 +173,29 @@ class _RezeptEmpfangWatcherState extends ConsumerState<RezeptEmpfangWatcher> {
 // ---------------------------------------------------------------------------
 // Grundrezepte
 
-/// Ordner der mitgelieferten Grundrezepte (pubspec.yaml).
+/// Ordner der mitgelieferten Grundrezepte (pubspec.yaml): deutsche direkt darin, englische in `en/`.
 const grundrezepteOrdner = 'assets/rezepte/';
 
-/// Alle mitgelieferten Grundrezepte lesen (kaputte überspringen – darf nicht vorkommen, prüft ein Test).
-Future<List<RezeptDatei>> ladeGrundrezepte([AssetBundle? bundle]) async {
+/// Ordner der Grundrezepte in [sprache] (`de` oder `en`; andere wie Englisch).
+String grundrezepteOrdnerFuer(String sprache) =>
+    sprache == 'de' ? grundrezepteOrdner : '${grundrezepteOrdner}en/';
+
+/// Alle mitgelieferten Grundrezepte in [sprache] lesen (kaputte überspringen – darf nicht
+/// vorkommen, prüft ein Test).
+Future<List<RezeptDatei>> ladeGrundrezepte({
+  AssetBundle? bundle,
+  String sprache = 'de',
+}) async {
   final b = bundle ?? rootBundle;
+  final ordner = grundrezepteOrdnerFuer(sprache);
   final manifest = await AssetManifest.loadFromAssetBundle(b);
   final pfade =
       manifest
           .listAssets()
           .where(
             (p) =>
-                p.startsWith(grundrezepteOrdner) &&
+                p.startsWith(ordner) &&
+                !p.substring(ordner.length).contains('/') &&
                 p.endsWith(rezeptDateiEndung),
           )
           .toList()
@@ -210,10 +220,16 @@ Future<void> grundrezepteHinzufuegen(
   final messenger = ScaffoldMessenger.of(context);
   final l10n = context.l10n;
   try {
-    final dateien = await ladeGrundrezepte();
+    // In der Sprache der App: auf Englisch die englische Fassung – aber keine, die es in der
+    // anderen Sprache schon gibt.
+    final sprache = l10n.localeName == 'de' ? 'de' : 'en';
+    final dateien = await ladeGrundrezepte(sprache: sprache);
+    final andere = await ladeGrundrezepte(
+      sprache: sprache == 'de' ? 'en' : 'de',
+    );
     final n = await ref
         .read(recipeLibraryProvider.notifier)
-        .grundrezepteHinzufuegen(dateien);
+        .grundrezepteHinzufuegen(dateien, uebersetzungen: andere);
     messenger.showSnackBar(
       SnackBar(
         content: Text(

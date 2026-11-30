@@ -10,6 +10,102 @@ import 'package:material_ui/material_ui.dart';
 abstract final class Illustrations {
   static const _dir = 'assets/illustrations';
 
+  /// Englische Stichwörter: nur als ganzes Wort (auch mit Plural-s/-es), damit „herb“ nicht in
+  /// „Herbst“, „cheese“ nicht in „cheesecake“ und „apple“ nicht in „pineapple“ trifft. Werden vor
+  /// den deutschen geprüft – sonst träfe „brot“ in „chicken broth“ das Brot. Reihenfolge zählt.
+  static const _englisch = <(String, String)>[
+    ('broth', 'pot_of_food'),
+    ('ice cream', 'ice'),
+    ('cheesecake', 'shortcake'),
+    ('cream cheese', 'cheese_wedge'),
+    ('flour', 'sheaf_of_rice'),
+    ('semolina', 'sheaf_of_rice'),
+    ('yeast', 'bread'),
+    ('flatbread', 'flatbread'),
+    ('bread', 'bread'),
+    ('pretzel', 'pretzel'),
+    ('pancake', 'pancakes'),
+    ('crepe', 'pancakes'),
+    ('cake', 'shortcake'),
+    ('cheese', 'cheese_wedge'),
+    ('cream', 'glass_of_milk'),
+    ('milk', 'glass_of_milk'),
+    ('yogurt', 'glass_of_milk'),
+    ('yoghurt', 'glass_of_milk'),
+    ('egg', 'egg'),
+    ('egg white', 'egg'),
+    ('meringue', 'egg'),
+    ('salt', 'salt'),
+    ('water', 'droplet'),
+    ('ice', 'ice'),
+    ('honey', 'honey_pot'),
+    ('sugar', 'honey_pot'),
+    ('chocolate', 'chocolate_bar'),
+    ('cocoa', 'chocolate_bar'),
+    ('coffee', 'hot_beverage'),
+    ('wine', 'wine_glass'),
+    ('oil', 'olive'),
+    ('lemon', 'lemon'),
+    ('onion', 'onion'),
+    ('shallot', 'onion'),
+    ('garlic', 'garlic'),
+    ('tomato', 'tomato'),
+    ('potato', 'potato'),
+    ('carrot', 'carrot'),
+    ('cucumber', 'cucumber'),
+    ('strawberry', 'strawberry'),
+    ('strawberries', 'strawberry'),
+    ('blueberry', 'blueberries'),
+    ('blueberries', 'blueberries'),
+    ('pineapple', 'pineapple'),
+    ('apple', 'red_apple'),
+    ('banana', 'banana'),
+    ('mushroom', 'mushroom'),
+    ('bell pepper', 'bell_pepper'),
+    ('sweet pepper', 'bell_pepper'),
+    ('chilli', 'hot_pepper'),
+    ('jalapeño', 'hot_pepper'),
+    ('jalapeno', 'hot_pepper'),
+    ('broccoli', 'broccoli'),
+    ('spinach', 'leafy_green'),
+    ('lettuce', 'leafy_green'),
+    ('salad', 'leafy_green'),
+    ('herb', 'herb'),
+    ('parsley', 'herb'),
+    ('basil', 'herb'),
+    ('peanut', 'peanuts'),
+    ('coconut', 'coconut'),
+    ('hazelnut', 'peanuts'),
+    ('walnut', 'peanuts'),
+    ('nut', 'peanuts'),
+    ('grape', 'grapes'),
+    ('cherry', 'cherries'),
+    ('cherries', 'cherries'),
+    ('peach', 'peach'),
+    ('bacon', 'bacon'),
+    ('chicken', 'poultry_leg'),
+    ('beef', 'cut_of_meat'),
+    ('pork', 'cut_of_meat'),
+    ('mince', 'cut_of_meat'),
+    ('meat', 'cut_of_meat'),
+    ('salmon', 'fish'),
+    ('fish', 'fish'),
+    ('shrimp', 'shrimp'),
+    ('prawn', 'shrimp'),
+    ('rice', 'cooked_rice'),
+    ('noodle', 'spaghetti'),
+    ('soup', 'pot_of_food'),
+    ('stew', 'pot_of_food'),
+  ];
+
+  static final _englischMuster = [
+    for (final (key, file) in _englisch)
+      (
+        RegExp('(^|[^a-zäöüß])${RegExp.escape(key)}(s|es)?([^a-zäöüß]|\$)'),
+        file,
+      ),
+  ];
+
   /// Stichwort (klein, Teil des Zutatennamens) → Bild. Reihenfolge zählt: das erste Stichwort,
   /// das im Namen vorkommt, gewinnt („Eigelb“ vor „Ei“ wäre z. B. ein eigener Eintrag).
   static const _byKeyword = <(String, String)>[
@@ -111,6 +207,9 @@ abstract final class Illustrations {
   /// Bild zu einem Namen (Zutat oder Programm), `null` wenn nichts passt.
   static String? forName(String name) {
     final n = name.toLowerCase();
+    for (final (muster, file) in _englischMuster) {
+      if (muster.hasMatch(n)) return '$_dir/${file}_3d.png';
+    }
     for (final (key, file) in _byKeyword) {
       if (_containsWord(n, key)) return '$_dir/${file}_3d.png';
     }

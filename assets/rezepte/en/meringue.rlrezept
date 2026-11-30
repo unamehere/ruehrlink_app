@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "id": "grundrezept-en-baiser",
+  "rev": 0,
+  "updated": "2026-11-22T00:00:00.000Z",
+  "title": "Meringue",
+  "servings": 20,
+  "photo": null,
+  "tags": [
+    "Basic recipe",
+    "Sweet",
+    "Baking"
+  ],
+  "ingredients": [
+    {
+      "amount": 4,
+      "unit": "",
+      "name": "egg whites"
+    },
+    {
+      "amount": 1,
+      "unit": "Prise",
+      "name": "salt"
+    },
+    {
+      "amount": 1,
+      "unit": "TL",
+      "name": "lemon juice"
+    },
+    {
+      "amount": 200,
+      "unit": "g",
+      "name": "caster sugar"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Put the egg whites, salt and lemon juice into the clean, grease-free bowl.",
+      "ingredients": [
+        {
+          "amount": 4,
+          "unit": "",
+          "name": "egg whites"
+        },
+        {
+          "amount": 1,
+          "unit": "Prise",
+          "name": "salt"
+        },
+        {
+          "amount": 1,
+          "unit": "TL",
+          "name": "lemon juice"
+        }
+      ],
+      "tool": "schneebesen"
+    },
+    {
+      "text": "Whip until the egg whites are foamy.",
+      "machine": {
+        "temperature": 0,
+        "time": 60,
+        "speed": 8
+      }
+    },
+    {
+      "text": "Add the sugar.",
+      "ingredients": [
+        {
+          "amount": 200,
+          "unit": "g",
+          "name": "caster sugar"
+        }
+      ]
+    },
+    {
+      "text": "Whip until stiff, firm and glossy.",
+      "machine": {
+        "temperature": 0,
+        "time": 240,
+        "speed": 12
+      }
+    },
+    {
+      "text": "Pipe or spoon small mounds onto a baking tray lined with baking paper. Dry at 100 °C (fan 80 °C) for 1–2 hours and let cool in the switched-off oven."
+    }
+  ]
+}

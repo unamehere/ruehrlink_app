@@ -226,7 +226,7 @@ class _RezeptVorschauPageState extends ConsumerState<RezeptVorschauPage> {
                 ],
                 Expanded(
                   child: Text(
-                    ingredientText(i, 1),
+                    ingredientText(context.l10n, i, 1),
                     style: theme.textTheme.bodyLarge,
                   ),
                 ),
@@ -272,8 +272,10 @@ class _RezeptVorschauPageState extends ConsumerState<RezeptVorschauPage> {
                         Text(s.text, style: theme.textTheme.bodyLarge),
                       if (s.ingredients.isNotEmpty)
                         Text(
-                          [for (final i in s.ingredients) ingredientText(i, 1)]
-                              .join(' · '),
+                          [
+                            for (final i in s.ingredients)
+                              ingredientText(context.l10n, i, 1),
+                          ].join(' · '),
                           style: muted,
                         ),
                       if (stepSummary(
