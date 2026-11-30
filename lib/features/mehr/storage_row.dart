@@ -71,6 +71,15 @@ class StorageRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(2),
               child: LinearProgressIndicator(value: fraction, minHeight: 4),
             ),
+            if (storage.cardProblem) ...[
+              const SizedBox(height: Tokens.s),
+              Text(
+                storage.sd == 'unreadable' ? l10n.libCardUnreadableTitle : l10n.libCardMissingTitle,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             if (full) ...[
               const SizedBox(height: Tokens.s),
               Text(

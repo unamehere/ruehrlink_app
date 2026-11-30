@@ -121,6 +121,12 @@ class AppStorage {
   String? get featureHintFw => _prefs.getString(_kFeatureHintFw);
   Future<void> setFeatureHintFw(String fw) =>
       _prefs.setString(_kFeatureHintFw, fw);
+
+  static const _kCardHint = 'cardHintDismissed';
+
+  /// Hinweis „Karte fehlt/nicht lesbar“ weggetippt – für diese Speicherkennung + diesen Zustand (bf-002).
+  String? get cardHintDismissed => _prefs.getString(_kCardHint);
+  Future<void> setCardHintDismissed(String key) => _prefs.setString(_kCardHint, key);
 }
 
 /// Wird in `main.dart` mit der geladenen Instanz überschrieben.

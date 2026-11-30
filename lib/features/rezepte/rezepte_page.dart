@@ -10,6 +10,7 @@ import '../../ui/theme.dart';
 import '../../ui/widgets/big_button.dart';
 import '../hilfe/hilfe_themen.dart';
 import 'recipe_library.dart';
+import 'speicher_hinweise.dart';
 import 'recipe_widgets.dart';
 import 'rezept_teilen.dart';
 
@@ -126,6 +127,7 @@ class _RezeptePageState extends ConsumerState<RezeptePage> {
                         ],
                       ),
                     ),
+                  const SpeicherHinweise(),
                   if (lib.recipes.isNotEmpty) ...[
                     TextField(
                       controller: _search,

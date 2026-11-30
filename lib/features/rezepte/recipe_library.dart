@@ -30,15 +30,27 @@ enum RecipeSyncStatus {
 class RecipeLibraryState {
   const RecipeLibraryState({
     this.rev = 0,
+    this.lib,
     this.recipes = const {},
     this.loading = false,
     this.offline = false,
     this.syncing = false,
+    this.storageChanged = false,
+    this.offer = const [],
   });
 
   /// Stand der Bibliothek auf der Brücke, bis zu dem die Kopie reicht.
   final int rev;
+
+  /// Speicherkennung der Box zu diesem Stand (bf-002).
+  final String? lib;
   final Map<String, Recipe> recipes;
+
+  /// Beim letzten Abgleich hatte die Box einen anderen Speicher als die Kopie (Karte getauscht) – einmal zeigen.
+  final bool storageChanged;
+
+  /// Rezepte des vorherigen Speichers, die die App anbietet zu übernehmen (neuer Speicher war leer).
+  final List<Recipe> offer;
 
   /// Erster Abgleich läuft noch.
   final bool loading;
@@ -60,12 +72,17 @@ class RecipeLibraryState {
     bool? loading,
     bool? offline,
     bool? syncing,
+    bool? storageChanged,
+    List<Recipe>? offer,
   }) => RecipeLibraryState(
     rev: rev,
+    lib: lib,
     recipes: recipes ?? this.recipes,
     loading: loading ?? this.loading,
     offline: offline ?? this.offline,
     syncing: syncing ?? this.syncing,
+    storageChanged: storageChanged ?? this.storageChanged,
+    offer: offer ?? this.offer,
   );
 
   /// Alphabetisch nach Titel.
@@ -91,6 +108,10 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
   Future<void>? _running;
   bool _again = false;
 
+  /// Kopie vergessen („Alles löschen“): ein noch laufender Abgleich oder ein Speichern darf sie nicht wieder
+  /// anlegen. Gilt bis zum Neuaufbau (nach dem Reset vergisst die App die Box ohnehin).
+  bool _vergessen = false;
+
   /// Hier gespeicherte Rezepte mit laufender Nummer (F20): Eine Abgleich-Antwort, die vor dem
   /// Speichern angefragt wurde, kennt sie noch nicht und darf sie nicht wieder entfernen.
   final _saved = <String, (int, Recipe)>{};
@@ -114,14 +135,17 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
 
   Future<void> _start() async {
     final cached = await _store.load(_key);
+    final offer = await _store.load(offerKey(_key));
     if (!ref.mounted) return;
     if (cached != null && state.rev == 0) {
       state = RecipeLibraryState(
         rev: cached.rev,
+        lib: cached.lib,
         recipes: {for (final r in cached.recipes) r.id: r},
         loading: true,
       );
     }
+    if (offer != null && offer.recipes.isNotEmpty) state = state.copyWith(offer: offer.recipes);
     await sync();
   }
 
@@ -149,12 +173,25 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
     try {
       var since = state.rev;
       var changes = await _api.recipeChanges(since);
-      if (changes.rev < since) {
-        // Andere Brücke oder Speicher getauscht → alles neu.
+      // Anderer Speicher (Karte getauscht, herausgezogen, aus einer anderen Box): die Revision gehört zum Speicher,
+      // kann also auch größer sein – ohne Kennung entstünde eine Mischung aus altem und neuem Stand (bf-002).
+      // Die erste Kennung (Kopie von vor Firmware 0.7) wird still übernommen, sonst sähe jeder den Hinweis.
+      final otherStorage = changes.lib != null && state.lib != null && changes.lib != state.lib;
+      if (otherStorage || changes.rev < since) {
+        if (since != 0) changes = await _api.recipeChanges(0);
         since = 0;
-        changes = await _api.recipeChanges(0);
       }
       if (!ref.mounted) return;
+      final angebotVorher = state.offer;
+      var offer = angebotVorher;
+      if (otherStorage) {
+        final bisher = state.recipes.values.toList();
+        if (changes.changed.isEmpty && bisher.isNotEmpty) {
+          // Neuer Speicher leer: die bisherigen Rezepte nicht verwerfen, sondern zum Übernehmen anbieten –
+          // zusammen mit einem schon bestehenden Angebot (mehrere Wechsel hintereinander), nicht statt dessen.
+          offer = {for (final r in [...offer, ...bisher]) r.id: r}.values.toList();
+        }
+      }
       final next = since == 0 ? <String, Recipe>{} : {...state.recipes};
       for (final r in changes.changed) {
         next[r.id] = r;
@@ -162,16 +199,33 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
       for (final id in changes.deleted) {
         next.remove(id);
       }
+      // Was (wieder) auf der Box liegt – z. B. alte Karte zurück –, braucht kein Angebot mehr.
+      offer = [for (final r in offer) if (!next.containsKey(r.id)) r];
+      if (offer.length != angebotVorher.length || otherStorage) {
+        if (offer.isEmpty) {
+          await _store.delete(offerKey(_key));
+        } else {
+          await _store.save(offerKey(_key), CachedLibrary(rev: 0, recipes: offer));
+        }
+      }
       // Nach der Anfrage gespeichert → fehlt evtl. in der Antwort (bei since = 0 sonst verloren).
       _saved.removeWhere((_, e) => e.$1 <= startSeq);
       for (final (_, r) in _saved.values) {
         next.putIfAbsent(r.id, () => r);
       }
-      state = RecipeLibraryState(rev: changes.rev, recipes: next);
-      await _store.save(
-        _key,
-        CachedLibrary(rev: changes.rev, recipes: next.values.toList()),
+      state = RecipeLibraryState(
+        rev: changes.rev,
+        lib: changes.lib ?? state.lib,
+        recipes: next,
+        storageChanged: otherStorage || state.storageChanged,
+        offer: offer,
       );
+      if (!_vergessen) {
+        await _store.save(
+          _key,
+          CachedLibrary(rev: changes.rev, lib: changes.lib ?? state.lib, recipes: next.values.toList()),
+        );
+      }
     } on BridgeException {
       if (ref.mounted) {
         state = state.copyWith(loading: false, offline: true, syncing: false);
@@ -221,12 +275,14 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
       state = state.copyWith(recipes: {...state.recipes, saved.id: saved});
       _saved[saved.id] = (++_saveSeq, saved);
       // Gleich in die Kopie, damit es auch nach einem Neustart ohne Verbindung da ist (F20).
-      unawaited(
-        _store.save(
-          _key,
-          CachedLibrary(rev: state.rev, recipes: state.recipes.values.toList()),
-        ),
-      );
+      if (!_vergessen) {
+        unawaited(
+          _store.save(
+            _key,
+            CachedLibrary(rev: state.rev, lib: state.lib, recipes: state.recipes.values.toList()),
+          ),
+        );
+      }
       // Bibliotheks-Revision erst über den Abgleich – sonst fehlten Änderungen anderer dazwischen.
       unawaited(sync());
     }
@@ -254,6 +310,104 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
         throw const BridgeException(BridgeErrorKind.rejected, 412, 'rev');
       }
     }
+  }
+
+  /// Hinweis „Speicher gewechselt“ gesehen.
+  void storageChangeSeen() => state = state.copyWith(storageChanged: false);
+
+  /// Rezepte (Angebot nach Speicherwechsel oder aus einer Sicherung) auf die Box übernehmen – mit **gleicher ID**
+  /// und `If-Match: 0` (nur anlegen): Vorhandenes wird übersprungen, nie überschrieben; kommt die alte Karte
+  /// zurück, entstehen keine Doppelten. Fotos aus [fotos] (Sicherung) bzw. dem Foto-Zwischenspeicher; fehlt eins,
+  /// kommt das Rezept ohne dieses Foto. Bricht ab, sobald die Box nicht erreichbar ist oder ablehnt (z. B. voll) –
+  /// der Rest steht in [UebernahmeErgebnis.rest]. [ausAngebot]: der Rest bleibt als Angebot gespeichert.
+  Future<UebernahmeErgebnis> uebernehmeAlle(
+    List<Recipe> rezepte, {
+    Map<String, Uint8List> fotos = const {},
+    bool ausAngebot = false,
+  }) async {
+    var angelegt = 0, vorhanden = 0, ohneFoto = 0, abgelehnt = 0;
+    final hochgeladen = <String>{};
+    for (var i = 0; i < rezepte.length; i++) {
+      final r = rezepte[i];
+      try {
+        // Fotos: jedes nur einmal hochladen; fehlende erst zählen, wenn das Rezept wirklich angelegt ist.
+        var fehlend = 0;
+        Future<String?> foto(String? sha) async {
+          if (sha == null) return null;
+          if (hochgeladen.contains(sha)) return sha;
+          final bytes = fotos[sha] ?? await _store.loadMedia(sha);
+          if (bytes == null) {
+            fehlend++;
+            return null;
+          }
+          await uploadPhoto(bytes);
+          hochgeladen.add(sha);
+          return sha;
+        }
+
+        final titelFoto = await foto(r.photo);
+        final schritte = [
+          for (final st in r.steps) st.photo == null ? st : st.copyWith(photo: await foto(st.photo), clearPhoto: true),
+        ];
+        final neu = r.copyWith(rev: 0, photo: titelFoto, clearPhoto: titelFoto == null, steps: schritte);
+        final result = await save(neu);
+        if (result is RecipeWritten) {
+          angelegt++;
+          ohneFoto += fehlend;
+        } else {
+          vorhanden++; // ID gibt es schon (412) – nicht überschreiben
+        }
+      } on BridgeException catch (e) {
+        // Nur ein inhaltlich abgelehntes Rezept (ungültig, nicht gefunden, zu groß) wird ausgelassen. Alles andere –
+        // Box weg, voll/kaputt (5xx), Token ungültig (401/403), unerwartete Antwort – betrifft jedes weitere Rezept
+        // genauso: abbrechen und den Rest behalten, sonst ginge das Angebot verloren.
+        final nurDiesesRezept = e.kind == BridgeErrorKind.rejected && const {400, 404, 413}.contains(e.statusCode);
+        if (nurDiesesRezept) {
+          abgelehnt++;
+          continue;
+        }
+        final rest = rezepte.sublist(i);
+        if (ausAngebot) await _angebotSetzen(rest);
+        return UebernahmeErgebnis(
+          angelegt: angelegt,
+          vorhanden: vorhanden,
+          ohneFoto: ohneFoto,
+          abgelehnt: abgelehnt,
+          rest: rest,
+        );
+      }
+    }
+    if (ausAngebot) await _angebotSetzen(const []);
+    await sync();
+    return UebernahmeErgebnis(
+      angelegt: angelegt,
+      vorhanden: vorhanden,
+      ohneFoto: ohneFoto,
+      abgelehnt: abgelehnt,
+      rest: const [],
+    );
+  }
+
+  /// Nach „Alles löschen“ auf der Box: Kopie und Angebot dieser Box vergessen – sonst böte die App nach dem
+  /// Neustart an, genau die gelöschten Rezepte wieder hochzuladen (bf-002).
+  /// [angebot]: auch das Übernahme-Angebot – erst nach erfolgreichem Reset (schlägt er fehl, bleibt es).
+  Future<void> kopieVergessen({bool angebot = true}) async {
+    _vergessen = true;
+    await _store.delete(_key);
+    if (angebot) await _store.delete(offerKey(_key));
+  }
+
+  /// Angebot verwerfen – die Rezepte bleiben dann nur noch auf dem alten Speicher.
+  Future<void> angebotVerwerfen() => _angebotSetzen(const []);
+
+  Future<void> _angebotSetzen(List<Recipe> rest) async {
+    if (rest.isEmpty) {
+      await _store.delete(offerKey(_key));
+    } else {
+      await _store.save(offerKey(_key), CachedLibrary(rev: 0, recipes: rest));
+    }
+    // Wer das Angebot erledigt hat, hat den Speicherwechsel gesehen – kein zweiter Hinweis danach.
+    if (ref.mounted) state = state.copyWith(offer: rest, storageChanged: rest.isEmpty ? false : null);
   }
 
   /// Grundrezepte anlegen, deren Titel es noch nicht gibt. Liefert, wie viele dazukamen.
@@ -383,4 +537,29 @@ String weighText(Ingredient i) {
   final g = i.grams;
   final base = ingredientText(i, 1);
   return g != null && i.isVolume ? '$base (≈ ${formatAmount(g)} g)' : base;
+}
+
+/// Ergebnis von [RecipeLibrary.uebernehmeAlle].
+class UebernahmeErgebnis {
+  const UebernahmeErgebnis({
+    required this.angelegt,
+    required this.vorhanden,
+    required this.ohneFoto,
+    required this.rest,
+    this.abgelehnt = 0,
+  });
+
+  final int angelegt;
+
+  /// Gab es auf der Box schon (gleiche ID) – übersprungen.
+  final int vorhanden;
+
+  /// Ohne Foto übernommen (Foto lag auf dem Handy nicht vor).
+  final int ohneFoto;
+
+  /// Von der Box abgelehnt (z. B. ungültig oder zu groß) – ausgelassen.
+  final int abgelehnt;
+
+  /// Nicht mehr übernommen (Box nicht erreichbar oder voll) – bleibt angeboten.
+  final List<Recipe> rest;
 }

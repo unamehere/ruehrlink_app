@@ -20,6 +20,7 @@ import 'features/mehr/update_page.dart';
 import 'features/mehr/mehr_page.dart';
 import 'features/mehr/pair_request_watcher.dart';
 import 'features/mehr/problem_melden_page.dart';
+import 'features/mehr/sicherung_page.dart';
 import 'features/mehr/verbindung_page.dart';
 import 'features/rezepte/kochmodus_page.dart';
 import 'features/rezepte/recipe_editor_page.dart';
@@ -210,6 +211,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'update',
                     builder: (context, state) => const UpdatePage(),
+                  ),
+                  GoRoute(
+                    path: 'sicherung',
+                    builder: (context, state) => const SicherungPage(),
                   ),
                   GoRoute(
                     path: 'hinweise',

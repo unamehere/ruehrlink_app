@@ -12,6 +12,7 @@ import '../../ui/text_size.dart';
 import '../../ui/theme.dart';
 import '../../version.dart';
 import '../einrichtung/setup_controller.dart';
+import '../rezepte/recipe_library.dart';
 import 'maschine_koppeln_page.dart';
 
 /// Mehr-Tab. Vorerst nur die Verbindung zur Brücke; folgt: Brücke (Firmware,
@@ -68,6 +69,15 @@ class MehrPage extends ConsumerWidget {
                 title: Text(l10n.nudgeTitle),
                 trailing: const Icon(Icons.chevron_right_rounded, size: 32),
                 onTap: () => context.go('/mehr/hinweise'),
+              ),
+            ),
+            const SizedBox(height: Tokens.s),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.inventory_2_outlined, size: 32),
+                title: Text(l10n.backupTitle),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 32),
+                onTap: () => context.go('/mehr/sicherung'),
               ),
             ),
             const SizedBox(height: Tokens.s),
@@ -195,12 +205,16 @@ class MehrPage extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
+    // Vorher vergessen: kommt die Antwort nicht mehr an (Box startet sofort neu), böte die App sonst nach dem
+    // Neustart an, die eben gelöschten Rezepte wieder hochzuladen. Schlägt der Reset fehl, holt der Abgleich alles neu.
+    if (wipe) await ref.read(recipeLibraryProvider.notifier).kopieVergessen(angebot: false);
     try {
       await ref.read(bridgeApiProvider).reset(wipe: wipe);
     } on BridgeException {
       messenger.showSnackBar(SnackBar(content: Text(l10n.resetFailed)));
       return;
     }
+    if (wipe) await ref.read(recipeLibraryProvider.notifier).kopieVergessen();
     // Brücke ist jetzt leer: Token vergessen, Einrichtung von vorn.
     await ref.read(bridgeTargetProvider.notifier).forget();
     await ref.read(setupDoneProvider.notifier).set(false);

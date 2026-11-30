@@ -266,12 +266,14 @@ class RecipeStep {
 
   RecipeStep copyWith({
     String? text,
+    String? photo,
+    bool clearPhoto = false,
     List<Ingredient>? ingredients,
     Werkzeug? tool,
     bool clearTool = false,
   }) => RecipeStep(
     text: text ?? this.text,
-    photo: photo,
+    photo: clearPhoto ? photo : (photo ?? this.photo),
     ingredients: ingredients ?? this.ingredients,
     tool: clearTool ? null : (tool ?? this.tool),
     machine: machine,
@@ -386,16 +388,21 @@ Recipe? _tryRecipe(Json json) {
 class RecipeChanges {
   const RecipeChanges({
     required this.rev,
+    this.lib,
     this.changed = const [],
     this.deleted = const [],
   });
 
   final int rev;
+
+  /// Kennung des Speichers auf der Box (ab Firmware 0.7); wechselt sie, gilt die Kopie nicht mehr (bf-002).
+  final String? lib;
   final List<Recipe> changed;
   final List<String> deleted;
 
   factory RecipeChanges.fromJson(Json json) => RecipeChanges(
     rev: readInt(json['rev']),
+    lib: json['lib'] is String && (json['lib'] as String).isNotEmpty ? json['lib'] as String : null,
     // Ein unlesbares Rezept darf den Abgleich der übrigen nicht verhindern (F20).
     changed: [
       for (final r in readList(json['changed'], (j) => j)) ?_tryRecipe(r),

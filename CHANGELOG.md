@@ -7,6 +7,21 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ## Unveröffentlicht
 
+### Neu
+
+- **Rezepte sichern:** Mehr → „Rezepte sichern“ packt alle Rezepte mit Fotos in eine Datei (`.rlbackup`) zum
+  Teilen oder Speichern. „Sicherung einspielen“ zeigt vorher, wie viele Rezepte neu sind, und übernimmt nur
+  diese – Vorhandenes bleibt unverändert.
+
+### Behoben
+
+- Nach einem Wechsel der SD-Karte (getauscht, herausgezogen, aus einem anderen Rührlink) zeigt die App genau die
+  Rezepte der Box. Bisher konnte eine Mischung aus alter und neuer Karte entstehen. Hinweis „Speicher gewechselt“.
+- Ist der neue Speicher leer, gehen die Rezepte auf dem Handy nicht mehr verloren: Die App bietet an, sie samt
+  Fotos auf den Rührlink zu übernehmen.
+- Fehlt die SD-Karte oder ist sie nicht lesbar, zeigt die App einen Hinweis, statt dass der Rührlink still den
+  internen Speicher nutzt.
+
 ### Sicherheit
 
 - Die App spricht mit einem Rührlink ab 0.7 nur noch **verschlüsselt** und prüft dabei, dass es wirklich der
