@@ -342,7 +342,7 @@
   "helpButton": "Help",
   "helpEditorTitle": "Writing a recipe",
   "helpUnitsTitle": "What gets weighed",
-  "helpUnitsText": "In cooking mode you weigh ingredients in g, kg, ml and l directly in the bowl. The app converts ml and l to grams by density (water 1:1, oil, milk, honey and syrup accordingly) and then shows “≈ … g”. You measure tbsp, tsp, pinch, knife tip, packet and pc as usual.",
+  "helpUnitsText": "In cooking mode you weigh ingredients in g, kg, ml and l directly in the bowl. The app converts ml and l to grams by density (water 1:1, oil, milk, honey and syrup accordingly) and then shows “≈ … g”. You measure tbsp, tsp, pinch, small pinch, sachets and pieces as usual.",
   "helpEditorMachineText": "With “Machine”, a step gets temperature, time and speed – or a programme from the Rührlink. In cooking mode the settings go to the machine with one tap; starting happens at the knob. When the step is done, it moves on by itself. With “Add phase”, several settings run directly one after another, e.g. 1 min at speed min and then 5 min at speed 1 – one start at the knob for all of them.",
   "helpSetupBluetoothTitle": "Find your Rührlink",
   "helpSetupBluetoothOnlyTitle": "Bluetooth only for setup",
