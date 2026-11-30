@@ -11,14 +11,20 @@ import '../../ui/theme.dart';
 import '../../ui/widgets/big_button.dart';
 import '../../ui/widgets/hint_card.dart';
 import 'bridge_step.dart' show setupErrorText;
+import 'qr_scan_page.dart';
 import 'setup_controller.dart';
 import 'setup_step_layout.dart';
+import 'wifi_qr.dart';
 
 /// Schritt 3: Heim-WLAN. Ist die Brücke schon im WLAN (`rl-info`), entfällt die
 /// Auswahl. Sonst `rl-scan` → Netz wählen → Passwort → `rl-wifi`. Danach
 /// `rl-token` und die Brücke im WLAN suchen – die App ist gekoppelt.
 class WifiStep extends ConsumerStatefulWidget {
   const WifiStep({super.key});
+
+  /// QR-Scanner (in Tests ersetzbar).
+  @visibleForTesting
+  static Future<String?> Function(BuildContext context)? scannerFuerTests;
 
   @override
   ConsumerState<WifiStep> createState() => _WifiStepState();
@@ -35,6 +41,12 @@ class _WifiStepState extends ConsumerState<WifiStep> {
   bool _finishing = false;
   String? _error;
   String? _detail;
+
+  /// Box kann WPS (Feld in rl-info, ab Firmware 0.7).
+  bool _wpsMoeglich = false;
+
+  /// WPS läuft: Restsekunden, sonst `null`.
+  int? _wpsRest;
 
   BridgeProvisioning get _prov => ref.read(bridgeProvisioningProvider);
 
@@ -65,6 +77,7 @@ class _WifiStepState extends ConsumerState<WifiStep> {
       if (!mounted) return;
       setState(() {
         _loadingInfo = false;
+        _wpsMoeglich = info.wps != null;
         if (info.homeConnected) {
           _alreadySsid = info.homeSsid;
         } else {
@@ -77,20 +90,66 @@ class _WifiStepState extends ConsumerState<WifiStep> {
     }
   }
 
-  Future<void> _join() async {
-    final network = _selected!;
+  Future<void> _join() => _verbinde(_selected!.ssid, _password.text);
+
+  Future<void> _verbinde(String ssid, String password) async {
     setState(() {
       _busy = true;
       _error = null;
       _detail = null;
     });
     try {
-      await _prov.joinWifi(network.ssid, _password.text);
+      await _prov.joinWifi(ssid, password);
       await _finish();
     } catch (e) {
       _fail(e);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// WLAN-QR scannen (Router-Aufkleber, „WLAN teilen“): Netz aus dem Code gewinnt, auch wenn es nicht gewählt
+  /// oder versteckt ist.
+  Future<void> _scanQr() async {
+    final l10n = context.l10n;
+    final roh = await (WifiStep.scannerFuerTests?.call(context) ??
+        QrScanPage.open(context, title: l10n.setupWifiQrTitle, text: l10n.setupWifiQrText));
+    if (roh == null || !mounted) return;
+    final qr = WifiQr.parse(roh);
+    if (qr == null) {
+      setState(() {
+        _error = l10n.setupWifiQrInvalid;
+        _detail = null;
+      });
+      return;
+    }
+    _password.text = qr.password;
+    await _verbinde(qr.ssid, qr.password);
+  }
+
+  Future<void> _wps() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _detail = null;
+      _wpsRest = 120;
+    });
+    try {
+      await _prov.joinWps(onTick: (rest) {
+        if (mounted) setState(() => _wpsRest = rest.clamp(0, 120));
+      });
+      if (!mounted) return;
+      setState(() => _wpsRest = null);
+      await _finish();
+    } catch (e) {
+      _fail(e);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _wpsRest = null;
+        });
+      }
     }
   }
 
@@ -250,18 +309,44 @@ class _WifiStepState extends ConsumerState<WifiStep> {
             style: Theme.of(context).textTheme.titleLarge,
             decoration: InputDecoration(
               labelText: l10n.setupWifiPasswordLabel,
-              suffixIcon: IconButton(
-                tooltip: l10n.setupWifiShowPassword,
-                icon: Icon(
-                  _obscure
-                      ? Icons.visibility_rounded
-                      : Icons.visibility_off_rounded,
-                ),
-                onPressed: () => setState(() => _obscure = !_obscure),
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: l10n.setupWifiScanQr,
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    onPressed: _busy ? null : _scanQr,
+                  ),
+                  IconButton(
+                    tooltip: l10n.setupWifiShowPassword,
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_rounded
+                          : Icons.visibility_off_rounded,
+                    ),
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                  ),
+                ],
               ),
             ),
             onSubmitted: (_) => _join(),
           ),
+        if (_wpsRest != null) ...[
+          const SizedBox(height: Tokens.m),
+          HintCard(
+            icon: Icons.router_outlined,
+            text: l10n.setupWpsPress,
+            detail: l10n.setupWpsRemaining(_wpsRest!),
+            emphasized: true,
+          ),
+        ] else if (_wpsMoeglich) ...[
+          const SizedBox(height: Tokens.s),
+          TextButton.icon(
+            onPressed: _busy ? null : _wps,
+            icon: const Icon(Icons.router_outlined),
+            label: Text(l10n.setupWpsHint),
+          ),
+        ],
         const SizedBox(height: Tokens.s),
         TextButton.icon(
           onPressed: _busy ? null : () => setState(() => _selected = null),

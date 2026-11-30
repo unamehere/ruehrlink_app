@@ -280,6 +280,9 @@ class _BridgeStepState extends ConsumerState<BridgeStep> {
     ProvisioningError.wifiNotFound => l10n.setupWifiNotFound,
     ProvisioningError.wifiFailed => l10n.setupWifiFailed,
     ProvisioningError.connectionLost => l10n.setupConnectionLost,
+    ProvisioningError.wpsTimeout => l10n.setupWpsTimeout,
+    ProvisioningError.wpsOverlap => l10n.setupWpsOverlap,
+    ProvisioningError.wpsFailed => l10n.setupWpsFailed,
   };
   return (
     text,

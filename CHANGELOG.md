@@ -7,6 +7,11 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ## Unveröffentlicht
 
+### Neu
+
+- Einrichtung: Das WLAN lässt sich per **QR-Code** übernehmen (Kamera-Symbol am Passwortfeld) – vom Router-Aufkleber
+  oder von „WLAN teilen“ auf einem anderen Handy. Mit einem Rührlink ab 0.7 geht es auch per **WPS-Taste am Router**.
+
 ### Sicherheit
 
 - Die App spricht mit einem Rührlink ab 0.7 nur noch **verschlüsselt** und prüft dabei, dass es wirklich der

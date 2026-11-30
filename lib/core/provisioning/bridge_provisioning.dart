@@ -29,6 +29,11 @@ abstract class BridgeProvisioning {
   /// `wifiFailed`, wenn die Brücke sich nicht verbinden kann.
   Future<void> joinWifi(String ssid, String password);
 
+  /// WPS mit der Taste am Router (feat-004): Box wartet bis zu 2 min. [onTick] meldet die Restsekunden.
+  /// Wirft [ProvisioningException] mit `wpsTimeout`, `wpsOverlap` oder `wpsFailed` (bzw. den WLAN-Fehlern,
+  /// wenn die Verbindung danach scheitert).
+  Future<void> joinWps({void Function(int restSekunden)? onTick});
+
   /// Token holen, Brücke im WLAN auffinden, Bluetooth trennen.
   Future<BridgeTarget> finish();
 
@@ -94,6 +99,7 @@ class BridgeSetupInfo {
     required this.homeConnected,
     this.homeSsid = '',
     this.homeError,
+    this.wps,
   });
 
   final String id;
@@ -109,6 +115,9 @@ class BridgeSetupInfo {
   /// `auth`, `not_found`, `other` oder `null`.
   final String? homeError;
 
+  /// WPS-Zustand (`idle`, `running`, `ok`, `timeout`, `failed`, `overlap`); `null` = Firmware kann kein WPS.
+  final String? wps;
+
   factory BridgeSetupInfo.fromJson(Json j) {
     final home = readMap(j['home']);
     return BridgeSetupInfo(
@@ -120,6 +129,7 @@ class BridgeSetupInfo {
       homeConnected: readBool(home['connected']),
       homeSsid: readString(home['ssid']),
       homeError: home['error'] as String?,
+      wps: j['wps'] is String ? j['wps'] as String : null,
     );
   }
 }
@@ -178,6 +188,15 @@ enum ProvisioningError {
 
   /// Verbindung zur Brücke abgebrochen / unerwartete Antwort.
   connectionLost,
+
+  /// WPS: innerhalb von 2 min keine Taste gedrückt.
+  wpsTimeout,
+
+  /// WPS: mehrere Router gleichzeitig im WPS-Modus.
+  wpsOverlap,
+
+  /// WPS: Router unterstützt es nicht / abgebrochen.
+  wpsFailed,
 }
 
 class ProvisioningException implements Exception {

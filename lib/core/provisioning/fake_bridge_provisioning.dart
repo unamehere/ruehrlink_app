@@ -10,8 +10,19 @@ class FakeBridgeProvisioning implements BridgeProvisioning {
   FakeBridgeProvisioning({
     this.latency = const Duration(milliseconds: 800),
     this.homeConnected = false,
+    this.wps = 'idle',
+    this.wpsErgebnis = 'ok',
     DiagLog? log,
   }) : log = log ?? DiagLog();
+
+  /// WPS-Zustand wie in `rl-info`; `null` = Firmware ohne WPS.
+  String? wps;
+
+  /// Was nach dem Start passiert: `ok`, `timeout`, `overlap` oder `failed`.
+  String wpsErgebnis;
+
+  /// Zuletzt mit joinWifi übergeben (für Tests).
+  String? letzteSsid, letztesPasswort;
 
   final Duration latency;
 
@@ -56,6 +67,7 @@ class FakeBridgeProvisioning implements BridgeProvisioning {
       homeConfigured: homeConnected,
       homeConnected: homeConnected,
       homeSsid: homeConnected ? 'Zuhause' : '',
+      wps: wps,
     );
   }
 
@@ -70,7 +82,25 @@ class FakeBridgeProvisioning implements BridgeProvisioning {
   }
 
   @override
+  Future<void> joinWps({void Function(int restSekunden)? onTick}) async {
+    onTick?.call(120);
+    await _wait(3);
+    wps = wpsErgebnis;
+    switch (wpsErgebnis) {
+      case 'timeout':
+        throw const ProvisioningException(ProvisioningError.wpsTimeout);
+      case 'overlap':
+        throw const ProvisioningException(ProvisioningError.wpsOverlap);
+      case 'failed':
+        throw const ProvisioningException(ProvisioningError.wpsFailed);
+    }
+    homeConnected = true;
+  }
+
+  @override
   Future<void> joinWifi(String ssid, String password) async {
+    letzteSsid = ssid;
+    letztesPasswort = password;
     await _wait(3);
     if (password == 'falsch') {
       throw const ProvisioningException(ProvisioningError.wrongPassword);

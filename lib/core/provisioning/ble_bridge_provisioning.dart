@@ -317,6 +317,35 @@ class BleBridgeProvisioning implements BridgeProvisioning {
   }
 
   @override
+  Future<void> joinWps({void Function(int restSekunden)? onTick}) async {
+    log.add('rl-wps');
+    final r = await _call('rl-wps');
+    if (!readBool(r['ok'])) {
+      throw const ProvisioningException(ProvisioningError.wpsFailed, 'rl-wps ok=false');
+    }
+    // Box wartet 2 min auf die Taste; danach braucht sie ein paar Sekunden fürs Verbinden.
+    const takt = Duration(seconds: 2);
+    for (var rest = 130; rest > 0; rest -= takt.inSeconds) {
+      onTick?.call(rest);
+      await Future<void>.delayed(takt);
+      final info = await this.info();
+      if (info.homeConnected) return;
+      switch (info.wps) {
+        case 'timeout':
+          throw const ProvisioningException(ProvisioningError.wpsTimeout);
+        case 'overlap':
+          throw const ProvisioningException(ProvisioningError.wpsOverlap);
+        case 'failed':
+          throw const ProvisioningException(ProvisioningError.wpsFailed);
+        case 'ok':
+          if (info.homeError == 'auth') throw const ProvisioningException(ProvisioningError.wrongPassword);
+          if (info.homeError == 'not_found') throw const ProvisioningException(ProvisioningError.wifiNotFound);
+      }
+    }
+    throw const ProvisioningException(ProvisioningError.wpsTimeout, 'keine Verbindung nach 130 s');
+  }
+
+  @override
   Future<void> joinWifi(String ssid, String password) async {
     log.add('rl-wifi: „$ssid“');
     final r = await _call('rl-wifi', {'ssid': ssid, 'password': password});
