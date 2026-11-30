@@ -33,4 +33,10 @@ void main() {
     expect(WifiQr.parse('WIFI:T:WPA;P:ohne-ssid;;'), isNull);
     expect(WifiQr.parse(''), isNull);
   });
+
+  test('Review: Anführungszeichen und Firmen-WLAN (EAP)', () {
+    final q = WifiQr.parse('WIFI:S:"Heim";T:WPA;P:"pw";;')!;
+    expect((q.ssid, q.password), ('Heim', 'pw'));
+    expect(WifiQr.parse('WIFI:S:Firma;T:WPA2-EAP;E:PEAP;I:user;P:x;;'), isNull);
+  });
 }

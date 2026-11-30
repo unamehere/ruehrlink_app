@@ -64,6 +64,10 @@ class _BridgeStepState extends ConsumerState<BridgeStep> {
 
   Future<void> _scanQr() async {
     final raw = await QrScanPage.open(context);
+    if (raw == QrScanPage.kameraFehler) {
+      if (mounted) setState(() => _error = context.l10n.setupCameraDenied);
+      return;
+    }
     if (raw != null && mounted) _useCode(raw);
   }
 

@@ -8,6 +8,7 @@ import 'package:ruehrlink/core/api/fake_bridge_api.dart';
 import 'package:ruehrlink/core/provisioning/bridge_provisioning.dart';
 import 'package:ruehrlink/core/provisioning/fake_bridge_provisioning.dart';
 import 'package:ruehrlink/core/storage/app_storage.dart';
+import 'package:ruehrlink/features/einrichtung/qr_scan_page.dart';
 import 'package:ruehrlink/features/einrichtung/wifi_step.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -110,6 +111,34 @@ void main() {
     await _bisPasswort(tester, wps: null);
     expect(find.text('Oder per WPS-Taste am Router verbinden'), findsNothing);
     expect(find.byTooltip('WLAN-QR-Code scannen'), findsOneWidget);
+    await _ende(tester);
+  });
+
+  testWidgets('Review: Kamera nicht erlaubt → Hinweis statt endloser Ladeanzeige', (tester) async {
+    await _bisPasswort(tester);
+    WifiStep.scannerFuerTests = (_) async => QrScanPage.kameraFehler;
+    await _tippe(tester, find.byTooltip('WLAN-QR-Code scannen'));
+    expect(find.textContaining('Kamera ist nicht verfügbar'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    await _ende(tester);
+  });
+
+  testWidgets('Review: QR-Versuch scheitert → „Verbinden“ geht ans QR-Netz', (tester) async {
+    final prov = await _bisPasswort(tester);
+    WifiStep.scannerFuerTests = (_) async => 'WIFI:S:Gast-QR;T:WPA;P:falsch;;';
+    await _tippe(tester, find.byTooltip('WLAN-QR-Code scannen'), 4000);
+    expect(prov.letzteSsid, 'Gast-QR');
+    await tester.enterText(find.byType(TextField), 'richtig');
+    await _tippe(tester, find.text('Verbinden'), 4000);
+    expect((prov.letzteSsid, prov.letztesPasswort), ('Gast-QR', 'richtig'));
+    await _ende(tester);
+  });
+
+  testWidgets('Review: QR und WPS auch ohne Netzwahl unter der Liste', (tester) async {
+    await _bisPasswort(tester);
+    await _tippe(tester, find.widgetWithIcon(TextButton, Icons.arrow_back_rounded));
+    expect(find.text('WLAN-QR-Code scannen'), findsOneWidget);
+    expect(find.text('Oder per WPS-Taste am Router verbinden'), findsOneWidget);
     await _ende(tester);
   });
 }

@@ -11,6 +11,9 @@ import '../../ui/theme.dart';
 class QrScanPage extends StatefulWidget {
   const QrScanPage({super.key, this.title, this.text});
 
+  /// Rückgabe, wenn die Kamera nicht geht (keine Erlaubnis, keine Kamera) – statt einer endlosen Ladeanzeige.
+  static const kameraFehler = '\u0000kamera';
+
   /// Überschrift und Hinweis (Standard: Etikett des Rührlinks).
   final String? title;
   final String? text;
@@ -45,6 +48,11 @@ class _QrScanPageState extends State<QrScanPage> {
               showToggleCamera: false,
               showGallery: false,
               scanDelay: const Duration(milliseconds: 300),
+              onControllerCreated: (controller, error) {
+                if (error == null || _done || !mounted) return;
+                _done = true;
+                Navigator.of(context).pop(QrScanPage.kameraFehler);
+              },
               onScan: (code) {
                 final text = code.text;
                 if (_done || !code.isValid || text == null) return;

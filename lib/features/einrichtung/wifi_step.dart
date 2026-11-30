@@ -115,6 +115,13 @@ class _WifiStepState extends ConsumerState<WifiStep> {
     final roh = await (WifiStep.scannerFuerTests?.call(context) ??
         QrScanPage.open(context, title: l10n.setupWifiQrTitle, text: l10n.setupWifiQrText));
     if (roh == null || !mounted) return;
+    if (roh == QrScanPage.kameraFehler) {
+      setState(() {
+        _error = l10n.setupCameraDenied;
+        _detail = null;
+      });
+      return;
+    }
     final qr = WifiQr.parse(roh);
     if (qr == null) {
       setState(() {
@@ -123,7 +130,12 @@ class _WifiStepState extends ConsumerState<WifiStep> {
       });
       return;
     }
-    _password.text = qr.password;
+    // Das Netz aus dem Code ist ab jetzt das gewählte (auch versteckt) – ein zweites „Verbinden“ nach einem
+    // Fehler schickt das Passwort sonst an das falsche Netz.
+    setState(() {
+      _selected = WifiNetwork(ssid: qr.ssid, signal: 0, secured: qr.password.isNotEmpty);
+      _password.text = qr.password;
+    });
     await _verbinde(qr.ssid, qr.password);
   }
 
@@ -287,10 +299,42 @@ class _WifiStepState extends ConsumerState<WifiStep> {
             icon: const Icon(Icons.refresh_rounded),
             label: Text(l10n.setupWifiRescan),
           ),
+          const Divider(),
+          _schnellwege(),
         ],
       );
     },
   );
+
+  /// Schnellwege ohne Netzwahl (auch für versteckte Netze oder leere Liste): WLAN-QR scannen, WPS.
+  Widget _schnellwege() {
+    final l10n = context.l10n;
+    final rest = _wpsRest;
+    if (rest != null) {
+      return HintCard(
+        icon: Icons.router_outlined,
+        text: l10n.setupWpsPress,
+        detail: l10n.setupWpsRemaining(rest),
+        emphasized: true,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextButton.icon(
+          onPressed: _busy ? null : _scanQr,
+          icon: const Icon(Icons.qr_code_scanner_rounded),
+          label: Text(l10n.setupWifiScanQr),
+        ),
+        if (_wpsMoeglich)
+          TextButton.icon(
+            onPressed: _busy ? null : _wps,
+            icon: const Icon(Icons.router_outlined),
+            label: Text(l10n.setupWpsHint),
+          ),
+      ],
+    );
+  }
 
   Widget _passwordForm() {
     final l10n = context.l10n;

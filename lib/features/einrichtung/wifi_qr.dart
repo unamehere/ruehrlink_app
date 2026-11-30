@@ -38,12 +38,16 @@ class WifiQr {
     }
     if (key != null) felder.putIfAbsent(key, () => buf.toString());
 
-    final ssid = felder['S'] ?? '';
+    String ohneAnf(String v) =>
+        v.length >= 2 && v.startsWith('"') && v.endsWith('"') ? v.substring(1, v.length - 1) : v;
+    final ssid = ohneAnf(felder['S'] ?? '');
     if (ssid.isEmpty) return null;
     final typ = (felder['T'] ?? '').toLowerCase();
+    // Firmen-WLAN mit Benutzername (EAP) kann der Rührlink nicht – lieber ablehnen als falsch verbinden.
+    if (typ.contains('eap') || felder.containsKey('E') || felder.containsKey('I')) return null;
     return WifiQr(
       ssid: ssid,
-      password: typ == 'nopass' ? '' : (felder['P'] ?? ''),
+      password: typ == 'nopass' ? '' : ohneAnf(felder['P'] ?? ''),
       hidden: (felder['H'] ?? '').toLowerCase() == 'true',
     );
   }
