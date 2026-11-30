@@ -95,6 +95,9 @@ abstract class BridgeApi {
   /// für „Problem melden“). Zugangsdaten maskiert schon der Rührlink.
   Future<Json> diag();
 
+  /// Port und Fingerabdruck der verschlüsselten API (`GET /tls`, Rührlink ab 0.7, nur über TLS).
+  Future<({int port, String sha256})> tlsInfo();
+
   /// `POST /api/v1/reset` – Werksreset: Heim-WLAN, App-Kopplungen und
   /// Maschinen-Kopplung werden gelöscht, die Brücke startet neu. [wipe] (Fähigkeit
   /// `reset.wipe`): zusätzlich Rezepte, Fotos und Protokolle auf dem Rührlink löschen.
@@ -148,4 +151,7 @@ enum BridgeErrorKind {
 
   /// Unerwartete Antwort.
   protocol,
+
+  /// Verschlüsselte Verbindung: Zertifikat passt nicht zum gekoppelten Rührlink → kein Rückfall, neu koppeln.
+  identity,
 }

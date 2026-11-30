@@ -5,20 +5,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/json.dart';
 import '../models/models.dart';
+import 'token_store.dart';
 
-/// Lokale Einstellungen der App. Fürs MVP genügt `shared_preferences`.
-///
-/// Offen: Den Token später im sicheren Speicher (Keychain/Keystore) ablegen.
+/// Lokale Einstellungen der App in `shared_preferences`; der Zugangs-Token des Rührlinks liegt getrennt im
+/// [TokenStore] (in der App: Android-Keystore, EN 18031). Vor dem ersten Lesen [loadToken] aufrufen.
 class AppStorage {
-  AppStorage(this._prefs);
+  /// Ohne [tokens] nur im Speicher – für Tests; `main.dart` übergibt [SecureTokenStore].
+  AppStorage(this._prefs, {TokenStore? tokens}) : _tokens = tokens ?? MemoryTokenStore();
 
   final SharedPreferences _prefs;
+  final TokenStore _tokens;
+  String? _token;
 
   static const _kBridge = 'bridge';
   static const _kSetupDone = 'setupDone';
 
-  /// Zuletzt verwendete Brücke (inkl. Token) oder `null`.
-  BridgeTarget? get bridge {
+  BridgeTarget? _readBridge() {
     final raw = _prefs.getString(_kBridge);
     if (raw == null) return null;
     try {
@@ -28,10 +30,50 @@ class AppStorage {
     }
   }
 
-  Future<void> setBridge(BridgeTarget target) =>
-      _prefs.setString(_kBridge, jsonEncode(target.toJson()));
+  /// Token aus dem [TokenStore] laden; einmalig umziehen, falls er noch (App ≤ 0.6) im Einstellungs-JSON steht.
+  /// Liegt schon einer im Store, gewinnt der. Mehrfaches Aufrufen ändert nichts.
+  Future<void> loadToken() async {
+    _token = await _tokens.read();
+    final target = _readBridge();
+    if (target is NetworkTarget && target.token != null) {
+      if (_token == null) {
+        await _tokens.write(target.token!);
+        _token = target.token;
+      }
+      await _prefs.setString(_kBridge, jsonEncode(target.withoutToken().toJson()));
+    }
+  }
 
-  Future<void> clearBridge() => _prefs.remove(_kBridge);
+  /// Zuletzt verwendete Brücke (inkl. Token) oder `null`.
+  BridgeTarget? get bridge {
+    final target = _readBridge();
+    if (target is NetworkTarget) {
+      final token = _token ?? target.token;
+      return token == null ? target : target.withToken(token);
+    }
+    return target;
+  }
+
+  Future<void> setBridge(BridgeTarget target) async {
+    if (target is NetworkTarget) {
+      final token = target.token;
+      _token = token;
+      if (token == null) {
+        await _tokens.delete();
+      } else {
+        await _tokens.write(token);
+      }
+      await _prefs.setString(_kBridge, jsonEncode(target.withoutToken().toJson()));
+    } else {
+      await _prefs.setString(_kBridge, jsonEncode(target.toJson()));
+    }
+  }
+
+  Future<void> clearBridge() async {
+    _token = null;
+    await _tokens.delete();
+    await _prefs.remove(_kBridge);
+  }
 
   /// Einrichtung beim ersten Start abgeschlossen?
   bool get setupDone => _prefs.getBool(_kSetupDone) ?? false;

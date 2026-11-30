@@ -75,8 +75,8 @@ void main() {
       'caps': {'model': 'm', 'speeds': <Object>[]},
     };
     final zuNeu = info({
-      'api': 2,
-      'apiSupported': [2],
+      'api': 3,
+      'apiSupported': [3],
       'appliance': appliance,
     });
     expect(zuNeu.compat, BridgeCompat.appTooOld);

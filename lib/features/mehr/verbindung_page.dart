@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/bridge_api.dart';
 import '../../core/api/bridge_providers.dart';
 import '../../core/api/http_bridge_api.dart';
+import '../../core/api/tls_pinning.dart';
 import '../../core/discovery/bridge_discovery.dart';
 import '../../core/models/models.dart';
 import '../../l10n/l10n.dart';
@@ -69,7 +70,12 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
       _pairing = target;
       _error = null;
     });
-    final api = HttpBridgeApi(target);
+    // Box ab 0.7: Kopplung gleich verschlüsselt (nach der Umstellung nimmt Port 80 keine Kopplung mehr an).
+    // Das Zertifikat vom ersten Kontakt wird festgehalten; ohne TLS (Box ≤ 0.6) wie bisher über HTTP.
+    final abdruck = await ref.read(tlsProbeProvider)(target.host);
+    if (!mounted || _pairing != target) return;
+    final paired = abdruck == null ? target : target.withTls(tlsDefaultPort, abdruck);
+    final api = HttpBridgeApi(paired);
     final attempts =
         VerbindungPage.pairTimeout.inSeconds ~/
         VerbindungPage.pairInterval.inSeconds;
@@ -83,7 +89,7 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
         if (token == null) continue;
         await ref
             .read(bridgeTargetProvider.notifier)
-            .select(target.withToken(token));
+            .select(paired.withToken(token));
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -116,7 +122,10 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final current = ref.watch(bridgeTargetProvider);
-    final storage = ref.watch(bridgeInfoProvider).value?.storage;
+    final infoState = ref.watch(bridgeInfoProvider);
+    final storage = infoState.value?.storage;
+    final identityWrong = infoState.error is BridgeException &&
+        (infoState.error! as BridgeException).kind == BridgeErrorKind.identity;
 
     if (_pairing != null) {
       return Scaffold(
@@ -186,6 +195,25 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
                 }),
               ),
             ),
+            if (current is NetworkTarget) ...[
+              const SizedBox(height: Tokens.s),
+              _TlsRow(target: current),
+            ],
+            if (identityWrong) ...[
+              const SizedBox(height: Tokens.m),
+              HintCard(
+                icon: Icons.gpp_maybe_outlined,
+                text: l10n.connTlsIdentityTitle,
+                detail: l10n.connTlsIdentityText,
+                emphasized: true,
+              ),
+              const SizedBox(height: Tokens.s),
+              BigButton(
+                label: l10n.connectionPairWithCode,
+                icon: Icons.qr_code_rounded,
+                onPressed: _setupWithCode,
+              ),
+            ],
             // Fehlt `storage` (ältere Firmware), keine Zeile.
             if (storage != null) ...[
               const SizedBox(height: Tokens.s),
@@ -362,4 +390,29 @@ Future<String> deviceName() async {
     }
   } catch (_) {}
   return 'Rührlink-App';
+}
+
+/// Verschlüsselt oder nicht – dezent, ohne Warnfarbe (feat-001). Unverschlüsselt heißt: Rührlink ≤ 0.6.
+class _TlsRow extends StatelessWidget {
+  const _TlsRow({required this.target});
+
+  final NetworkTarget target;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final secure = target.secure;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        secure ? Icons.lock_outline_rounded : Icons.lock_open_outlined,
+        color: scheme.onSurfaceVariant,
+      ),
+      title: Text(secure ? l10n.connTlsOn : l10n.connTlsOff),
+      subtitle: secure ? null : Text(l10n.connTlsOffHint),
+      trailing: secure ? null : const Icon(Icons.chevron_right_rounded),
+      onTap: secure ? null : () => context.go('/mehr/update'),
+    );
+  }
 }

@@ -173,6 +173,11 @@
   "connectionNoOtherPhoneText": "Zum Beispiel, wenn du die App neu installiert hast. Dann koppelst du dieses Handy mit dem Code vom Etikett. Heim-WLAN und Maschine bleiben eingerichtet.",
   "connectionPairWithCode": "Mit Code vom Etikett koppeln",
   "connectionPaired": "Verbunden mit {name}.",
+  "connTlsOn": "Verschlüsselt",
+  "connTlsOff": "Unverschlüsselt",
+  "connTlsOffHint": "Rührlink aktualisieren, dann verbindet sich die App verschlüsselt.",
+  "connTlsIdentityTitle": "Der Rührlink meldet sich mit einer anderen Kennung",
+  "connTlsIdentityText": "Wurde er zurückgesetzt? Dann dieses Handy neu koppeln. Sonst könnte sich ein anderes Gerät als Rührlink ausgeben – die App verbindet sich deshalb nicht.",
   "@connectionPaired": {"placeholders": {"name": {"type": "String"}}},
 
   "pairRequestTitle": "Neues Gerät",

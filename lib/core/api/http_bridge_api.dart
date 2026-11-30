@@ -5,6 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -12,17 +13,54 @@ import '../event_log.dart';
 import '../models/json.dart';
 import '../models/models.dart';
 import 'bridge_api.dart';
+import 'tls_pinning.dart';
 
-/// Echte Brücke im Heim-WLAN: HTTP für Abfragen und Befehle, WebSocket für Live-Daten.
+/// Echte Brücke im Heim-WLAN: HTTP(S) für Abfragen und Befehle, WebSocket für Live-Daten.
 ///
-/// Im MVP unverschlüsselt (HTTP + Token) – TLS mit Zertifikats-Pinning folgt
-/// nach dem MVP (siehe `ruehrlink_esp/docs/architektur.md`).
+/// Kennt das Ziel Port und Fingerabdruck ([NetworkTarget.secure]), läuft alles – auch Live-Kanal und
+/// Firmware-Upload – nur noch verschlüsselt mit genau diesem Zertifikat; einen Rückfall auf HTTP gibt es dann
+/// nicht (sonst ließe sich die Verschlüsselung durch Blockieren von 8443 aushebeln). Ohne Abdruck (Box ≤ 0.6)
+/// unverschlüsselt wie bisher.
 class HttpBridgeApi implements BridgeApi {
-  HttpBridgeApi(this.target, {http.Client? client})
-    : _client = client ?? http.Client();
+  /// [tlsProbe]/[onTlsAvailable]: Ziel ohne Fingerabdruck – vor der ersten Anfrage mit Token prüfen, ob die Box
+  /// schon TLS spricht. Dann geht nichts über HTTP raus, sondern [onTlsAvailable] stößt den Umstieg an
+  /// (sonst landete der Token bei jedem Start einmal im Klartext im WLAN).
+  HttpBridgeApi(
+    this.target, {
+    http.Client? client,
+    this.tlsProbe,
+    this.onTlsAvailable,
+  }) {
+    final sha = target.tlsSha256;
+    if (client == null && target.secure && sha != null) {
+      _io = pinnedHttpClient(sha, connectionTimeout: _timeout, onMismatch: () => _identityMismatch = true);
+    }
+    _client = client ?? (_io != null ? IOClient(_io) : http.Client());
+  }
+
+  final Future<String?> Function(String host)? tlsProbe;
+  final void Function()? onTlsAvailable;
+  Future<void>? _plainCheck;
+
+  /// Darf diese (unverschlüsselte) Verbindung den Token schicken? Nein, wenn die Box TLS spricht.
+  Future<void> _ensurePlainAllowed() {
+    final probe = tlsProbe;
+    if (target.secure || target.token == null || probe == null) return Future.value();
+    return _plainCheck ??= () async {
+      if (await probe(target.host) != null) {
+        appEvents.add('verbindung', 'Rührlink spricht TLS – stelle um, nichts unverschlüsselt');
+        onTlsAvailable?.call();
+        throw const BridgeException(BridgeErrorKind.unreachable);
+      }
+    }();
+  }
 
   final NetworkTarget target;
-  final http.Client _client;
+  late final http.Client _client;
+  HttpClient? _io;
+
+  /// Das Zertifikat passte nicht zum gespeicherten Abdruck (anderes Gerät oder zurückgesetzte Box).
+  bool _identityMismatch = false;
 
   static const _timeout = Duration(seconds: 5);
   static const _reconnectDelay = Duration(seconds: 2);
@@ -42,9 +80,9 @@ class HttpBridgeApi implements BridgeApi {
 
   Uri _uri(String path, {String scheme = 'http', Map<String, String>? query}) =>
       Uri(
-        scheme: scheme,
+        scheme: target.secure ? (scheme == 'ws' ? 'wss' : 'https') : scheme,
         host: target.host,
-        port: target.port,
+        port: target.secure ? target.tlsPort : target.port,
         path: '/api/v1/$path',
         queryParameters: scheme == 'ws' && target.token != null
             ? {'token': target.token}
@@ -71,6 +109,7 @@ class HttpBridgeApi implements BridgeApi {
     Duration timeout = _timeout,
     Set<int> pass = const {},
   }) async {
+    await _ensurePlainAllowed();
     final request = http.Request(method, _uri(path, query: query))
       ..headers.addAll(_headers)
       ..headers.addAll(headers);
@@ -102,6 +141,7 @@ class HttpBridgeApi implements BridgeApi {
       _logError(method, path, e);
       rethrow;
     } on Exception catch (e) {
+      if (_identityMismatch) throw _identityError(method, path);
       // SocketException, TimeoutException, ClientException …
       appEvents.add(
         'api',
@@ -109,6 +149,11 @@ class HttpBridgeApi implements BridgeApi {
       );
       throw const BridgeException(BridgeErrorKind.unreachable);
     }
+  }
+
+  static BridgeException _identityError(String method, String path) {
+    appEvents.add('api', '$method $path → Zertifikat passt nicht zum gekoppelten Rührlink');
+    return const BridgeException(BridgeErrorKind.identity);
   }
 
   /// Fehler fürs Ereignisprotokoll – nur Methode, Pfad, Status und Fehlercode, nie Header oder Body.
@@ -295,6 +340,17 @@ class HttpBridgeApi implements BridgeApi {
       _send('POST', 'time', {'epoch': now.millisecondsSinceEpoch ~/ 1000});
 
   @override
+  Future<({int port, String sha256})> tlsInfo() async {
+    final j = _decode(await _send('GET', 'tls'));
+    final port = j['port'];
+    final sha = j['sha256'];
+    if (port is! num || sha is! String || sha.length != 64) {
+      throw const BridgeException(BridgeErrorKind.protocol);
+    }
+    return (port: port.toInt(), sha256: sha.toLowerCase());
+  }
+
+  @override
   Future<Json> diag() async =>
       _decode(await _request('GET', 'diag', timeout: _longTimeout));
 
@@ -312,7 +368,12 @@ class HttpBridgeApi implements BridgeApi {
     void Function(double progress)? onProgress,
   }) async {
     const chunk = 16 * 1024;
-    final client = HttpClient()..connectionTimeout = _timeout;
+    await _ensurePlainAllowed();
+    final sha = target.tlsSha256;
+    var mismatch = false;
+    final client = target.secure && sha != null
+        ? pinnedHttpClient(sha, connectionTimeout: _timeout, onMismatch: () => mismatch = true)
+        : (HttpClient()..connectionTimeout = _timeout);
     try {
       final req = await client.postUrl(_uri('ota'));
       req.headers
@@ -353,6 +414,7 @@ class HttpBridgeApi implements BridgeApi {
     } on BridgeException {
       rethrow;
     } on Exception {
+      if (mismatch) throw _identityError('POST', 'ota');
       throw const BridgeException(BridgeErrorKind.unreachable);
     } finally {
       client.close(force: true);
@@ -364,10 +426,20 @@ class HttpBridgeApi implements BridgeApi {
 
   void _connect() {
     if (_closed || _channel != null) return;
+    if (!target.secure && target.token != null && tlsProbe != null) {
+      _ensurePlainAllowed().then((_) => _openChannel(), onError: (Object _) {});
+      return;
+    }
+    _openChannel();
+  }
+
+  void _openChannel() {
+    if (_closed || _channel != null) return;
     final channel = IOWebSocketChannel.connect(
       _uri('ws', scheme: 'ws'),
       pingInterval: _pingInterval,
       connectTimeout: _timeout,
+      customClient: _io,
     );
     _channel = channel;
     channel.ready.then(
