@@ -12,6 +12,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 - **Rezepte sichern:** Mehr → „Rezepte sichern“ packt alle Rezepte mit Fotos in eine Datei (`.rlbackup`) zum
   Teilen oder Speichern. „Sicherung einspielen“ zeigt vorher, wie viele Rezepte neu sind, und übernimmt nur
   diese – Vorhandenes bleibt unverändert.
+- Einrichtung: Das WLAN lässt sich per **QR-Code** übernehmen (Kamera-Symbol am Passwortfeld) – vom Router-Aufkleber
+  oder von „WLAN teilen“ auf einem anderen Handy. Mit einem Rührlink ab 0.7 geht es auch per **WPS-Taste am Router**.
 
 ### Behoben
 

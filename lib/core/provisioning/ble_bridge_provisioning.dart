@@ -317,6 +317,16 @@ class BleBridgeProvisioning implements BridgeProvisioning {
   }
 
   @override
+  Future<void> joinWps({void Function(int restSekunden)? onTick}) async {
+    log.add('rl-wps');
+    final r = await _call('rl-wps');
+    if (!readBool(r['ok'])) {
+      throw const ProvisioningException(ProvisioningError.wpsFailed, 'rl-wps ok=false');
+    }
+    await warteAufWps(info, onTick: onTick);
+  }
+
+  @override
   Future<void> joinWifi(String ssid, String password) async {
     log.add('rl-wifi: „$ssid“');
     final r = await _call('rl-wifi', {'ssid': ssid, 'password': password});

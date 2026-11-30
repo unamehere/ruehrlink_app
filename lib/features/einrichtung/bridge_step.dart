@@ -64,6 +64,10 @@ class _BridgeStepState extends ConsumerState<BridgeStep> {
 
   Future<void> _scanQr() async {
     final raw = await QrScanPage.open(context);
+    if (raw == QrScanPage.kameraFehler) {
+      if (mounted) setState(() => _error = context.l10n.setupCameraDenied);
+      return;
+    }
     if (raw != null && mounted) _useCode(raw);
   }
 
@@ -280,6 +284,9 @@ class _BridgeStepState extends ConsumerState<BridgeStep> {
     ProvisioningError.wifiNotFound => l10n.setupWifiNotFound,
     ProvisioningError.wifiFailed => l10n.setupWifiFailed,
     ProvisioningError.connectionLost => l10n.setupConnectionLost,
+    ProvisioningError.wpsTimeout => l10n.setupWpsTimeout,
+    ProvisioningError.wpsOverlap => l10n.setupWpsOverlap,
+    ProvisioningError.wpsFailed => l10n.setupWpsFailed,
   };
   return (
     text,
