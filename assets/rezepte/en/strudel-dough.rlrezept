@@ -14,22 +14,22 @@
     {
       "amount": 250,
       "unit": "g",
-      "name": "Plain flour (type 405)"
+      "name": "plain flour (type 405)"
     },
     {
       "amount": 125,
       "unit": "ml",
-      "name": "Milk, lukewarm"
+      "name": "milk, lukewarm"
     },
     {
       "amount": 30,
       "unit": "ml",
-      "name": "Sunflower oil"
+      "name": "sunflower oil"
     },
     {
       "amount": 1,
       "unit": "Prise",
-      "name": "Salt"
+      "name": "salt"
     }
   ],
   "steps": [
@@ -39,22 +39,22 @@
         {
           "amount": 250,
           "unit": "g",
-          "name": "Plain flour (type 405)"
+          "name": "plain flour (type 405)"
         },
         {
           "amount": 125,
           "unit": "ml",
-          "name": "Milk, lukewarm"
+          "name": "milk, lukewarm"
         },
         {
           "amount": 30,
           "unit": "ml",
-          "name": "Sunflower oil"
+          "name": "sunflower oil"
         },
         {
           "amount": 1,
           "unit": "Prise",
-          "name": "Salt"
+          "name": "salt"
         }
       ],
       "tool": "knethaken"

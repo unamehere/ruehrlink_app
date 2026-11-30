@@ -16,42 +16,42 @@
     {
       "amount": 200,
       "unit": "ml",
-      "name": "Milk, lukewarm"
+      "name": "milk, lukewarm"
     },
     {
       "amount": 21,
       "unit": "g",
-      "name": "Fresh yeast"
+      "name": "fresh yeast"
     },
     {
       "amount": 80,
       "unit": "g",
-      "name": "Sugar"
+      "name": "sugar"
     },
     {
       "amount": 500,
       "unit": "g",
-      "name": "Plain flour (type 405)"
+      "name": "plain flour (type 405)"
     },
     {
       "amount": 80,
       "unit": "g",
-      "name": "Butter, soft"
+      "name": "butter, soft"
     },
     {
       "amount": 1,
       "unit": "",
-      "name": "Egg"
+      "name": "egg"
     },
     {
       "amount": 5,
       "unit": "g",
-      "name": "Salt"
+      "name": "salt"
     },
     {
       "amount": 1,
       "unit": "",
-      "name": "Egg yolk for brushing"
+      "name": "egg yolk for brushing"
     }
   ],
   "steps": [
@@ -61,17 +61,17 @@
         {
           "amount": 200,
           "unit": "ml",
-          "name": "Milk, lukewarm"
+          "name": "milk, lukewarm"
         },
         {
           "amount": 21,
           "unit": "g",
-          "name": "Fresh yeast"
+          "name": "fresh yeast"
         },
         {
           "amount": 80,
           "unit": "g",
-          "name": "Sugar"
+          "name": "sugar"
         }
       ],
       "tool": "knethaken"
@@ -82,22 +82,22 @@
         {
           "amount": 500,
           "unit": "g",
-          "name": "Plain flour (type 405)"
+          "name": "plain flour (type 405)"
         },
         {
           "amount": 80,
           "unit": "g",
-          "name": "Butter, soft"
+          "name": "butter, soft"
         },
         {
           "amount": 1,
           "unit": "",
-          "name": "Egg"
+          "name": "egg"
         },
         {
           "amount": 5,
           "unit": "g",
-          "name": "Salt"
+          "name": "salt"
         }
       ]
     },
@@ -125,7 +125,7 @@
         {
           "amount": 1,
           "unit": "",
-          "name": "Egg yolk for brushing"
+          "name": "egg yolk for brushing"
         }
       ]
     }

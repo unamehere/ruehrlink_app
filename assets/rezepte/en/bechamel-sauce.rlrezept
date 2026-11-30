@@ -14,32 +14,32 @@
     {
       "amount": 50,
       "unit": "g",
-      "name": "Butter"
+      "name": "butter"
     },
     {
       "amount": 50,
       "unit": "g",
-      "name": "Plain flour (type 405)"
+      "name": "plain flour (type 405)"
     },
     {
       "amount": 500,
       "unit": "ml",
-      "name": "Milk, cold"
+      "name": "milk, cold"
     },
     {
       "amount": 0.5,
       "unit": "TL",
-      "name": "Salt"
+      "name": "salt"
     },
     {
       "amount": 0,
       "unit": "",
-      "name": "Pepper"
+      "name": "pepper"
     },
     {
       "amount": 1,
       "unit": "Prise",
-      "name": "Nutmeg, grated"
+      "name": "nutmeg, grated"
     }
   ],
   "steps": [
@@ -49,7 +49,7 @@
         {
           "amount": 50,
           "unit": "g",
-          "name": "Butter"
+          "name": "butter"
         }
       ],
       "tool": "kochRuehrelement"
@@ -68,7 +68,7 @@
         {
           "amount": 50,
           "unit": "g",
-          "name": "Plain flour (type 405)"
+          "name": "plain flour (type 405)"
         }
       ],
       "machine": {
@@ -83,7 +83,7 @@
         {
           "amount": 500,
           "unit": "ml",
-          "name": "Milk, cold"
+          "name": "milk, cold"
         }
       ],
       "machine": {
@@ -98,17 +98,17 @@
         {
           "amount": 0.5,
           "unit": "TL",
-          "name": "Salt"
+          "name": "salt"
         },
         {
           "amount": 0,
           "unit": "",
-          "name": "Pepper"
+          "name": "pepper"
         },
         {
           "amount": 1,
           "unit": "Prise",
-          "name": "Nutmeg, grated"
+          "name": "nutmeg, grated"
         }
       ]
     }

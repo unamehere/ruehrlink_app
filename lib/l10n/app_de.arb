@@ -836,7 +836,7 @@
   "safetyHintsDetail": "Betrifft Hinweise in Assistenten und Rezepten, z. B. „Spritzschutz aufsetzen“. Was die Maschine selbst absichert, bleibt aktiv.",
   "languageTitle": "Sprache",
   "languageAuto": "Automatisch",
-  "languageAutoDetail": "Richtet sich nach dem Handy: Deutsch, wenn das Handy auf Deutsch steht, sonst Englisch.",
+  "languageAutoDetail": "Folgt den Sprachen deines Handys: Deutsch, wenn Deutsch dort vor Englisch steht, sonst Englisch.",
   "languageDe": "Deutsch",
   "languageEn": "English",
   "unitEL": "EL",

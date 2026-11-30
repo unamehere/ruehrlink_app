@@ -15,67 +15,67 @@
     {
       "amount": 500,
       "unit": "ml",
-      "name": "Milk"
+      "name": "milk"
     },
     {
       "amount": 40,
       "unit": "g",
-      "name": "Sugar"
+      "name": "sugar"
     },
     {
       "amount": 30,
       "unit": "g",
-      "name": "Cornstarch"
+      "name": "cornflour"
     },
     {
       "amount": 2,
       "unit": "",
-      "name": "Egg yolks"
+      "name": "egg yolks"
     },
     {
       "amount": 1,
       "unit": "Prise",
-      "name": "Salt"
+      "name": "salt"
     },
     {
       "amount": 1,
       "unit": "",
-      "name": "Vanilla pod"
+      "name": "vanilla pod"
     }
   ],
   "steps": [
     {
-      "text": "Put the milk, sugar, cornstarch, egg yolks, salt and the seeds of the vanilla pod into the bowl.",
+      "text": "Put the milk, sugar, cornflour, egg yolks, salt and the seeds of the vanilla pod into the bowl.",
       "ingredients": [
         {
           "amount": 500,
           "unit": "ml",
-          "name": "Milk"
+          "name": "milk"
         },
         {
           "amount": 40,
           "unit": "g",
-          "name": "Sugar"
+          "name": "sugar"
         },
         {
           "amount": 30,
           "unit": "g",
-          "name": "Cornstarch"
+          "name": "cornflour"
         },
         {
           "amount": 2,
           "unit": "",
-          "name": "Egg yolks"
+          "name": "egg yolks"
         },
         {
           "amount": 1,
           "unit": "Prise",
-          "name": "Salt"
+          "name": "salt"
         },
         {
           "amount": 1,
           "unit": "",
-          "name": "Vanilla pod"
+          "name": "vanilla pod"
         }
       ],
       "tool": "kochRuehrelement"

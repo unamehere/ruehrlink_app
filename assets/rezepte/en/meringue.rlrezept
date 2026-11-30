@@ -15,22 +15,22 @@
     {
       "amount": 4,
       "unit": "",
-      "name": "Egg whites"
+      "name": "egg whites"
     },
     {
       "amount": 1,
       "unit": "Prise",
-      "name": "Salt"
+      "name": "salt"
     },
     {
       "amount": 1,
       "unit": "TL",
-      "name": "Lemon juice"
+      "name": "lemon juice"
     },
     {
       "amount": 200,
       "unit": "g",
-      "name": "Caster sugar"
+      "name": "caster sugar"
     }
   ],
   "steps": [
@@ -40,17 +40,17 @@
         {
           "amount": 4,
           "unit": "",
-          "name": "Egg whites"
+          "name": "egg whites"
         },
         {
           "amount": 1,
           "unit": "Prise",
-          "name": "Salt"
+          "name": "salt"
         },
         {
           "amount": 1,
           "unit": "TL",
-          "name": "Lemon juice"
+          "name": "lemon juice"
         }
       ],
       "tool": "schneebesen"
@@ -69,7 +69,7 @@
         {
           "amount": 200,
           "unit": "g",
-          "name": "Caster sugar"
+          "name": "caster sugar"
         }
       ]
     },

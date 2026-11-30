@@ -15,17 +15,17 @@
     {
       "amount": 400,
       "unit": "ml",
-      "name": "Cream (at least 30 % fat), cold"
+      "name": "cream (at least 30 % fat), cold"
     },
     {
       "amount": 1,
       "unit": "Pck.",
-      "name": "Vanilla sugar"
+      "name": "vanilla sugar"
     },
     {
       "amount": 1,
       "unit": "Pck.",
-      "name": "Cream stabiliser"
+      "name": "cream stabiliser"
     }
   ],
   "steps": [
@@ -35,7 +35,7 @@
         {
           "amount": 400,
           "unit": "ml",
-          "name": "Cream (at least 30 % fat), cold"
+          "name": "cream (at least 30 % fat), cold"
         }
       ],
       "tool": "schneebesen"
@@ -54,12 +54,12 @@
         {
           "amount": 1,
           "unit": "Pck.",
-          "name": "Vanilla sugar"
+          "name": "vanilla sugar"
         },
         {
           "amount": 1,
           "unit": "Pck.",
-          "name": "Cream stabiliser"
+          "name": "cream stabiliser"
         }
       ]
     },

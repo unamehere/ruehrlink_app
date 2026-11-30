@@ -15,37 +15,37 @@
     {
       "amount": 4,
       "unit": "",
-      "name": "Eggs"
+      "name": "eggs"
     },
     {
       "amount": 125,
       "unit": "g",
-      "name": "Sugar"
+      "name": "sugar"
     },
     {
       "amount": 1,
       "unit": "Pck.",
-      "name": "Vanilla sugar"
+      "name": "vanilla sugar"
     },
     {
       "amount": 1,
       "unit": "Prise",
-      "name": "Salt"
+      "name": "salt"
     },
     {
       "amount": 100,
       "unit": "g",
-      "name": "Plain flour (type 405)"
+      "name": "plain flour (type 405)"
     },
     {
       "amount": 25,
       "unit": "g",
-      "name": "Cornstarch"
+      "name": "cornflour"
     },
     {
       "amount": 1,
       "unit": "TL",
-      "name": "Baking powder"
+      "name": "baking powder"
     }
   ],
   "steps": [
@@ -55,22 +55,22 @@
         {
           "amount": 4,
           "unit": "",
-          "name": "Eggs"
+          "name": "eggs"
         },
         {
           "amount": 125,
           "unit": "g",
-          "name": "Sugar"
+          "name": "sugar"
         },
         {
           "amount": 1,
           "unit": "Pck.",
-          "name": "Vanilla sugar"
+          "name": "vanilla sugar"
         },
         {
           "amount": 1,
           "unit": "Prise",
-          "name": "Salt"
+          "name": "salt"
         }
       ],
       "tool": "schneebesen"
@@ -84,22 +84,22 @@
       }
     },
     {
-      "text": "Mix the flour, cornstarch and baking powder, sift over the top and fold in gently by hand with a spatula.",
+      "text": "Mix the flour, cornflour and baking powder, sift over the top and fold in gently by hand with a spatula.",
       "ingredients": [
         {
           "amount": 100,
           "unit": "g",
-          "name": "Plain flour (type 405)"
+          "name": "plain flour (type 405)"
         },
         {
           "amount": 25,
           "unit": "g",
-          "name": "Cornstarch"
+          "name": "cornflour"
         },
         {
           "amount": 1,
           "unit": "TL",
-          "name": "Baking powder"
+          "name": "baking powder"
         }
       ]
     },

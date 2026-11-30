@@ -16,47 +16,47 @@
     {
       "amount": 250,
       "unit": "g",
-      "name": "Butter, soft"
+      "name": "butter, soft"
     },
     {
       "amount": 250,
       "unit": "g",
-      "name": "Sugar"
+      "name": "sugar"
     },
     {
       "amount": 1,
       "unit": "Pck.",
-      "name": "Vanilla sugar"
+      "name": "vanilla sugar"
     },
     {
       "amount": 1,
       "unit": "Prise",
-      "name": "Salt"
+      "name": "salt"
     },
     {
       "amount": 4,
       "unit": "",
-      "name": "Eggs"
+      "name": "eggs"
     },
     {
       "amount": 375,
       "unit": "g",
-      "name": "Plain flour (type 405)"
+      "name": "plain flour (type 405)"
     },
     {
       "amount": 1,
       "unit": "Pck.",
-      "name": "Baking powder"
+      "name": "baking powder"
     },
     {
       "amount": 155,
       "unit": "ml",
-      "name": "Milk"
+      "name": "milk"
     },
     {
       "amount": 20,
       "unit": "g",
-      "name": "Cocoa powder"
+      "name": "cocoa powder"
     }
   ],
   "steps": [
@@ -66,22 +66,22 @@
         {
           "amount": 250,
           "unit": "g",
-          "name": "Butter, soft"
+          "name": "butter, soft"
         },
         {
           "amount": 250,
           "unit": "g",
-          "name": "Sugar"
+          "name": "sugar"
         },
         {
           "amount": 1,
           "unit": "Pck.",
-          "name": "Vanilla sugar"
+          "name": "vanilla sugar"
         },
         {
           "amount": 1,
           "unit": "Prise",
-          "name": "Salt"
+          "name": "salt"
         }
       ],
       "tool": "flexi"
@@ -100,7 +100,7 @@
         {
           "amount": 4,
           "unit": "",
-          "name": "Eggs"
+          "name": "eggs"
         }
       ],
       "machine": {
@@ -115,17 +115,17 @@
         {
           "amount": 375,
           "unit": "g",
-          "name": "Plain flour (type 405)"
+          "name": "plain flour (type 405)"
         },
         {
           "amount": 1,
           "unit": "Pck.",
-          "name": "Baking powder"
+          "name": "baking powder"
         },
         {
           "amount": 125,
           "unit": "ml",
-          "name": "Milk"
+          "name": "milk"
         }
       ],
       "machine": {
@@ -143,12 +143,12 @@
         {
           "amount": 20,
           "unit": "g",
-          "name": "Cocoa powder"
+          "name": "cocoa powder"
         },
         {
           "amount": 30,
           "unit": "ml",
-          "name": "Milk"
+          "name": "milk"
         }
       ],
       "machine": {

@@ -15,27 +15,27 @@
     {
       "amount": 390,
       "unit": "g",
-      "name": "Water, lukewarm"
+      "name": "water, lukewarm"
     },
     {
       "amount": 4,
       "unit": "g",
-      "name": "Dry yeast"
+      "name": "dried yeast"
     },
     {
       "amount": 600,
       "unit": "g",
-      "name": "Bread flour (type 550)"
+      "name": "bread flour (type 550)"
     },
     {
       "amount": 15,
       "unit": "g",
-      "name": "Salt"
+      "name": "salt"
     },
     {
       "amount": 12,
       "unit": "g",
-      "name": "Olive oil"
+      "name": "olive oil"
     }
   ],
   "steps": [
@@ -45,17 +45,17 @@
         {
           "amount": 390,
           "unit": "g",
-          "name": "Water, lukewarm"
+          "name": "water, lukewarm"
         },
         {
           "amount": 4,
           "unit": "g",
-          "name": "Dry yeast"
+          "name": "dried yeast"
         },
         {
           "amount": 600,
           "unit": "g",
-          "name": "Bread flour (type 550)"
+          "name": "bread flour (type 550)"
         }
       ],
       "tool": "knethaken"
@@ -66,12 +66,12 @@
         {
           "amount": 15,
           "unit": "g",
-          "name": "Salt"
+          "name": "salt"
         },
         {
           "amount": 12,
           "unit": "g",
-          "name": "Olive oil"
+          "name": "olive oil"
         }
       ]
     },
