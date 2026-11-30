@@ -39,6 +39,7 @@ dependencies:
   url_launcher: ^6.3.1
   # System-Teilen-Menü für Rezept-Dateien (.rlrezept) und „Problem melden“ (kein eigener Netzwerkzugriff)
   share_plus: ^13.3.1
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

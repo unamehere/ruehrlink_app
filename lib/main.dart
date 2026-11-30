@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/event_log.dart';
 import 'core/storage/app_storage.dart';
+import 'core/storage/token_store.dart';
 import 'ui/illustrations.dart';
 import 'version.dart';
 
@@ -15,9 +16,11 @@ Future<void> main() async {
   _logErrors();
   Illustrations.registerLicense();
   final prefs = await SharedPreferences.getInstance();
+  final storage = AppStorage(prefs, tokens: SecureTokenStore());
+  await storage.loadToken();
   runApp(
     ProviderScope(
-      overrides: [appStorageProvider.overrideWithValue(AppStorage(prefs))],
+      overrides: [appStorageProvider.overrideWithValue(storage)],
       child: const RuehrlinkApp(),
     ),
   );

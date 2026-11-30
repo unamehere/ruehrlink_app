@@ -496,6 +496,10 @@ class FakeBridgeApi implements BridgeApi {
   }
 
   @override
+  Future<({int port, String sha256})> tlsInfo() async =>
+      throw const BridgeException(BridgeErrorKind.rejected, 404);
+
+  @override
   Future<Json> diag() async {
     await _wait();
     return {

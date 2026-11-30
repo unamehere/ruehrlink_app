@@ -8,6 +8,7 @@ import '../storage/app_storage.dart';
 import 'bridge_api.dart';
 import 'fake_bridge_api.dart';
 import 'http_bridge_api.dart';
+import 'tls_upgrade.dart';
 
 /// Mit welcher Brücke die App spricht. Ändern → alle abhängigen Provider bauen neu.
 final bridgeTargetProvider =
@@ -15,10 +16,33 @@ final bridgeTargetProvider =
       BridgeTargetNotifier.new,
     );
 
+/// Umstieg auf verschlüsselt (austauschbar für Tests).
+final tlsUpgradeProvider = Provider<Future<NetworkTarget?> Function(NetworkTarget)>(
+  (ref) => upgradeToTls,
+);
+
 class BridgeTargetNotifier extends Notifier<BridgeTarget> {
+  bool _upgrading = false;
+
   @override
-  BridgeTarget build() =>
-      ref.read(appStorageProvider).bridge ?? const DemoTarget();
+  BridgeTarget build() {
+    final target = ref.read(appStorageProvider).bridge ?? const DemoTarget();
+    if (target is NetworkTarget && !target.secure) Future(tryTlsUpgrade);
+    return target;
+  }
+
+  /// Gekoppelte Box spricht inzwischen TLS (Update auf 0.7)? Dann ohne Neukoppeln auf verschlüsselt umsteigen.
+  Future<void> tryTlsUpgrade() async {
+    final current = state;
+    if (_upgrading || current is! NetworkTarget || current.secure) return;
+    _upgrading = true;
+    try {
+      final up = await ref.read(tlsUpgradeProvider)(current);
+      if (up != null && identical(state, current)) await select(up);
+    } finally {
+      _upgrading = false;
+    }
+  }
 
   Future<void> select(BridgeTarget target) async {
     appEvents.add('verbindung', switch (target) {
@@ -60,6 +84,11 @@ final bridgeInfoProvider = FutureProvider<BridgeInfo>((ref) async {
   });
   final api = ref.watch(bridgeApiProvider);
   final info = await api.info();
+  // Box wurde im laufenden Betrieb auf 0.7 aktualisiert → jetzt umsteigen, nicht erst beim nächsten Start.
+  final target = ref.read(bridgeTargetProvider);
+  if (info.has('tls') && target is NetworkTarget && !target.secure) {
+    unawaited(ref.read(bridgeTargetProvider.notifier).tryTlsUpgrade());
+  }
   appEvents.add(
     'verbindung',
     'Rührlink ${info.fw} (api ${info.api}), Maschine '

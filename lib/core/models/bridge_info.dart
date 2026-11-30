@@ -2,7 +2,7 @@ import 'json.dart';
 import 'machine_settings.dart';
 
 /// API-Hauptversionen, die diese App spricht (`api` in `GET /info`, siehe ruehrlink_esp/docs/api.md).
-const appApis = {1};
+const appApis = {1, 2};
 
 /// Fähigkeiten einer Firmware 0.3.x – sie meldet `api: 1`, aber noch keine `features`.
 const legacyFeatures = {
