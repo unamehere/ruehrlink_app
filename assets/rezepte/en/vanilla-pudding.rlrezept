@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "id": "grundrezept-en-vanillepudding",
+  "rev": 0,
+  "updated": "2026-11-22T00:00:00.000Z",
+  "title": "Vanilla pudding",
+  "servings": 4,
+  "photo": null,
+  "tags": [
+    "Basic recipe",
+    "Sweet",
+    "Dessert"
+  ],
+  "ingredients": [
+    {
+      "amount": 500,
+      "unit": "ml",
+      "name": "Milk"
+    },
+    {
+      "amount": 40,
+      "unit": "g",
+      "name": "Sugar"
+    },
+    {
+      "amount": 30,
+      "unit": "g",
+      "name": "Cornstarch"
+    },
+    {
+      "amount": 2,
+      "unit": "",
+      "name": "Egg yolks"
+    },
+    {
+      "amount": 1,
+      "unit": "Prise",
+      "name": "Salt"
+    },
+    {
+      "amount": 1,
+      "unit": "",
+      "name": "Vanilla pod"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Put the milk, sugar, cornstarch, egg yolks, salt and the seeds of the vanilla pod into the bowl.",
+      "ingredients": [
+        {
+          "amount": 500,
+          "unit": "ml",
+          "name": "Milk"
+        },
+        {
+          "amount": 40,
+          "unit": "g",
+          "name": "Sugar"
+        },
+        {
+          "amount": 30,
+          "unit": "g",
+          "name": "Cornstarch"
+        },
+        {
+          "amount": 2,
+          "unit": "",
+          "name": "Egg yolks"
+        },
+        {
+          "amount": 1,
+          "unit": "Prise",
+          "name": "Salt"
+        },
+        {
+          "amount": 1,
+          "unit": "",
+          "name": "Vanilla pod"
+        }
+      ],
+      "tool": "kochRuehrelement"
+    },
+    {
+      "text": "Stir until smooth, then bring to the boil while stirring until the pudding thickens.",
+      "machine": {
+        "temperature": 0,
+        "time": 30,
+        "speed": 7,
+        "then": [
+          {
+            "temperature": 95,
+            "time": 540,
+            "speed": 5
+          }
+        ]
+      }
+    },
+    {
+      "text": "Pour into small bowls, cover directly on the surface with cling film and leave to cool."
+    }
+  ]
+}

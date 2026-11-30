@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "id": "grundrezept-en-schlagsahne",
+  "rev": 0,
+  "updated": "2026-11-22T00:00:00.000Z",
+  "title": "Whipped cream",
+  "servings": 4,
+  "photo": null,
+  "tags": [
+    "Basic recipe",
+    "Sweet",
+    "Quick"
+  ],
+  "ingredients": [
+    {
+      "amount": 400,
+      "unit": "ml",
+      "name": "Cream (at least 30 % fat), cold"
+    },
+    {
+      "amount": 1,
+      "unit": "Pck.",
+      "name": "Vanilla sugar"
+    },
+    {
+      "amount": 1,
+      "unit": "Pck.",
+      "name": "Cream stabiliser"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Put the cold cream into the bowl.",
+      "ingredients": [
+        {
+          "amount": 400,
+          "unit": "ml",
+          "name": "Cream (at least 30 % fat), cold"
+        }
+      ],
+      "tool": "schneebesen"
+    },
+    {
+      "text": "Start whipping.",
+      "machine": {
+        "temperature": 0,
+        "time": 20,
+        "speed": 8
+      }
+    },
+    {
+      "text": "Add the vanilla sugar and, if you like, cream stabiliser.",
+      "ingredients": [
+        {
+          "amount": 1,
+          "unit": "Pck.",
+          "name": "Vanilla sugar"
+        },
+        {
+          "amount": 1,
+          "unit": "Pck.",
+          "name": "Cream stabiliser"
+        }
+      ]
+    },
+    {
+      "text": "Whip until stiff. If it is still too soft, whip a few seconds more.",
+      "machine": {
+        "temperature": 0,
+        "time": 90,
+        "speed": 12
+      }
+    }
+  ]
+}

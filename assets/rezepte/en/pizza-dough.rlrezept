@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "id": "grundrezept-en-pizzateig",
+  "rev": 0,
+  "updated": "2026-11-22T00:00:00.000Z",
+  "title": "Pizza dough",
+  "servings": 4,
+  "photo": null,
+  "tags": [
+    "Basic recipe",
+    "Dough",
+    "Pizza"
+  ],
+  "ingredients": [
+    {
+      "amount": 390,
+      "unit": "g",
+      "name": "Water, lukewarm"
+    },
+    {
+      "amount": 4,
+      "unit": "g",
+      "name": "Dry yeast"
+    },
+    {
+      "amount": 600,
+      "unit": "g",
+      "name": "Bread flour (type 550)"
+    },
+    {
+      "amount": 15,
+      "unit": "g",
+      "name": "Salt"
+    },
+    {
+      "amount": 12,
+      "unit": "g",
+      "name": "Olive oil"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Weigh the water, yeast and flour into the bowl.",
+      "ingredients": [
+        {
+          "amount": 390,
+          "unit": "g",
+          "name": "Water, lukewarm"
+        },
+        {
+          "amount": 4,
+          "unit": "g",
+          "name": "Dry yeast"
+        },
+        {
+          "amount": 600,
+          "unit": "g",
+          "name": "Bread flour (type 550)"
+        }
+      ],
+      "tool": "knethaken"
+    },
+    {
+      "text": "Add the salt and olive oil.",
+      "ingredients": [
+        {
+          "amount": 15,
+          "unit": "g",
+          "name": "Salt"
+        },
+        {
+          "amount": 12,
+          "unit": "g",
+          "name": "Olive oil"
+        }
+      ]
+    },
+    {
+      "text": "Stir in slowly, then knead into a smooth, elastic dough.",
+      "machine": {
+        "temperature": 0,
+        "time": 60,
+        "speed": 5,
+        "then": [
+          {
+            "temperature": 0,
+            "time": 420,
+            "speed": 6
+          }
+        ]
+      }
+    },
+    {
+      "text": "Cover and leave to rise for 1–2 hours. Divide into 4 pieces, shape into balls and rest for another 30 minutes. Stretch thinly, add toppings and bake in a very hot oven (250 °C or more) for 8–10 minutes."
+    }
+  ]
+}

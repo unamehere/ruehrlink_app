@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "id": "grundrezept-en-weizenbrot",
+  "rev": 0,
+  "updated": "2026-11-22T00:00:00.000Z",
+  "title": "White bread",
+  "servings": 1,
+  "photo": null,
+  "tags": [
+    "Basic recipe",
+    "Bread",
+    "Dough"
+  ],
+  "ingredients": [
+    {
+      "amount": 325,
+      "unit": "g",
+      "name": "Water, lukewarm"
+    },
+    {
+      "amount": 7,
+      "unit": "g",
+      "name": "Dry yeast"
+    },
+    {
+      "amount": 500,
+      "unit": "g",
+      "name": "Bread flour (type 550)"
+    },
+    {
+      "amount": 10,
+      "unit": "g",
+      "name": "Salt"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Weigh the water, yeast and flour into the bowl.",
+      "ingredients": [
+        {
+          "amount": 325,
+          "unit": "g",
+          "name": "Water, lukewarm"
+        },
+        {
+          "amount": 7,
+          "unit": "g",
+          "name": "Dry yeast"
+        },
+        {
+          "amount": 500,
+          "unit": "g",
+          "name": "Bread flour (type 550)"
+        }
+      ],
+      "tool": "knethaken"
+    },
+    {
+      "text": "Add the salt.",
+      "ingredients": [
+        {
+          "amount": 10,
+          "unit": "g",
+          "name": "Salt"
+        }
+      ]
+    },
+    {
+      "text": "Stir in slowly, then knead into a smooth dough.",
+      "machine": {
+        "temperature": 0,
+        "time": 60,
+        "speed": 5,
+        "then": [
+          {
+            "temperature": 0,
+            "time": 420,
+            "speed": 6
+          }
+        ]
+      }
+    },
+    {
+      "text": "Cover and leave to rise for about 1 hour. Shape into a loaf and leave to rise for another 45 minutes. Score and bake at 230 °C (conventional) for 35–40 minutes, with a dish of water in the oven at the start."
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "id": "grundrezept-en-marmorkuchen",
+  "rev": 0,
+  "updated": "2026-11-22T00:00:00.000Z",
+  "title": "Marble cake",
+  "servings": 12,
+  "photo": null,
+  "tags": [
+    "Basic recipe",
+    "Cake",
+    "Batter",
+    "Baking"
+  ],
+  "ingredients": [
+    {
+      "amount": 250,
+      "unit": "g",
+      "name": "Butter, soft"
+    },
+    {
+      "amount": 250,
+      "unit": "g",
+      "name": "Sugar"
+    },
+    {
+      "amount": 1,
+      "unit": "Pck.",
+      "name": "Vanilla sugar"
+    },
+    {
+      "amount": 1,
+      "unit": "Prise",
+      "name": "Salt"
+    },
+    {
+      "amount": 4,
+      "unit": "",
+      "name": "Eggs"
+    },
+    {
+      "amount": 375,
+      "unit": "g",
+      "name": "Plain flour (type 405)"
+    },
+    {
+      "amount": 1,
+      "unit": "Pck.",
+      "name": "Baking powder"
+    },
+    {
+      "amount": 155,
+      "unit": "ml",
+      "name": "Milk"
+    },
+    {
+      "amount": 20,
+      "unit": "g",
+      "name": "Cocoa powder"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Weigh the butter, sugar, vanilla sugar and salt into the bowl.",
+      "ingredients": [
+        {
+          "amount": 250,
+          "unit": "g",
+          "name": "Butter, soft"
+        },
+        {
+          "amount": 250,
+          "unit": "g",
+          "name": "Sugar"
+        },
+        {
+          "amount": 1,
+          "unit": "Pck.",
+          "name": "Vanilla sugar"
+        },
+        {
+          "amount": 1,
+          "unit": "Prise",
+          "name": "Salt"
+        }
+      ],
+      "tool": "flexi"
+    },
+    {
+      "text": "Beat until creamy.",
+      "machine": {
+        "temperature": 0,
+        "time": 180,
+        "speed": 9
+      }
+    },
+    {
+      "text": "Add the eggs one at a time through the feed opening, mixing each in well.",
+      "ingredients": [
+        {
+          "amount": 4,
+          "unit": "",
+          "name": "Eggs"
+        }
+      ],
+      "machine": {
+        "temperature": 0,
+        "time": 120,
+        "speed": 9
+      }
+    },
+    {
+      "text": "Add the flour, baking powder and milk and mix only until everything is combined.",
+      "ingredients": [
+        {
+          "amount": 375,
+          "unit": "g",
+          "name": "Plain flour (type 405)"
+        },
+        {
+          "amount": 1,
+          "unit": "Pck.",
+          "name": "Baking powder"
+        },
+        {
+          "amount": 125,
+          "unit": "ml",
+          "name": "Milk"
+        }
+      ],
+      "machine": {
+        "temperature": 0,
+        "time": 45,
+        "speed": 6
+      }
+    },
+    {
+      "text": "Grease and flour a bundt tin (approx. 24 cm) and fill in two thirds of the batter."
+    },
+    {
+      "text": "Add the cocoa and milk to the remaining batter and stir in briefly.",
+      "ingredients": [
+        {
+          "amount": 20,
+          "unit": "g",
+          "name": "Cocoa powder"
+        },
+        {
+          "amount": 30,
+          "unit": "ml",
+          "name": "Milk"
+        }
+      ],
+      "machine": {
+        "temperature": 0,
+        "time": 30,
+        "speed": 6
+      }
+    },
+    {
+      "text": "Spread the dark batter over the light one and swirl it through with a fork. Bake at 175 °C (conventional) for 50–60 minutes (skewer test)."
+    }
+  ]
+}

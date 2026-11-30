@@ -59,6 +59,7 @@ flutter:
     - assets/zutaten/
     # Grundrezepte als Rezept-Dateien (.rlrezept) für „Grundrezepte hinzufügen“ – Entwürfe, an der Maschine prüfen
     - assets/rezepte/
+    - assets/rezepte/en/
     # Eingebaute Firmware des Rührlink als Update-Datei .rlfw, von ruehrlink_esp/tools/firmware_sign.py pack
     # erzeugt (nicht im Repo)
     - assets/firmware/

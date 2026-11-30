@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "id": "grundrezept-en-biskuit",
+  "rev": 0,
+  "updated": "2026-11-22T00:00:00.000Z",
+  "title": "Sponge cake base",
+  "servings": 12,
+  "photo": null,
+  "tags": [
+    "Basic recipe",
+    "Cake",
+    "Baking"
+  ],
+  "ingredients": [
+    {
+      "amount": 4,
+      "unit": "",
+      "name": "Eggs"
+    },
+    {
+      "amount": 125,
+      "unit": "g",
+      "name": "Sugar"
+    },
+    {
+      "amount": 1,
+      "unit": "Pck.",
+      "name": "Vanilla sugar"
+    },
+    {
+      "amount": 1,
+      "unit": "Prise",
+      "name": "Salt"
+    },
+    {
+      "amount": 100,
+      "unit": "g",
+      "name": "Plain flour (type 405)"
+    },
+    {
+      "amount": 25,
+      "unit": "g",
+      "name": "Cornstarch"
+    },
+    {
+      "amount": 1,
+      "unit": "TL",
+      "name": "Baking powder"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Put the eggs, sugar, vanilla sugar and salt into the bowl.",
+      "ingredients": [
+        {
+          "amount": 4,
+          "unit": "",
+          "name": "Eggs"
+        },
+        {
+          "amount": 125,
+          "unit": "g",
+          "name": "Sugar"
+        },
+        {
+          "amount": 1,
+          "unit": "Pck.",
+          "name": "Vanilla sugar"
+        },
+        {
+          "amount": 1,
+          "unit": "Prise",
+          "name": "Salt"
+        }
+      ],
+      "tool": "schneebesen"
+    },
+    {
+      "text": "Whip until pale, thick and creamy.",
+      "machine": {
+        "temperature": 0,
+        "time": 360,
+        "speed": 12
+      }
+    },
+    {
+      "text": "Mix the flour, cornstarch and baking powder, sift over the top and fold in gently by hand with a spatula.",
+      "ingredients": [
+        {
+          "amount": 100,
+          "unit": "g",
+          "name": "Plain flour (type 405)"
+        },
+        {
+          "amount": 25,
+          "unit": "g",
+          "name": "Cornstarch"
+        },
+        {
+          "amount": 1,
+          "unit": "TL",
+          "name": "Baking powder"
+        }
+      ]
+    },
+    {
+      "text": "Pour into a springform tin (26 cm) lined with baking paper on the bottom and bake at 175 °C (conventional) for 25–30 minutes. Only remove from the tin once cooled."
+    }
+  ]
+}

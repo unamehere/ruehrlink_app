@@ -13,6 +13,7 @@ import 'package:ruehrlink/core/storage/app_storage.dart';
 import 'package:ruehrlink/core/storage/recipe_store.dart';
 import 'package:ruehrlink/features/rezepte/recipe_library.dart';
 import 'package:ruehrlink/features/rezepte/rezept_datei.dart';
+import 'package:ruehrlink/features/rezepte/rezept_teilen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Kleinstes gültiges WebP-Gerüst (RIFF….WEBP) – reicht für die Prüfung der Kennung.
@@ -506,6 +507,87 @@ void main() {
       await expectLater(
         c.read(recipeLibraryProvider.notifier).grundrezepteHinzufuegen([datei]),
         throwsA(isA<BridgeException>()),
+      );
+    });
+  });
+
+  group('Englische Grundrezepte', () {
+    Map<String, RezeptDatei> lies(String ordner) => {
+      for (final f in Directory(ordner).listSync().whereType<File>().where(
+        (f) => f.path.endsWith(rezeptDateiEndung),
+      ))
+        f.path: RezeptDatei.lesen(f.readAsBytesSync()),
+    };
+
+    test('gleiche Rezepte und Werte wie die deutschen, nur übersetzt', () {
+      final de = {
+        for (final d in lies('assets/rezepte').values) d.recipe.id: d.recipe,
+      };
+      final en = lies('assets/rezepte/en');
+      expect(en.length, de.length);
+      final titel = <String>{};
+      for (final MapEntry(key: name, value: d) in en.entries) {
+        final r = d.recipe;
+        expect(d.hinweise.keine, isTrue, reason: name);
+        expect(r.id, startsWith('grundrezept-en-'), reason: name);
+        final original =
+            de[r.id.replaceFirst('grundrezept-en-', 'grundrezept-')];
+        expect(original, isNotNull, reason: name);
+        expect(r.tags, contains('Basic recipe'), reason: name);
+        expect(r.title, isNot(original!.title), reason: name);
+        expect(titel.add(r.title), isTrue, reason: 'Titel doppelt: $name');
+        expect(r.servings, original.servings, reason: name);
+        // gespeicherte Gesamtliste passt zu den Schritten
+        final json = _json(File(name).readAsBytesSync());
+        expect(
+          jsonEncode(json['ingredients']),
+          jsonEncode([for (final i in r.ingredients) i.toJson()]),
+          reason: name,
+        );
+        expect(r.steps.length, original.steps.length, reason: name);
+        for (var n = 0; n < r.steps.length; n++) {
+          final s = r.steps[n], o = original.steps[n];
+          // Maschinenwerte und Werkzeug unverändert – geprüft sind sie mit den deutschen.
+          expect(s.tool, o.tool, reason: '$name, Schritt ${n + 1}');
+          expect(
+            jsonEncode(s.machine?.toJson()),
+            jsonEncode(o.machine?.toJson()),
+            reason: '$name, Schritt ${n + 1}',
+          );
+          expect(s.text, isNot(o.text), reason: '$name, Schritt ${n + 1}');
+          expect(s.ingredients.length, o.ingredients.length, reason: name);
+          for (var i = 0; i < s.ingredients.length; i++) {
+            expect(s.ingredients[i].amount, o.ingredients[i].amount);
+            // Einheiten bleiben die gespeicherten Kürzel (EL, TL, Prise …), angezeigt wird übersetzt.
+            expect(s.ingredients[i].unit, o.ingredients[i].unit);
+          }
+        }
+        // Kein deutscher Text übrig geblieben (Umlaute als Anzeichen).
+        final text = [
+          r.title,
+          ...r.tags,
+          for (final s in r.steps) ...[
+            s.text,
+            for (final i in s.ingredients) i.name,
+          ],
+        ].join(' ');
+        expect(RegExp('[äöüßÄÖÜ]').hasMatch(text), isFalse, reason: name);
+      }
+    });
+
+    testWidgets('Laden: je Sprache nur die eigene Fassung', (tester) async {
+      final de = (await ladeGrundrezepte()).map((d) => d.recipe.title);
+      final en = (await ladeGrundrezepte(sprache: 'en'))
+          .map((d) => d.recipe.title);
+      expect(de, contains('Baiser'));
+      expect(de, isNot(contains('Meringue')));
+      expect(en, contains('Meringue'));
+      expect(en, isNot(contains('Baiser')));
+      expect(en.length, de.length);
+      // andere Sprachen bekommen die englische Fassung
+      expect(
+        (await ladeGrundrezepte(sprache: 'fr')).map((d) => d.recipe.title),
+        en,
       );
     });
   });
