@@ -24,7 +24,7 @@ class StorageRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final mb = NumberFormat.decimalPattern('de');
+    final mb = NumberFormat.decimalPattern(l10n.localeName);
     final usedKB = (storage.totalKB - storage.freeKB).clamp(0, storage.totalKB);
     final fraction = usedFraction(storage);
     final full = fraction >= almostFull;

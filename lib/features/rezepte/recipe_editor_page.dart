@@ -584,7 +584,7 @@ class _IngredientEditor extends StatelessWidget {
           DropdownMenuItem(
             value: u,
             child: Text(
-              u.isEmpty ? l10n.editorUnitNone : u,
+              u.isEmpty ? l10n.editorUnitNone : einheitText(u),
               overflow: TextOverflow.ellipsis,
             ),
           ),

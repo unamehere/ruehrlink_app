@@ -11,6 +11,7 @@ import '../../core/api/bridge_api.dart';
 import '../../core/api/bridge_providers.dart';
 import '../../core/models/models.dart';
 import '../../core/storage/recipe_store.dart';
+import '../../l10n/sprache.dart';
 import 'rezept_datei.dart';
 
 /// Abgleich-Stand eines Rezepts (F21). Gespeichert wird nur direkt auf der Brücke – eine Kopie
@@ -364,7 +365,22 @@ String formatAmount(double v) {
       : v >= 10
       ? v.roundToDouble()
       : (v * 10).round() / 10;
-  return NumberFormat('0.#', 'de').format(rounded);
+  return NumberFormat('0.#', aktuelleSprache).format(rounded);
+}
+
+/// Einheit zum Anzeigen: Gespeichert wird immer das deutsche Kürzel aus [recipeUnits]
+/// (EL, TL, Prise …), angezeigt in der Sprache der App (Englisch: tbsp, tsp, pinch …).
+String einheitText(String unit) {
+  final t = aktuelleTexte;
+  return switch (unit.trim()) {
+    'EL' => t.unitEL,
+    'TL' => t.unitTL,
+    'Prise' => t.unitPrise,
+    'Msp.' => t.unitMsp,
+    'Pck.' => t.unitPck,
+    'Stück' => t.unitStueck,
+    _ => unit,
+  };
 }
 
 /// Zutat als Zeile: „750 g Mehl“, „Prise Salz“ (Prise auch ohne Menge, „g“ ohne Menge nicht).
@@ -373,7 +389,8 @@ String ingredientText(Ingredient i, double factor) {
   final measure = i.grams != null || i.isVolume || i.unit.trim() == 'g';
   return [
     if (amount.isNotEmpty) amount,
-    if (i.unit.isNotEmpty && (amount.isNotEmpty || !measure)) i.unit,
+    if (i.unit.isNotEmpty && (amount.isNotEmpty || !measure))
+      einheitText(i.unit),
     i.name,
   ].join(' ');
 }
