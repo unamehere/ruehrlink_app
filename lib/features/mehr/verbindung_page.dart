@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/bridge_api.dart';
 import '../../core/api/bridge_providers.dart';
 import '../../core/api/http_bridge_api.dart';
+import '../../core/api/tls_pinning.dart';
 import '../../core/discovery/bridge_discovery.dart';
 import '../../core/models/models.dart';
 import '../../l10n/l10n.dart';
@@ -69,7 +70,12 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
       _pairing = target;
       _error = null;
     });
-    final api = HttpBridgeApi(target);
+    // Box ab 0.7: Kopplung gleich verschlüsselt (nach der Umstellung nimmt Port 80 keine Kopplung mehr an).
+    // Das Zertifikat vom ersten Kontakt wird festgehalten; ohne TLS (Box ≤ 0.6) wie bisher über HTTP.
+    final abdruck = await ref.read(tlsProbeProvider)(target.host);
+    if (!mounted || _pairing != target) return;
+    final paired = abdruck == null ? target : target.withTls(tlsDefaultPort, abdruck);
+    final api = HttpBridgeApi(paired);
     final attempts =
         VerbindungPage.pairTimeout.inSeconds ~/
         VerbindungPage.pairInterval.inSeconds;
@@ -83,7 +89,7 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
         if (token == null) continue;
         await ref
             .read(bridgeTargetProvider.notifier)
-            .select(target.withToken(token));
+            .select(paired.withToken(token));
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

@@ -8,6 +8,7 @@ import '../storage/app_storage.dart';
 import 'bridge_api.dart';
 import 'fake_bridge_api.dart';
 import 'http_bridge_api.dart';
+import 'tls_pinning.dart';
 import 'tls_upgrade.dart';
 
 /// Mit welcher Brücke die App spricht. Ändern → alle abhängigen Provider bauen neu.
@@ -16,9 +17,15 @@ final bridgeTargetProvider =
       BridgeTargetNotifier.new,
     );
 
+/// Erster verschlüsselter Kontakt: Fingerabdruck, den die Box auf 8443 vorzeigt, oder `null` (Box ≤ 0.6).
+/// Austauschbar für Tests (dort gibt es kein Netz).
+final tlsProbeProvider = Provider<Future<String?> Function(String host)>(
+  (ref) => (host) => probeTlsFingerprint(host),
+);
+
 /// Umstieg auf verschlüsselt (austauschbar für Tests).
 final tlsUpgradeProvider = Provider<Future<NetworkTarget?> Function(NetworkTarget)>(
-  (ref) => upgradeToTls,
+  (ref) => (t) => upgradeToTls(t, probe: (host, _) => ref.read(tlsProbeProvider)(host)),
 );
 
 class BridgeTargetNotifier extends Notifier<BridgeTarget> {

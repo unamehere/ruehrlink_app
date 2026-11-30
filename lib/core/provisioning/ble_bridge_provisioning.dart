@@ -352,7 +352,11 @@ class BleBridgeProvisioning implements BridgeProvisioning {
   @override
   Future<BridgeTarget> finish() async {
     final info = _info ?? await this.info();
-    final token = readString((await _call('rl-token'))['token']);
+    final antwort = await _call('rl-token');
+    final token = readString(antwort['token']);
+    // Box ab 0.7: Fingerabdruck kommt über die verschlüsselte Bluetooth-Sitzung → sofort verschlüsselt im WLAN.
+    final tlsPort = antwort['tlsPort'];
+    final tlsSha = antwort['tlsSha256'];
     if (token.isEmpty) {
       throw const ProvisioningException(
         ProvisioningError.connectionLost,
@@ -384,6 +388,8 @@ class BleBridgeProvisioning implements BridgeProvisioning {
       token: token,
       id: info.id,
       name: info.name,
+      tlsPort: tlsPort is num && tlsSha is String && tlsSha.length == 64 ? tlsPort.toInt() : null,
+      tlsSha256: tlsPort is num && tlsSha is String && tlsSha.length == 64 ? tlsSha.toLowerCase() : null,
     );
   }
 
