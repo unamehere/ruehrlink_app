@@ -15,6 +15,12 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Neu
 
+- Die App gibt es jetzt auch **auf Englisch**: Steht das Handy auf Deutsch, bleibt sie deutsch, sonst
+  zeigt sie Englisch. Unter Mehr → Sprache lässt sich Automatisch, Deutsch oder English fest wählen; das
+  wirkt sofort und bleibt gespeichert. Übersetzt sind alle Texte, die Assistenten, die Hilfe und die
+  Grundrezepte – auf Englisch fügt „Add basic recipes“ die englische Fassung hinzu. Einheiten bleiben
+  metrisch, EL/TL/Prise heißen auf Englisch tbsp/tsp/pinch. Englische Zutatennamen wie „flour“ bekommen
+  dasselbe Bild wie „Mehl“.
 - Mehr → Verbindung zeigt, ob die Verbindung verschlüsselt ist. Meldet sich der Rührlink mit einer anderen
   Kennung, verbindet die App nicht und bietet „Mit Code vom Etikett koppeln“ an.
 

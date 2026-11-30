@@ -11,7 +11,8 @@ import 'token_store.dart';
 /// [TokenStore] (in der App: Android-Keystore, EN 18031). Vor dem ersten Lesen [loadToken] aufrufen.
 class AppStorage {
   /// Ohne [tokens] nur im Speicher – für Tests; `main.dart` übergibt [SecureTokenStore].
-  AppStorage(this._prefs, {TokenStore? tokens}) : _tokens = tokens ?? MemoryTokenStore();
+  AppStorage(this._prefs, {TokenStore? tokens})
+    : _tokens = tokens ?? MemoryTokenStore();
 
   final SharedPreferences _prefs;
   final TokenStore _tokens;
@@ -40,7 +41,10 @@ class AppStorage {
         await _tokens.write(target.token!);
         _token = target.token;
       }
-      await _prefs.setString(_kBridge, jsonEncode(target.withoutToken().toJson()));
+      await _prefs.setString(
+        _kBridge,
+        jsonEncode(target.withoutToken().toJson()),
+      );
     }
   }
 
@@ -63,7 +67,10 @@ class AppStorage {
       } else {
         await _tokens.write(token);
       }
-      await _prefs.setString(_kBridge, jsonEncode(target.withoutToken().toJson()));
+      await _prefs.setString(
+        _kBridge,
+        jsonEncode(target.withoutToken().toJson()),
+      );
     } else {
       await _prefs.setString(_kBridge, jsonEncode(target.toJson()));
     }
@@ -114,6 +121,14 @@ class AppStorage {
   /// Sicherheitshinweise: 0 alle, 1 nur kritische, 2 aus.
   int get safetyHints => _prefs.getInt(_kSafetyHints) ?? 0;
   Future<void> setSafetyHints(int v) => _prefs.setInt(_kSafetyHints, v);
+
+  static const _kLanguage = 'language';
+
+  /// Sprache der App: `de`, `en` oder `null` = automatisch nach dem Handy.
+  String? get language => _prefs.getString(_kLanguage);
+  Future<void> setLanguage(String? code) => code == null
+      ? _prefs.remove(_kLanguage)
+      : _prefs.setString(_kLanguage, code);
 
   static const _kFeatureHintFw = 'featureHintFw';
 

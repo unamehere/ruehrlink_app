@@ -25,7 +25,13 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Mehr'));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Problem melden'));
+    final kachel = find.text('Problem melden');
+    await tester.scrollUntilVisible(
+      kachel,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(kachel);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 4));
 

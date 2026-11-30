@@ -833,5 +833,16 @@
   "safetyHintsAll": "Alle",
   "safetyHintsCritical": "Nur kritische",
   "safetyHintsOff": "Aus",
-  "safetyHintsDetail": "Betrifft Hinweise in Assistenten und Rezepten, z. B. „Spritzschutz aufsetzen“. Was die Maschine selbst absichert, bleibt aktiv."
+  "safetyHintsDetail": "Betrifft Hinweise in Assistenten und Rezepten, z. B. „Spritzschutz aufsetzen“. Was die Maschine selbst absichert, bleibt aktiv.",
+  "languageTitle": "Sprache",
+  "languageAuto": "Automatisch",
+  "languageAutoDetail": "Richtet sich nach dem Handy: Deutsch, wenn das Handy auf Deutsch steht, sonst Englisch.",
+  "languageDe": "Deutsch",
+  "languageEn": "English",
+  "unitEL": "EL",
+  "unitTL": "TL",
+  "unitPrise": "Prise",
+  "unitMsp": "Msp.",
+  "unitPck": "Pck.",
+  "unitStueck": "Stück"
 }

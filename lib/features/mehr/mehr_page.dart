@@ -7,6 +7,7 @@ import '../../core/api/bridge_providers.dart';
 import '../../core/models/models.dart';
 import '../../core/update/firmware.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/sprache.dart';
 import '../../ui/layout.dart';
 import '../../ui/text_size.dart';
 import '../../ui/theme.dart';
@@ -72,6 +73,8 @@ class MehrPage extends ConsumerWidget {
             ),
             const SizedBox(height: Tokens.s),
             const _TextSizeCard(),
+            const SizedBox(height: Tokens.s),
+            const _LanguageCard(),
             if (canRepair) ...[
               const SizedBox(height: Tokens.s),
               Card(
@@ -254,6 +257,69 @@ class _TextSizeCard extends ConsumerWidget {
               onSelectionChanged: (s) =>
                   ref.read(textSizeProvider.notifier).set(s.first),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Sprache automatisch / Deutsch / Englisch – wirkt sofort und bleibt gespeichert.
+class _LanguageCard extends ConsumerWidget {
+  const _LanguageCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final wahl = ref.watch(sprachwahlProvider);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.m),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.language_rounded, size: 32),
+                const SizedBox(width: Tokens.m),
+                Expanded(
+                  child: Text(
+                    l10n.languageTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Tokens.m),
+            SegmentedButton<Sprachwahl>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: Sprachwahl.auto,
+                  label: Text(l10n.languageAuto),
+                ),
+                ButtonSegment(
+                  value: Sprachwahl.de,
+                  label: Text(l10n.languageDe),
+                ),
+                ButtonSegment(
+                  value: Sprachwahl.en,
+                  label: Text(l10n.languageEn),
+                ),
+              ],
+              selected: {wahl},
+              onSelectionChanged: (s) =>
+                  ref.read(sprachwahlProvider.notifier).set(s.first),
+            ),
+            if (wahl == Sprachwahl.auto) ...[
+              const SizedBox(height: Tokens.s),
+              Text(
+                l10n.languageAutoDetail,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ],
         ),
       ),

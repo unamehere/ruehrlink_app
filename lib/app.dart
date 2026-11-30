@@ -28,6 +28,7 @@ import 'features/rezepte/rezept_teilen.dart';
 import 'features/rezepte/rezept_vorschau_page.dart';
 import 'features/rezepte/rezepte_page.dart';
 import 'l10n/l10n.dart';
+import 'l10n/sprache.dart';
 import 'ui/layout.dart';
 import 'ui/text_size.dart';
 import 'ui/theme.dart';
@@ -75,7 +76,9 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
     onGenerateTitle: (context) => context.l10n.appTitle,
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),
-    locale: const Locale('de'),
+    // Ohne feste Wahl nach dem Handy: Deutsch, sonst Englisch (Mehr → Sprache).
+    locale: localeFuer(ref.watch(sprachwahlProvider)),
+    localeListResolutionCallback: (handy, _) => spracheFuerHandy(handy),
     supportedLocales: AppLocalizations.supportedLocales,
     // Nicht `AppLocalizations.localizationsDelegates`: der Generator kennt
     // material_ui noch nicht und würde die Delegates aus flutter/material nehmen.
@@ -86,7 +89,11 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
       GlobalWidgetsLocalizations.delegate,
     ],
     routerConfig: ref.watch(routerProvider),
-    builder: (context, child) => AppTextScale(child: child!),
+    builder: (context, child) {
+      // Für Einheiten und Zahlen, die ohne BuildContext entstehen (Zutatenzeilen).
+      aktuelleSprache = Localizations.localeOf(context).languageCode;
+      return AppTextScale(child: child!);
+    },
   );
 }
 
