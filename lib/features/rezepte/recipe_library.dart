@@ -108,6 +108,10 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
   Future<void>? _running;
   bool _again = false;
 
+  /// Kopie vergessen („Alles löschen“): ein noch laufender Abgleich oder ein Speichern darf sie nicht wieder
+  /// anlegen. Gilt bis zum Neuaufbau (nach dem Reset vergisst die App die Box ohnehin).
+  bool _vergessen = false;
+
   /// Hier gespeicherte Rezepte mit laufender Nummer (F20): Eine Abgleich-Antwort, die vor dem
   /// Speichern angefragt wurde, kennt sie noch nicht und darf sie nicht wieder entfernen.
   final _saved = <String, (int, Recipe)>{};
@@ -216,10 +220,12 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
         storageChanged: otherStorage || state.storageChanged,
         offer: offer,
       );
-      await _store.save(
-        _key,
-        CachedLibrary(rev: changes.rev, lib: changes.lib ?? state.lib, recipes: next.values.toList()),
-      );
+      if (!_vergessen) {
+        await _store.save(
+          _key,
+          CachedLibrary(rev: changes.rev, lib: changes.lib ?? state.lib, recipes: next.values.toList()),
+        );
+      }
     } on BridgeException {
       if (ref.mounted) {
         state = state.copyWith(loading: false, offline: true, syncing: false);
@@ -269,12 +275,14 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
       state = state.copyWith(recipes: {...state.recipes, saved.id: saved});
       _saved[saved.id] = (++_saveSeq, saved);
       // Gleich in die Kopie, damit es auch nach einem Neustart ohne Verbindung da ist (F20).
-      unawaited(
-        _store.save(
-          _key,
-          CachedLibrary(rev: state.rev, lib: state.lib, recipes: state.recipes.values.toList()),
-        ),
-      );
+      if (!_vergessen) {
+        unawaited(
+          _store.save(
+            _key,
+            CachedLibrary(rev: state.rev, lib: state.lib, recipes: state.recipes.values.toList()),
+          ),
+        );
+      }
       // Bibliotheks-Revision erst über den Abgleich – sonst fehlten Änderungen anderer dazwischen.
       unawaited(sync());
     }
@@ -350,10 +358,11 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
           vorhanden++; // ID gibt es schon (412) – nicht überschreiben
         }
       } on BridgeException catch (e) {
-        // Box weg oder voll/kaputt (5xx): weitere Versuche bringen nichts → abbrechen, Rest behalten.
-        // Abgelehnt (4xx, z. B. ungültige ID, zu groß): nur dieses Rezept auslassen, weitermachen.
-        final abbruch = e.kind == BridgeErrorKind.unreachable || (e.statusCode ?? 500) >= 500;
-        if (!abbruch) {
+        // Nur ein inhaltlich abgelehntes Rezept (ungültig, nicht gefunden, zu groß) wird ausgelassen. Alles andere –
+        // Box weg, voll/kaputt (5xx), Token ungültig (401/403), unerwartete Antwort – betrifft jedes weitere Rezept
+        // genauso: abbrechen und den Rest behalten, sonst ginge das Angebot verloren.
+        final nurDiesesRezept = e.kind == BridgeErrorKind.rejected && const {400, 404, 413}.contains(e.statusCode);
+        if (nurDiesesRezept) {
           abgelehnt++;
           continue;
         }
@@ -381,9 +390,11 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
 
   /// Nach „Alles löschen“ auf der Box: Kopie und Angebot dieser Box vergessen – sonst böte die App nach dem
   /// Neustart an, genau die gelöschten Rezepte wieder hochzuladen (bf-002).
-  Future<void> kopieVergessen() async {
+  /// [angebot]: auch das Übernahme-Angebot – erst nach erfolgreichem Reset (schlägt er fehl, bleibt es).
+  Future<void> kopieVergessen({bool angebot = true}) async {
+    _vergessen = true;
     await _store.delete(_key);
-    await _store.delete(offerKey(_key));
+    if (angebot) await _store.delete(offerKey(_key));
   }
 
   /// Angebot verwerfen – die Rezepte bleiben dann nur noch auf dem alten Speicher.

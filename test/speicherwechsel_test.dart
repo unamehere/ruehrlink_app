@@ -38,6 +38,9 @@ class _KartenApi extends FakeBridgeApi {
   /// Diese IDs lehnt die Box ab (400).
   final abgelehnteIds = <String>{};
 
+  /// Token ungültig: jedes Speichern → 401.
+  bool unauthorized = false;
+
   @override
   Future<RecipeChanges> recipeChanges(int since) async {
     abfragen.add(since);
@@ -53,6 +56,7 @@ class _KartenApi extends FakeBridgeApi {
     if (ausfallAb != null && puts.length >= ausfallAb!) {
       throw const BridgeException(BridgeErrorKind.unreachable);
     }
+    if (unauthorized) throw const BridgeException(BridgeErrorKind.unauthorized, 401);
     if (abgelehnteIds.contains(recipe.id)) {
       throw const BridgeException(BridgeErrorKind.rejected, 400, 'id');
     }
@@ -240,6 +244,27 @@ void main() {
         ausAngebot: true,
       );
       expect((e.angelegt, e.abgelehnt, e.rest.length), (2, 1, 0));
+    });
+
+    test('Token ungültig (401) → Abbruch, Angebot bleibt vollständig', () async {
+      store.libraries['demo'] = CachedLibrary(rev: 7, lib: 'a' * 32, recipes: [_r('x'), _r('y')]);
+      api.tausche(neueLib: 'c' * 32, neueRev: 0);
+      final c = await starte();
+      api.unauthorized = true;
+      final e = await c.read(recipeLibraryProvider.notifier).uebernehmeAlle(
+        c.read(recipeLibraryProvider).offer,
+        ausAngebot: true,
+      );
+      expect((e.angelegt, e.abgelehnt, e.rest.length), (0, 0, 2));
+      expect(store.libraries[offerKey('demo')]!.recipes, hasLength(2));
+    });
+
+    test('Kopie vergessen: späterer Abgleich legt sie nicht wieder an', () async {
+      store.libraries['demo'] = CachedLibrary(rev: 7, lib: 'a' * 32, recipes: [_r('x')]);
+      final c = await starte();
+      await c.read(recipeLibraryProvider.notifier).kopieVergessen(angebot: false);
+      await c.read(recipeLibraryProvider.notifier).sync();
+      expect(store.libraries['demo'], isNull);
     });
 
     test('nach Verwerfen kein zweiter Hinweis „Speicher gewechselt“', () async {
