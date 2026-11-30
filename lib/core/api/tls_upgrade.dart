@@ -9,7 +9,9 @@ import 'tls_pinning.dart';
 /// 1. Auf Port 8443 verschlüsselt verbinden und das vorgezeigte Zertifikat merken (der Token geht dabei nie
 ///    unverschlüsselt übers WLAN).
 /// 2. Über genau diese Verbindung (schon mit dem gemerkten Abdruck festgenagelt) `GET /tls` mit Token: Die Box
-///    muss denselben Abdruck nennen.
+///    muss denselben Abdruck nennen. Das fängt Verwechslungen ab, aber keinen aktiven Angreifer im WLAN genau in
+///    diesem Moment (er könnte auch die Antwort fälschen) – Restrisiko „Trust on first use“, siehe
+///    ruehrlink_esp/docs/architektur.md. Gegenüber dem Klartext-Token von 0.6 trotzdem ein Gewinn.
 /// 3. Erst dann das neue Ziel zurückgeben – gespeichert wird also nur, was einmal verschlüsselt geklappt hat
 ///    (eine nach dem Update zurückgespielte Box sperrt so niemanden aus).
 ///

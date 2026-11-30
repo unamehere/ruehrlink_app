@@ -72,7 +72,11 @@ class BridgeTargetNotifier extends Notifier<BridgeTarget> {
 final bridgeApiProvider = Provider<BridgeApi>((ref) {
   final api = switch (ref.watch(bridgeTargetProvider)) {
     DemoTarget() => FakeBridgeApi(),
-    final NetworkTarget t => HttpBridgeApi(t),
+    final NetworkTarget t => HttpBridgeApi(
+      t,
+      tlsProbe: ref.read(tlsProbeProvider),
+      onTlsAvailable: () => ref.read(bridgeTargetProvider.notifier).tryTlsUpgrade(),
+    ),
   };
   ref.onDispose(api.close);
   return api;

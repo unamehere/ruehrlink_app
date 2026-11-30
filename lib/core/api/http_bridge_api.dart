@@ -22,12 +22,37 @@ import 'tls_pinning.dart';
 /// nicht (sonst ließe sich die Verschlüsselung durch Blockieren von 8443 aushebeln). Ohne Abdruck (Box ≤ 0.6)
 /// unverschlüsselt wie bisher.
 class HttpBridgeApi implements BridgeApi {
-  HttpBridgeApi(this.target, {http.Client? client}) {
+  /// [tlsProbe]/[onTlsAvailable]: Ziel ohne Fingerabdruck – vor der ersten Anfrage mit Token prüfen, ob die Box
+  /// schon TLS spricht. Dann geht nichts über HTTP raus, sondern [onTlsAvailable] stößt den Umstieg an
+  /// (sonst landete der Token bei jedem Start einmal im Klartext im WLAN).
+  HttpBridgeApi(
+    this.target, {
+    http.Client? client,
+    this.tlsProbe,
+    this.onTlsAvailable,
+  }) {
     final sha = target.tlsSha256;
-    if (target.secure && sha != null) {
+    if (client == null && target.secure && sha != null) {
       _io = pinnedHttpClient(sha, connectionTimeout: _timeout, onMismatch: () => _identityMismatch = true);
     }
     _client = client ?? (_io != null ? IOClient(_io) : http.Client());
+  }
+
+  final Future<String?> Function(String host)? tlsProbe;
+  final void Function()? onTlsAvailable;
+  Future<void>? _plainCheck;
+
+  /// Darf diese (unverschlüsselte) Verbindung den Token schicken? Nein, wenn die Box TLS spricht.
+  Future<void> _ensurePlainAllowed() {
+    final probe = tlsProbe;
+    if (target.secure || target.token == null || probe == null) return Future.value();
+    return _plainCheck ??= () async {
+      if (await probe(target.host) != null) {
+        appEvents.add('verbindung', 'Rührlink spricht TLS – stelle um, nichts unverschlüsselt');
+        onTlsAvailable?.call();
+        throw const BridgeException(BridgeErrorKind.unreachable);
+      }
+    }();
   }
 
   final NetworkTarget target;
@@ -84,6 +109,7 @@ class HttpBridgeApi implements BridgeApi {
     Duration timeout = _timeout,
     Set<int> pass = const {},
   }) async {
+    await _ensurePlainAllowed();
     final request = http.Request(method, _uri(path, query: query))
       ..headers.addAll(_headers)
       ..headers.addAll(headers);
@@ -342,6 +368,7 @@ class HttpBridgeApi implements BridgeApi {
     void Function(double progress)? onProgress,
   }) async {
     const chunk = 16 * 1024;
+    await _ensurePlainAllowed();
     final sha = target.tlsSha256;
     var mismatch = false;
     final client = target.secure && sha != null
@@ -398,6 +425,15 @@ class HttpBridgeApi implements BridgeApi {
   Stream<BridgeEvent> events() => _events.stream;
 
   void _connect() {
+    if (_closed || _channel != null) return;
+    if (!target.secure && target.token != null && tlsProbe != null) {
+      _ensurePlainAllowed().then((_) => _openChannel(), onError: (Object _) {});
+      return;
+    }
+    _openChannel();
+  }
+
+  void _openChannel() {
     if (_closed || _channel != null) return;
     final channel = IOWebSocketChannel.connect(
       _uri('ws', scheme: 'ws'),

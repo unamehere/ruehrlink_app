@@ -17,7 +17,13 @@ Future<void> main() async {
   Illustrations.registerLicense();
   final prefs = await SharedPreferences.getInstance();
   final storage = AppStorage(prefs, tokens: SecureTokenStore());
-  await storage.loadToken();
+  try {
+    await storage.loadToken();
+  } on Exception catch (e) {
+    // Keystore nicht lesbar (z. B. nach Wiederherstellung aus einer Sicherung): App startet trotzdem,
+    // ohne Token → „neu koppeln“ statt Absturz vor dem ersten Bild.
+    appEvents.add('verbindung', 'Schlüsselspeicher nicht lesbar (${e.runtimeType})');
+  }
   runApp(
     ProviderScope(
       overrides: [appStorageProvider.overrideWithValue(storage)],
