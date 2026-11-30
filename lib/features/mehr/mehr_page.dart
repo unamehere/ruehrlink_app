@@ -72,6 +72,15 @@ class MehrPage extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: Tokens.s),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.inventory_2_outlined, size: 32),
+                title: Text(l10n.backupTitle),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 32),
+                onTap: () => context.go('/mehr/sicherung'),
+              ),
+            ),
+            const SizedBox(height: Tokens.s),
             const _TextSizeCard(),
             if (canRepair) ...[
               const SizedBox(height: Tokens.s),
