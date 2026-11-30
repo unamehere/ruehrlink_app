@@ -114,6 +114,29 @@ void main() {
     }
   });
 
+  test('Paprika und Chili sind kein Pfeffer', () {
+    for (final name in [
+      'Sweet pepper',
+      'Yellow pepper',
+      '1 red pepper, diced',
+      'Green peppers',
+      'Jalapeño',
+      'Chilli pepper',
+      'Paprika',
+      'Chili',
+    ]) {
+      expect(ZutatIcons.forName(name), isNull, reason: name);
+    }
+    // Gegenproben: echter Pfeffer
+    expect(_icon('Black pepper'), 'pfeffer');
+    expect(_icon('Pepper'), 'pfeffer');
+    expect(_icon('Pfeffer'), 'pfeffer');
+    expect(_icon('Weißer Pfeffer'), 'pfeffer');
+    // britische Namen
+    expect(_icon('Cornflour'), 'speisestaerke');
+    expect(_icon('Dried yeast'), 'trockenhefe');
+  });
+
   test('Alle Icon-Dateien liegen klein im Projekt', () {
     for (final pfad in ZutatIcons.alleDateien) {
       final f = File(pfad);

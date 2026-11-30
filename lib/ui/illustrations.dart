@@ -10,11 +10,14 @@ import 'package:material_ui/material_ui.dart';
 abstract final class Illustrations {
   static const _dir = 'assets/illustrations';
 
-  /// Stichwort (klein, Teil des Zutatennamens) → Bild. Reihenfolge zählt: das erste Stichwort,
-  /// das im Namen vorkommt, gewinnt („Eigelb“ vor „Ei“ wäre z. B. ein eigener Eintrag).
-  static const _byKeyword = <(String, String)>[
-    // Englische Namen zuerst: sonst träfe „brot“ in „chicken broth“ das Brot.
+  /// Englische Stichwörter: nur als ganzes Wort (auch mit Plural-s/-es), damit „herb“ nicht in
+  /// „Herbst“, „cheese“ nicht in „cheesecake“ und „apple“ nicht in „pineapple“ trifft. Werden vor
+  /// den deutschen geprüft – sonst träfe „brot“ in „chicken broth“ das Brot. Reihenfolge zählt.
+  static const _englisch = <(String, String)>[
     ('broth', 'pot_of_food'),
+    ('ice cream', 'ice'),
+    ('cheesecake', 'shortcake'),
+    ('cream cheese', 'cheese_wedge'),
     ('flour', 'sheaf_of_rice'),
     ('semolina', 'sheaf_of_rice'),
     ('yeast', 'bread'),
@@ -29,8 +32,8 @@ abstract final class Illustrations {
     ('milk', 'glass_of_milk'),
     ('yogurt', 'glass_of_milk'),
     ('yoghurt', 'glass_of_milk'),
-    ('eggs', 'egg'),
     ('egg', 'egg'),
+    ('egg white', 'egg'),
     ('meringue', 'egg'),
     ('salt', 'salt'),
     ('water', 'droplet'),
@@ -50,13 +53,19 @@ abstract final class Illustrations {
     ('potato', 'potato'),
     ('carrot', 'carrot'),
     ('cucumber', 'cucumber'),
-    ('strawberr', 'strawberry'),
-    ('blueberr', 'blueberries'),
+    ('strawberry', 'strawberry'),
+    ('strawberries', 'strawberry'),
+    ('blueberry', 'blueberries'),
+    ('blueberries', 'blueberries'),
     ('pineapple', 'pineapple'),
     ('apple', 'red_apple'),
     ('banana', 'banana'),
     ('mushroom', 'mushroom'),
     ('bell pepper', 'bell_pepper'),
+    ('sweet pepper', 'bell_pepper'),
+    ('chilli', 'hot_pepper'),
+    ('jalapeño', 'hot_pepper'),
+    ('jalapeno', 'hot_pepper'),
     ('broccoli', 'broccoli'),
     ('spinach', 'leafy_green'),
     ('lettuce', 'leafy_green'),
@@ -68,9 +77,10 @@ abstract final class Illustrations {
     ('coconut', 'coconut'),
     ('hazelnut', 'peanuts'),
     ('walnut', 'peanuts'),
-    ('nuts', 'peanuts'),
+    ('nut', 'peanuts'),
     ('grape', 'grapes'),
-    ('cherr', 'cherries'),
+    ('cherry', 'cherries'),
+    ('cherries', 'cherries'),
     ('peach', 'peach'),
     ('bacon', 'bacon'),
     ('chicken', 'poultry_leg'),
@@ -86,7 +96,19 @@ abstract final class Illustrations {
     ('noodle', 'spaghetti'),
     ('soup', 'pot_of_food'),
     ('stew', 'pot_of_food'),
-    // Deutsche Namen
+  ];
+
+  static final _englischMuster = [
+    for (final (key, file) in _englisch)
+      (
+        RegExp('(^|[^a-zäöüß])${RegExp.escape(key)}(s|es)?([^a-zäöüß]|\$)'),
+        file,
+      ),
+  ];
+
+  /// Stichwort (klein, Teil des Zutatennamens) → Bild. Reihenfolge zählt: das erste Stichwort,
+  /// das im Namen vorkommt, gewinnt („Eigelb“ vor „Ei“ wäre z. B. ein eigener Eintrag).
+  static const _byKeyword = <(String, String)>[
     ('eischnee', 'egg'),
     ('mehl', 'sheaf_of_rice'),
     ('grieß', 'sheaf_of_rice'),
@@ -185,6 +207,9 @@ abstract final class Illustrations {
   /// Bild zu einem Namen (Zutat oder Programm), `null` wenn nichts passt.
   static String? forName(String name) {
     final n = name.toLowerCase();
+    for (final (muster, file) in _englischMuster) {
+      if (muster.hasMatch(n)) return '$_dir/${file}_3d.png';
+    }
     for (final (key, file) in _byKeyword) {
       if (_containsWord(n, key)) return '$_dir/${file}_3d.png';
     }
