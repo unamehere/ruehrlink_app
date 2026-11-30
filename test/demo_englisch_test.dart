@@ -2,9 +2,15 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ruehrlink/core/storage/app_storage.dart';
+import 'package:ruehrlink/core/storage/recipe_store.dart';
+import 'package:ruehrlink/features/rezepte/recipe_library.dart';
+import 'package:ruehrlink/l10n/sprache.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ruehrlink/core/api/demo_recipes.dart';
 import 'package:ruehrlink/core/api/fake_bridge_api.dart';
-import 'package:ruehrlink/core/models/json.dart';
+import 'package:ruehrlink/core/models/models.dart';
 
 /// Alle Texte eines Rezepts (Titel, Tags, Schritte, Zutatennamen).
 List<String> _texte(Json r) => [
@@ -59,5 +65,28 @@ void main() {
     expect(de.caps.name, 'Demo-Küchenmaschine');
     expect(en.caps.name, 'Demo kitchen machine');
     expect(en.caps.speeds, de.caps.speeds);
+  });
+
+  test('Sprachwechsel im Demo-Modus: eigene Kopie je Sprache, englische Liste statt der deutschen', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final store = MemoryRecipeStore();
+    // Deutsche Demo-Kopie mit derselben Revision, die auch die englische Demo-Box hat.
+    final de = [for (final r in demoRecipes()) Recipe.fromJson(r)];
+    store.libraries['demo'] = CachedLibrary(rev: de.length, recipes: de);
+    final c = ProviderContainer(
+      overrides: [
+        appStorageProvider.overrideWithValue(AppStorage(prefs)),
+        recipeStoreProvider.overrideWithValue(store),
+        appSpracheProvider.overrideWithValue('en'),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.listen(recipeLibraryProvider, (_, _) {});
+    await c.read(recipeLibraryProvider.notifier).sync();
+    final titel = c.read(recipeLibraryProvider).recipes.values.map((r) => r.title).toSet();
+    final englisch = {for (final r in demoRecipes(sprache: 'en')) r['title']! as String};
+    expect(titel, englisch);
+    expect(store.libraries['demo-en'], isNotNull);
   });
 }

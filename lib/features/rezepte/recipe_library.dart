@@ -12,6 +12,7 @@ import '../../core/api/bridge_providers.dart';
 import '../../core/models/models.dart';
 import '../../core/storage/recipe_store.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/sprache.dart';
 import 'rezept_datei.dart';
 
 /// Abgleich-Stand eines Rezepts (F21). Gespeichert wird nur direkt auf der Brücke – eine Kopie
@@ -102,7 +103,12 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
     _api = ref.watch(bridgeApiProvider);
     _store = ref.watch(recipeStoreProvider);
     _key = switch (ref.watch(bridgeTargetProvider)) {
-      DemoTarget() => 'demo',
+      // Je Sprache eigener Zwischenspeicher: die Demo-Box hat in jeder Sprache dieselben Revisionen, sonst
+      // bliebe nach einem Sprachwechsel die alte Liste stehen.
+      DemoTarget() => switch (ref.watch(appSpracheProvider)) {
+        'de' => 'demo',
+        final sprache => 'demo-$sprache',
+      },
       final NetworkTarget t => t.id ?? '${t.host}_${t.port}',
     };
     final sub = _api.events().listen((e) {
@@ -259,7 +265,8 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
 
   /// Grundrezepte anlegen, die es noch nicht gibt – auch nicht in einer anderen Sprache:
   /// [uebersetzungen] sind dieselben Grundrezepte in den anderen Sprachen (gleiche Basis-ID, siehe
-  /// [grundrezeptBasisId]); gibt es eins davon schon (per ID oder Titel), kommt es nicht doppelt.
+  /// [grundrezeptBasisId]); gibt es eins davon schon, kommt es nicht doppelt. Entscheidend ist der Titel (de oder en):
+  /// übernommene Rezepte bekommen eine neue ID – ein umbenanntes Grundrezept kommt also erneut dazu.
   /// Liefert, wie viele dazukamen.
   Future<int> grundrezepteHinzufuegen(
     List<RezeptDatei> dateien, {

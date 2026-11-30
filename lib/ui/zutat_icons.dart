@@ -177,6 +177,8 @@ abstract final class ZutatIcons {
     'pepper': 'pfeffer', 'black pepper': 'pfeffer', 'white pepper': 'pfeffer',
     // Paprika und Chili sind kein Pfeffer; eigene Icons gibt es (noch) nicht.
     'sweet pepper': '',
+    'hot pepper': '',
+    'scotch bonnet pepper': '',
     'sweet peppers': '',
     'yellow pepper': '',
     'orange pepper': '',
