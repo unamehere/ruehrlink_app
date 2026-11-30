@@ -12,7 +12,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
-    branches: [development, 'feat-*', 'fix-*', 'bf-*', 'hf-*']
+    branches: [development, 'test/**', 'feat-*', 'fix-*', 'bf-*', 'hf-*']
   workflow_dispatch:
 
 permissions:
