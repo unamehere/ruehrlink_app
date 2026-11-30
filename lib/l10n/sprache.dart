@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/storage/app_storage.dart';
-import 'app_localizations.dart';
 
 /// Sprache der App (Mehr → Sprache): automatisch nach dem Handy oder fest Deutsch/Englisch.
 enum Sprachwahl { auto, de, en }
@@ -44,11 +43,22 @@ class SprachwahlNotifier extends Notifier<Sprachwahl> {
   }
 }
 
-/// Sprache, in der die App gerade läuft (`de` oder `en`) – für Texte, die ohne `BuildContext`
-/// entstehen (Einheiten und Zahlen in Zutatenzeilen). Setzt [RuehrlinkApp] bei jedem Aufbau;
-/// ohne App (Tests) bleibt es Deutsch.
-String aktuelleSprache = 'de';
+/// Sprachen des Handys in Reihenfolge der Vorliebe; [RuehrlinkApp] meldet Änderungen.
+final handySprachenProvider = NotifierProvider<HandySprachen, List<Locale>>(
+  HandySprachen.new,
+);
 
-/// Die Texte der [aktuelleSprache].
-AppLocalizations get aktuelleTexte =>
-    lookupAppLocalizations(Locale(aktuelleSprache));
+class HandySprachen extends Notifier<List<Locale>> {
+  @override
+  List<Locale> build() => WidgetsBinding.instance.platformDispatcher.locales;
+
+  void set(List<Locale> locales) => state = locales;
+}
+
+/// Sprache, in der die App läuft: `de` oder `en`. Daraus setzt [RuehrlinkApp] `MaterialApp.locale`;
+/// Code ohne `BuildContext` (z. B. die simulierte Brücke) liest sie hier.
+final appSpracheProvider = Provider<String>((ref) {
+  final wahl = ref.watch(sprachwahlProvider);
+  return localeFuer(wahl)?.languageCode ??
+      spracheFuerHandy(ref.watch(handySprachenProvider)).languageCode;
+});

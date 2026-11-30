@@ -70,6 +70,17 @@ Recipe _recipe({
   ],
 );
 
+/// Mitgelieferte Grundrezepte einer Sprache, direkt aus dem Projektordner.
+List<RezeptDatei> _grundrezepte(String sprache) =>
+    (Directory(sprache == 'de' ? 'assets/rezepte' : 'assets/rezepte/en')
+            .listSync()
+            .whereType<File>()
+            .where((f) => f.path.endsWith(rezeptDateiEndung))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path)))
+        .map((f) => RezeptDatei.lesen(f.readAsBytesSync()))
+        .toList();
+
 Json _json(Uint8List bytes) => jsonDecode(utf8.decode(bytes)) as Json;
 Uint8List _bytes(Object json) =>
     Uint8List.fromList(utf8.encode(jsonEncode(json)));
@@ -497,6 +508,38 @@ void main() {
         );
       },
     );
+
+    for (final (erste, zweite) in [('de', 'en'), ('en', 'de')]) {
+      test(
+        'Grundrezepte: erst $erste, dann $zweite → keine Doppelten',
+        () async {
+          await make();
+          final library = c.read(recipeLibraryProvider.notifier);
+          final a = _grundrezepte(erste), b = _grundrezepte(zweite);
+          // In der Demo gibt es „Baiser“ schon – auch als „Meringue“ kommt es nicht dazu.
+          final n = await library.grundrezepteHinzufuegen(a, uebersetzungen: b);
+          expect(n, a.length - 1);
+          expect(
+            await library.grundrezepteHinzufuegen(b, uebersetzungen: a),
+            0,
+          );
+          final titel = c
+              .read(recipeLibraryProvider)
+              .recipes
+              .values
+              .map((r) => r.title);
+          expect(titel, isNot(contains('Meringue')));
+          expect(titel.where((t) => t == 'Baiser').length, 1);
+          expect(titel.length, 4 + n);
+        },
+      );
+    }
+
+    test('Grundrezepte: dieselbe Basis-ID gilt als vorhanden', () {
+      expect(grundrezeptBasisId('grundrezept-en-baiser'), 'grundrezept-baiser');
+      expect(grundrezeptBasisId('grundrezept-baiser'), 'grundrezept-baiser');
+      expect(grundrezeptBasisId('4f1c2a8e'), '4f1c2a8e');
+    });
 
     test('Grundrezepte offline → Ausnahme', () async {
       await make();

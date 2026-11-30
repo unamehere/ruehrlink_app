@@ -11,7 +11,7 @@ import '../../core/api/bridge_api.dart';
 import '../../core/api/bridge_providers.dart';
 import '../../core/models/models.dart';
 import '../../core/storage/recipe_store.dart';
-import '../../l10n/sprache.dart';
+import '../../l10n/l10n.dart';
 import 'rezept_datei.dart';
 
 /// Abgleich-Stand eines Rezepts (F21). Gespeichert wird nur direkt auf der Brücke – eine Kopie
@@ -257,16 +257,31 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
     }
   }
 
-  /// Grundrezepte anlegen, deren Titel es noch nicht gibt. Liefert, wie viele dazukamen.
-  Future<int> grundrezepteHinzufuegen(List<RezeptDatei> dateien) async {
+  /// Grundrezepte anlegen, die es noch nicht gibt – auch nicht in einer anderen Sprache:
+  /// [uebersetzungen] sind dieselben Grundrezepte in den anderen Sprachen (gleiche Basis-ID, siehe
+  /// [grundrezeptBasisId]); gibt es eins davon schon (per ID oder Titel), kommt es nicht doppelt.
+  /// Liefert, wie viele dazukamen.
+  Future<int> grundrezepteHinzufuegen(
+    List<RezeptDatei> dateien, {
+    Iterable<RezeptDatei> uebersetzungen = const [],
+  }) async {
     await sync();
     if (state.offline) {
       throw const BridgeException(BridgeErrorKind.unreachable);
     }
+    final titelJeId = <String, Set<String>>{};
+    for (final d in [...dateien, ...uebersetzungen]) {
+      titelJeId
+          .putIfAbsent(grundrezeptBasisId(d.recipe.id), () => {})
+          .add(d.recipe.title);
+    }
     var n = 0;
     for (final d in dateien) {
-      final titel = state.recipes.values.map((r) => r.title);
-      if (titelVorhanden(d.recipe.title, titel)) continue;
+      final basis = grundrezeptBasisId(d.recipe.id);
+      final vorhanden = state.recipes.values;
+      if (vorhanden.any((r) => grundrezeptBasisId(r.id) == basis)) continue;
+      final titel = vorhanden.map((r) => r.title);
+      if (titelJeId[basis]!.any((t) => titelVorhanden(t, titel))) continue;
       await uebernehmen(d);
       n++;
     }
@@ -290,6 +305,10 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
     return result;
   }
 }
+
+/// ID eines Grundrezepts ohne Sprache: `grundrezept-en-baiser` → `grundrezept-baiser`.
+String grundrezeptBasisId(String id) =>
+    id.replaceFirst('grundrezept-en-', 'grundrezept-');
 
 /// Ein Rezept aus der Bibliothek, `null` wenn es (nicht mehr) da ist.
 final recipeProvider = Provider.family<Recipe?, String>(
@@ -358,20 +377,20 @@ double scaleAmount(double amount, int base, int servings) =>
 
 /// Menge lesbar runden: ab 100 auf 5, ab 10 auf ganze, darunter auf eine Nachkommastelle.
 /// `0` = ohne Mengenangabe → leer.
-String formatAmount(double v) {
+/// Dezimalzeichen nach [sprache] (`de`: Komma).
+String formatAmount(double v, [String sprache = 'de']) {
   if (v <= 0) return '';
   final rounded = v >= 100
       ? (v / 5).round() * 5.0
       : v >= 10
       ? v.roundToDouble()
       : (v * 10).round() / 10;
-  return NumberFormat('0.#', aktuelleSprache).format(rounded);
+  return NumberFormat('0.#', sprache).format(rounded);
 }
 
 /// Einheit zum Anzeigen: Gespeichert wird immer das deutsche Kürzel aus [recipeUnits]
 /// (EL, TL, Prise …), angezeigt in der Sprache der App (Englisch: tbsp, tsp, pinch …).
-String einheitText(String unit) {
-  final t = aktuelleTexte;
+String einheitText(AppLocalizations t, String unit) {
   return switch (unit.trim()) {
     'EL' => t.unitEL,
     'TL' => t.unitTL,
@@ -384,20 +403,25 @@ String einheitText(String unit) {
 }
 
 /// Zutat als Zeile: „750 g Mehl“, „Prise Salz“ (Prise auch ohne Menge, „g“ ohne Menge nicht).
-String ingredientText(Ingredient i, double factor) {
-  final amount = formatAmount(i.amount * factor);
+String ingredientText(AppLocalizations l10n, Ingredient i, double factor) {
+  final amount = formatAmount(i.amount * factor, l10n.localeName);
   final measure = i.grams != null || i.isVolume || i.unit.trim() == 'g';
   return [
     if (amount.isNotEmpty) amount,
-    if (i.unit.isNotEmpty && (amount.isNotEmpty || !measure))
-      einheitText(i.unit),
+    if (i.unit.isNotEmpty &&
+        (amount.isNotEmpty || !measure) &&
+        // Englisch zählt ohne Einheit: „2 eggs“ statt „2 pc eggs“.
+        !(i.unit.trim() == 'Stück' && l10n.localeName != 'de'))
+      einheitText(l10n, i.unit),
     i.name,
   ].join(' ');
 }
 
 /// Kurztext fürs Abwiegen: „500 g Mehl“, bei Flüssigkeiten „500 ml Milch (≈ 515 g)“.
-String weighText(Ingredient i) {
+String weighText(AppLocalizations l10n, Ingredient i) {
   final g = i.grams;
-  final base = ingredientText(i, 1);
-  return g != null && i.isVolume ? '$base (≈ ${formatAmount(g)} g)' : base;
+  final base = ingredientText(l10n, i, 1);
+  return g != null && i.isVolume
+      ? '$base (≈ ${formatAmount(g, l10n.localeName)} g)'
+      : base;
 }

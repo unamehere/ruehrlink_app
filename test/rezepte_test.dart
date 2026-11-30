@@ -18,6 +18,7 @@ import 'package:ruehrlink/features/rezepte/rezept_datei.dart';
 import 'package:ruehrlink/features/rezepte/rezept_teilen.dart';
 import 'package:ruehrlink/features/waage/scale.dart';
 import 'package:ruehrlink/features/waage/scale_view.dart';
+import 'package:ruehrlink/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Recipe _recipe(String id, {int rev = 0, String title = 'Test'}) => Recipe(
@@ -34,8 +35,83 @@ Recipe _recipe(String id, {int rev = 0, String title = 'Test'}) => Recipe(
   ],
 );
 
+final _de = lookupAppLocalizations(const Locale('de'));
+final _en = lookupAppLocalizations(const Locale('en'));
+
 void main() {
   group('Hilfen', () {
+    test(
+      'Zutatenzeile auf Englisch: Einheiten übersetzt, Stück ohne Einheit',
+      () {
+        expect(formatAmount(4.5, 'en'), '4.5');
+        expect(
+          ingredientText(
+            _en,
+            const Ingredient(amount: 1.5, unit: 'EL', name: 'olive oil'),
+            1,
+          ),
+          '1.5 tbsp olive oil',
+        );
+        expect(
+          ingredientText(
+            _en,
+            const Ingredient(amount: 1, unit: 'TL', name: 'salt'),
+            2,
+          ),
+          '2 tsp salt',
+        );
+        expect(
+          ingredientText(
+            _en,
+            const Ingredient(amount: 1, unit: 'Prise', name: 'salt'),
+            1,
+          ),
+          '1 pinch salt',
+        );
+        expect(
+          ingredientText(
+            _en,
+            const Ingredient(amount: 1, unit: 'Pck.', name: 'vanilla sugar'),
+            1,
+          ),
+          '1 sachet vanilla sugar',
+        );
+        expect(
+          ingredientText(
+            _en,
+            const Ingredient(amount: 2, unit: 'Stück', name: 'eggs'),
+            1,
+          ),
+          '2 eggs',
+        );
+        expect(
+          ingredientText(
+            _de,
+            const Ingredient(amount: 2, unit: 'Stück', name: 'Eier'),
+            1,
+          ),
+          '2 Stück Eier',
+        );
+        expect(
+          ingredientText(
+            _de,
+            const Ingredient(amount: 1.5, unit: 'EL', name: 'Öl'),
+            1,
+          ),
+          '1,5 EL Öl',
+        );
+        // unbekannte Einheiten bleiben, wie sie sind
+        expect(
+          ingredientText(
+            _en,
+            const Ingredient(amount: 3, unit: 'Zweige', name: 'thyme'),
+            1,
+          ),
+          '3 Zweige thyme',
+        );
+      },
+    );
+
     test('Mengen runden und skalieren', () {
       expect(formatAmount(0), '');
       expect(formatAmount(312.5), '315');
@@ -45,6 +121,7 @@ void main() {
       expect(scaleAmount(250, 4, 6), 375);
       expect(
         ingredientText(
+          _de,
           const Ingredient(amount: 500, unit: 'g', name: 'Mehl'),
           1.5,
         ),
@@ -52,6 +129,7 @@ void main() {
       );
       expect(
         ingredientText(
+          _de,
           const Ingredient(amount: 0, unit: '', name: 'Prise Salz'),
           2,
         ),

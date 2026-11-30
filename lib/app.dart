@@ -40,7 +40,8 @@ class RuehrlinkApp extends ConsumerStatefulWidget {
   ConsumerState<RuehrlinkApp> createState() => _RuehrlinkAppState();
 }
 
-class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
+class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp>
+    with WidgetsBindingObserver {
   // Zurück im Vordergrund (z. B. nach dem Entsperren): sofort neu verbinden und den Stand holen,
   // statt auf das Zeitlimit der eingeschlafenen Verbindung zu warten (Fehlerliste F5).
   late final _lifecycle = AppLifecycleListener(
@@ -57,10 +58,18 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
   void initState() {
     super.initState();
     _lifecycle; // anlegen
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Sprache des Handys geändert: bei „Automatisch“ zieht die App mit.
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    if (locales != null) ref.read(handySprachenProvider.notifier).set(locales);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _lifecycle.dispose();
     super.dispose();
   }
@@ -77,8 +86,7 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),
     // Ohne feste Wahl nach dem Handy: Deutsch, sonst Englisch (Mehr → Sprache).
-    locale: localeFuer(ref.watch(sprachwahlProvider)),
-    localeListResolutionCallback: (handy, _) => spracheFuerHandy(handy),
+    locale: Locale(ref.watch(appSpracheProvider)),
     supportedLocales: AppLocalizations.supportedLocales,
     // Nicht `AppLocalizations.localizationsDelegates`: der Generator kennt
     // material_ui noch nicht und würde die Delegates aus flutter/material nehmen.
@@ -89,11 +97,7 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
       GlobalWidgetsLocalizations.delegate,
     ],
     routerConfig: ref.watch(routerProvider),
-    builder: (context, child) {
-      // Für Einheiten und Zahlen, die ohne BuildContext entstehen (Zutatenzeilen).
-      aktuelleSprache = Localizations.localeOf(context).languageCode;
-      return AppTextScale(child: child!);
-    },
+    builder: (context, child) => AppTextScale(child: child!),
   );
 }
 

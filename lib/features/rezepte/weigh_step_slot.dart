@@ -28,7 +28,9 @@ class WeighStepSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ScaleView(
     target: ingredient.grams,
-    ingredient: context.l10n.cookWeighTarget(weighText(ingredient)),
+    ingredient: context.l10n.cookWeighTarget(
+      weighText(context.l10n, ingredient),
+    ),
     size: 220,
     autoTare: true,
     onReached: onReached,

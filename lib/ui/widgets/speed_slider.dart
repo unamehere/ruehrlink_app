@@ -119,6 +119,14 @@ class SpeedSlider extends StatelessWidget {
   }
 }
 
+/// Kurzbezeichnung einer Stufe („min“, „3“); „Aus“ kommt aus den App-Texten statt von der Box,
+/// damit es auf Englisch „Off“ heißt.
+String speedShort(AppLocalizations l10n, ApplianceCaps? caps, int v) {
+  final o = caps?.speedOption(v);
+  if (o == null) return v == 0 ? l10n.valueOff : '$v';
+  return o.group == SpeedGroup.off ? l10n.valueOff : o.label;
+}
+
 /// Anzeige einer Stufe wie in der Bedienungsanleitung: „Aus“, „Rührintervall 2“, „Stufe 3“, „Stufe max“.
 /// Ohne Gruppe hieße „2“ sonst Rührintervall 2 oder Geschwindigkeit 2 – das verwechselt man leicht.
 String speedText(BuildContext context, ApplianceCaps? caps, int v) {

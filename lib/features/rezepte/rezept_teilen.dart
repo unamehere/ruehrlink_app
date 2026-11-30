@@ -220,11 +220,16 @@ Future<void> grundrezepteHinzufuegen(
   final messenger = ScaffoldMessenger.of(context);
   final l10n = context.l10n;
   try {
-    // In der Sprache der App: auf Englisch die englische Fassung.
-    final dateien = await ladeGrundrezepte(sprache: l10n.localeName);
+    // In der Sprache der App: auf Englisch die englische Fassung – aber keine, die es in der
+    // anderen Sprache schon gibt.
+    final sprache = l10n.localeName == 'de' ? 'de' : 'en';
+    final dateien = await ladeGrundrezepte(sprache: sprache);
+    final andere = await ladeGrundrezepte(
+      sprache: sprache == 'de' ? 'en' : 'de',
+    );
     final n = await ref
         .read(recipeLibraryProvider.notifier)
-        .grundrezepteHinzufuegen(dateien);
+        .grundrezepteHinzufuegen(dateien, uebersetzungen: andere);
     messenger.showSnackBar(
       SnackBar(
         content: Text(

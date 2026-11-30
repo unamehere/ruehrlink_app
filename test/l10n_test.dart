@@ -134,7 +134,6 @@ void main() {
       expect(find.text('Recipes'), findsOneWidget);
       expect(find.text('More'), findsOneWidget);
       expect(find.text('Rezepte'), findsNothing);
-      expect(aktuelleSprache, 'en');
       await _ende(tester);
     });
 
@@ -147,7 +146,17 @@ void main() {
     testWidgets('Handy auf Deutsch: Deutsch', (tester) async {
       await start(tester, const Locale('de', 'DE'));
       expect(find.text('Rezepte'), findsOneWidget);
-      expect(aktuelleSprache, 'de');
+      await _ende(tester);
+    });
+
+    testWidgets('Handy wechselt die Sprache, während die App läuft', (
+      tester,
+    ) async {
+      await start(tester, const Locale('de', 'DE'));
+      expect(find.text('Rezepte'), findsOneWidget);
+      tester.platformDispatcher.localesTestValue = const [Locale('en', 'GB')];
+      await _warten(tester);
+      expect(find.text('Recipes'), findsOneWidget);
       await _ende(tester);
     });
 

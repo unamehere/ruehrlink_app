@@ -611,7 +611,7 @@ class _PreparePage extends StatelessWidget {
                   ],
                   Expanded(
                     child: Text(
-                      ingredientText(i, factor),
+                      ingredientText(context.l10n, i, factor),
                       style: theme.textTheme.titleLarge,
                     ),
                   ),
@@ -776,7 +776,7 @@ class _StepPage extends StatelessWidget {
                     ],
                     Expanded(
                       child: Text(
-                        ingredientText(i, 1),
+                        ingredientText(context.l10n, i, 1),
                         style: theme.textTheme.titleLarge,
                       ),
                     ),
@@ -923,7 +923,7 @@ class _WeighSequence extends StatelessWidget {
                     const SizedBox(width: Tokens.s),
                     Expanded(
                       child: Text(
-                        weighText(z),
+                        weighText(context.l10n, z),
                         style: theme.textTheme.bodyLarge?.copyWith(
                           fontWeight: i == current ? FontWeight.w600 : null,
                           color: i == current ? null : scheme.onSurfaceVariant,
@@ -1039,7 +1039,7 @@ class _MachinePanel extends ConsumerWidget {
               Expanded(
                 child: _BigValue(
                   label: l10n.dialSpeed,
-                  value: caps?.speedLabel(v.speed) ?? '${v.speed}',
+                  value: speedShort(l10n, caps, v.speed),
                   detail: speedText(context, caps, v.speed),
                 ),
               ),
@@ -1242,7 +1242,7 @@ String phasenKurz(
     for (final p in phasen)
       [
         formatDuration(p.time),
-        l10n.cookPhaseSpeed(caps?.speedLabel(p.speed) ?? '${p.speed}'),
+        l10n.cookPhaseSpeed(_stufeKlein(l10n, caps, p.speed)),
         if (p.temperature > 0) l10n.temperatureValue(p.temperature),
       ].join(' '),
   ].join(' → ');
@@ -1376,7 +1376,7 @@ class _AddCard extends StatelessWidget {
             ),
             const SizedBox(height: Tokens.m),
             Text(
-              l10n.cookAddTarget(ingredientText(ingredient, 1)),
+              l10n.cookAddTarget(ingredientText(context.l10n, ingredient, 1)),
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge,
             ),
@@ -1393,4 +1393,10 @@ class _AddCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Stufe in der Phasenzeile: „Stufe 3“, aber „Stufe aus“ / „Speed off“.
+String _stufeKlein(AppLocalizations l10n, ApplianceCaps? caps, int v) {
+  final s = speedShort(l10n, caps, v);
+  return s == l10n.valueOff ? s.toLowerCase() : s;
 }
