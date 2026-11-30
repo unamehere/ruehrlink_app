@@ -122,7 +122,10 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final current = ref.watch(bridgeTargetProvider);
-    final storage = ref.watch(bridgeInfoProvider).value?.storage;
+    final infoState = ref.watch(bridgeInfoProvider);
+    final storage = infoState.value?.storage;
+    final identityWrong = infoState.error is BridgeException &&
+        (infoState.error! as BridgeException).kind == BridgeErrorKind.identity;
 
     if (_pairing != null) {
       return Scaffold(
@@ -192,6 +195,25 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
                 }),
               ),
             ),
+            if (current is NetworkTarget) ...[
+              const SizedBox(height: Tokens.s),
+              _TlsRow(target: current),
+            ],
+            if (identityWrong) ...[
+              const SizedBox(height: Tokens.m),
+              HintCard(
+                icon: Icons.gpp_maybe_outlined,
+                text: l10n.connTlsIdentityTitle,
+                detail: l10n.connTlsIdentityText,
+                emphasized: true,
+              ),
+              const SizedBox(height: Tokens.s),
+              BigButton(
+                label: l10n.connectionPairWithCode,
+                icon: Icons.qr_code_rounded,
+                onPressed: _setupWithCode,
+              ),
+            ],
             // Fehlt `storage` (ältere Firmware), keine Zeile.
             if (storage != null) ...[
               const SizedBox(height: Tokens.s),
@@ -368,4 +390,29 @@ Future<String> deviceName() async {
     }
   } catch (_) {}
   return 'Rührlink-App';
+}
+
+/// Verschlüsselt oder nicht – dezent, ohne Warnfarbe (feat-001). Unverschlüsselt heißt: Rührlink ≤ 0.6.
+class _TlsRow extends StatelessWidget {
+  const _TlsRow({required this.target});
+
+  final NetworkTarget target;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final secure = target.secure;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        secure ? Icons.lock_outline_rounded : Icons.lock_open_outlined,
+        color: scheme.onSurfaceVariant,
+      ),
+      title: Text(secure ? l10n.connTlsOn : l10n.connTlsOff),
+      subtitle: secure ? null : Text(l10n.connTlsOffHint),
+      trailing: secure ? null : const Icon(Icons.chevron_right_rounded),
+      onTap: secure ? null : () => context.go('/mehr/update'),
+    );
+  }
 }
