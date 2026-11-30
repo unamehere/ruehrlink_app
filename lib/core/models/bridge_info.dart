@@ -120,6 +120,8 @@ class StorageInfo {
     required this.backend,
     required this.totalKB,
     required this.freeKB,
+    this.lib,
+    this.sd,
   });
 
   /// `sd` oder `flash`.
@@ -127,13 +129,31 @@ class StorageInfo {
   final int totalKB;
   final int freeKB;
 
+  /// Kennung des Speichers (ab Firmware 0.7).
+  final String? lib;
+
+  /// Zustand der microSD beim Start: `ok`, `none`, `missing` (lief schon mal, antwortet nicht mehr),
+  /// `unreadable` (antwortet, Dateisystem nicht lesbar). `null` bei älterer Firmware.
+  final String? sd;
+
+  /// Karte fehlt oder ist nicht lesbar – dann läuft die Box auf dem internen Speicher.
+  bool get cardProblem => sd == 'missing' || sd == 'unreadable';
+
   factory StorageInfo.fromJson(Json json) => StorageInfo(
     backend: readString(json['backend']),
     totalKB: readInt(json['totalKB']),
     freeKB: readInt(json['freeKB']),
+    lib: json['lib'] is String ? json['lib'] as String : null,
+    sd: json['sd'] is String ? json['sd'] as String : null,
   );
 
-  Json toJson() => {'backend': backend, 'totalKB': totalKB, 'freeKB': freeKB};
+  Json toJson() => {
+    'backend': backend,
+    'totalKB': totalKB,
+    'freeKB': freeKB,
+    if (lib != null) 'lib': lib,
+    if (sd != null) 'sd': sd,
+  };
 }
 
 class ApplianceInfo {

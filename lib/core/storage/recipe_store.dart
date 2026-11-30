@@ -10,22 +10,30 @@ import '../models/models.dart';
 
 /// Lokale Kopie der Rezeptbibliothek einer Brücke, Stand [rev].
 class CachedLibrary {
-  const CachedLibrary({required this.rev, required this.recipes});
+  const CachedLibrary({required this.rev, required this.recipes, this.lib});
 
   final int rev;
   final List<Recipe> recipes;
 
+  /// Speicherkennung der Box zu diesem Stand (bf-002); fehlt bei älteren Kopien/Firmware.
+  final String? lib;
+
   Json toJson() => {
     'v': 1,
     'rev': rev,
+    if (lib != null) 'lib': lib,
     'recipes': [for (final r in recipes) r.toJson()],
   };
 
   factory CachedLibrary.fromJson(Json json) => CachedLibrary(
     rev: readInt(json['rev']),
+    lib: json['lib'] is String ? json['lib'] as String : null,
     recipes: readList(json['recipes'], Recipe.fromJson),
   );
 }
+
+/// Schlüssel für das Übernahme-Angebot einer Box (Rezepte eines vorherigen Speichers, bf-002).
+String offerKey(String key) => 'offer_$key';
 
 /// Zwischenspeicher der App für Rezepte (je Brücke) und Fotos (nach SHA-256, für alle gleich).
 ///
@@ -34,6 +42,7 @@ class CachedLibrary {
 abstract class RecipeStore {
   Future<CachedLibrary?> load(String key);
   Future<void> save(String key, CachedLibrary library);
+  Future<void> delete(String key);
   Future<Uint8List?> loadMedia(String sha256);
   Future<void> saveMedia(String sha256, Uint8List bytes);
 }
@@ -96,6 +105,18 @@ class FileRecipeStore implements RecipeStore {
   }
 
   @override
+  Future<void> delete(String key) async {
+    final dir = await _root();
+    if (dir == null) return;
+    try {
+      final f = File('${dir.path}/library_${_safe(key)}.json');
+      if (f.existsSync()) await f.delete();
+    } on Object {
+      // nur Zwischenspeicher
+    }
+  }
+
+  @override
   Future<Uint8List?> loadMedia(String sha256) async {
     final dir = await _root();
     if (dir == null) return null;
@@ -133,6 +154,9 @@ class MemoryRecipeStore implements RecipeStore {
   @override
   Future<void> save(String key, CachedLibrary library) async =>
       libraries[key] = library;
+
+  @override
+  Future<void> delete(String key) async => libraries.remove(key);
 
   @override
   Future<Uint8List?> loadMedia(String sha256) async => media[sha256];

@@ -12,6 +12,7 @@ import '../../ui/text_size.dart';
 import '../../ui/theme.dart';
 import '../../version.dart';
 import '../einrichtung/setup_controller.dart';
+import '../rezepte/recipe_library.dart';
 import 'maschine_koppeln_page.dart';
 
 /// Mehr-Tab. Vorerst nur die Verbindung zur Brücke; folgt: Brücke (Firmware,
@@ -201,6 +202,7 @@ class MehrPage extends ConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(l10n.resetFailed)));
       return;
     }
+    if (wipe) await ref.read(recipeLibraryProvider.notifier).kopieVergessen();
     // Brücke ist jetzt leer: Token vergessen, Einrichtung von vorn.
     await ref.read(bridgeTargetProvider.notifier).forget();
     await ref.read(setupDoneProvider.notifier).set(false);
