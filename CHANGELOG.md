@@ -7,6 +7,17 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ## Unveröffentlicht
 
+### Sicherheit
+
+- Die App spricht mit einem Rührlink ab 0.7 nur noch **verschlüsselt** und prüft dabei, dass es wirklich der
+  gekoppelte Rührlink ist. Schon gekoppelte Handys stellen von selbst um – neu koppeln ist nicht nötig.
+- Der Zugangsschlüssel liegt im geschützten Schlüsselspeicher des Handys (Android-Keystore).
+
+### Neu
+
+- Mehr → Verbindung zeigt, ob die Verbindung verschlüsselt ist. Meldet sich der Rührlink mit einer anderen
+  Kennung, verbindet die App nicht und bietet „Mit Code vom Etikett koppeln“ an.
+
 ### Behoben
 
 - Einrichtung: Die Bildanleitung „Maschine koppeln“ zeigt jetzt den richtigen Ablauf – an der Maschine
