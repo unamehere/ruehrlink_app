@@ -31,8 +31,8 @@ const _themen = <String, HilfeThema>{
   'Verbindung': hilfeVerbindung,
 };
 
-Widget _app(Widget home) => MaterialApp(
-  locale: const Locale('de'),
+Widget _app(Widget home, {Locale locale = const Locale('de')}) => MaterialApp(
+  locale: locale,
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: const [
     AppLocalizations.delegate,
@@ -67,26 +67,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final MapEntry(key: name, value: thema) in _themen.entries) {
-    testWidgets('$name: Fenster ohne Überlauf', (tester) async {
-      _handy(tester);
-      await tester.pumpWidget(
-        _app(
-          Scaffold(
-            body: Builder(
-              builder: (context) => HilfeFenster(hilfe: thema(context.l10n)),
+  for (final sprache in ['de', 'en']) {
+    for (final MapEntry(key: name, value: thema) in _themen.entries) {
+      testWidgets('$name ($sprache): Fenster ohne Überlauf', (tester) async {
+        _handy(tester);
+        await tester.pumpWidget(
+          _app(
+            Scaffold(
+              body: Builder(
+                builder: (context) => HilfeFenster(hilfe: thema(context.l10n)),
+              ),
             ),
+            locale: Locale(sprache),
           ),
-        ),
-      );
-      final hilfe = thema(
-        AppLocalizations.of(tester.element(find.byType(HilfeFenster))),
-      );
-      expect(find.text(hilfe.titel), findsOneWidget);
-      expect(hilfe.eintraege.length, inInclusiveRange(2, 6));
-      expect(tester.takeException(), isNull);
-    });
+        );
+        final hilfe = thema(
+          AppLocalizations.of(tester.element(find.byType(HilfeFenster))),
+        );
+        expect(find.text(hilfe.titel), findsOneWidget);
+        expect(hilfe.eintraege.length, inInclusiveRange(2, 6));
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
+
+  testWidgets('Hilfe auf Englisch', (tester) async {
+    _handy(tester);
+    await tester.pumpWidget(
+      _app(
+        Scaffold(appBar: AppBar(actions: const [HilfeKnopf(hilfeWaage)])),
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.tap(find.byTooltip('Help'));
+    await tester.pumpAndSettle();
+    expect(find.text('Scale'), findsOneWidget);
+    expect(find.text('Tare'), findsOneWidget);
+    expect(find.textContaining('current weight to zero'), findsOneWidget);
+    expect(find.text('Tara'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Maschine koppeln: Knopf im Fenster öffnet die Bildanleitung', (
     tester,
