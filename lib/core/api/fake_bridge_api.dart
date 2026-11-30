@@ -13,12 +13,14 @@ import 'demo_recipes.dart';
 /// Grenzen aus [caps], „drückt“ nach kurzer Zeit selbst den Startknopf (weil kein
 /// Fernstart), zählt die Restzeit herunter und heizt die Schüssel langsam auf.
 class FakeBridgeApi implements BridgeApi {
+  /// [sprache]: Demo-Rezepte und Gerätename auf Deutsch (`de`) oder Englisch.
   FakeBridgeApi({
-    this.caps = demoCaps,
+    ApplianceCaps? caps,
+    this.sprache = 'de',
     this.latency = const Duration(milliseconds: 250),
     this.knobDelay = const Duration(seconds: 3),
     this._paired = true,
-  }) {
+  }) : caps = caps ?? (sprache == 'de' ? demoCaps : demoCapsEnglisch) {
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
 
@@ -35,6 +37,23 @@ class FakeBridgeApi implements BridgeApi {
     hotTemp: 60,
     hotSpeedMax: 7,
   );
+
+  /// [demoCaps] mit englischem Namen.
+  static const demoCapsEnglisch = ApplianceCaps(
+    model: 'demo',
+    name: 'Demo kitchen machine',
+    tempMin: 20,
+    tempMax: 180,
+    speeds: demoSpeeds,
+    timeMaxS: 8 * 60 * 60,
+    hasScale: true,
+    remoteStart: false,
+    hotTemp: 60,
+    hotSpeedMax: 7,
+  );
+
+  /// Sprache der Demo-Inhalte (`de` oder `en`).
+  final String sprache;
 
   /// Stufen des Demo-Geräts – gleiche Werte wie die echte Brücke liefert.
   static const demoSpeeds = [
@@ -275,8 +294,8 @@ class FakeBridgeApi implements BridgeApi {
 
   // --- Rezepte: wie die Brücke mit Revisionen und Löschvermerken ---------------
 
-  final Map<String, Json> _recipes = {
-    for (final r in demoRecipes()) r['id'] as String: r,
+  late final Map<String, Json> _recipes = {
+    for (final r in demoRecipes(sprache: sprache)) r['id'] as String: r,
   };
   final Map<String, int> _tombstones = {};
   late int _recipeRev = _recipes.values.fold(

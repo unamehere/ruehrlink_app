@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/sprache.dart';
 import '../event_log.dart';
 import '../models/models.dart';
 import '../storage/app_storage.dart';
@@ -71,7 +72,8 @@ class BridgeTargetNotifier extends Notifier<BridgeTarget> {
 /// Die aktive [BridgeApi] – Demo (simuliert) oder echte Brücke im WLAN.
 final bridgeApiProvider = Provider<BridgeApi>((ref) {
   final api = switch (ref.watch(bridgeTargetProvider)) {
-    DemoTarget() => FakeBridgeApi(),
+    // Demo-Rezepte und -Gerät in der Sprache der App (Sprachwechsel = neue Demo).
+    DemoTarget() => FakeBridgeApi(sprache: ref.watch(appSpracheProvider)),
     final NetworkTarget t => HttpBridgeApi(
       t,
       tlsProbe: ref.read(tlsProbeProvider),
