@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// Zutaten-Icons (assets/zutaten/, erzeugt von tool/zutaten_icons.py).
 ///
-/// Nichts wird geraten: Ein Icon gibt es nur, wenn der ganze Name oder sein letztes Wort genau in
-/// [_namen] steht. Zusätze wie „(M)“, „, weich“, „Type 550“ oder „zum Bestreichen“ fallen vorher
-/// weg. Unbekannte Zutaten bekommen kein Icon – lieber keins als ein falsches.
+/// Nichts wird geraten: Ein Icon gibt es nur, wenn der ganze Name, seine letzten zwei Wörter oder
+/// sein letztes Wort genau in [_namen] steht. Zusätze wie „(M)“, „, weich“, „Type 550“ oder „zum
+/// Bestreichen“ („for brushing“) fallen vorher weg. Unbekannte Zutaten bekommen kein Icon – lieber
+/// keins als ein falsches. Deutsche und englische Namen führen zum selben Bild („flour“ wie „Mehl“).
 abstract final class ZutatIcons {
   static const _dir = 'assets/zutaten';
 
@@ -123,14 +124,97 @@ abstract final class ZutatIcons {
     'spaghetti': 'nudeln',
     'hackfleisch': 'fleisch', 'rinderhack': 'fleisch', 'rindfleisch': 'fleisch',
     'schweinefleisch': 'fleisch',
-    'speck': 'speck', 'bacon': 'speck', 'speckwürfel': 'speck',
+    'speck': 'speck', 'bacon': 'speck', 'speckwürfel': 'speck', // Englische Namen (gleiche Bilder). Mehrteilige Namen stehen ganz da, damit z. B.
+    // „egg yolks“ nicht über das letzte Wort rät. '' = bewusst kein Icon.
+    'flour': 'mehl', 'plain flour': 'mehl', 'all-purpose flour': 'mehl',
+    'bread flour': 'mehl', 'wheat flour': 'mehl', 'spelt flour': 'mehl',
+    'wholemeal flour': 'mehl',
+    'whole wheat flour': 'mehl',
+    'pizza flour': 'mehl',
+    'rice flour': '', 'almond flour': '', 'coconut flour': '',
+    'cornflour': 'speisestaerke', 'cornstarch': 'speisestaerke',
+    'corn starch': 'speisestaerke', 'starch': 'speisestaerke',
+    'potato starch': 'speisestaerke',
+    'sugar': 'zucker', 'caster sugar': 'zucker', 'cane sugar': 'zucker',
+    'brown sugar': 'zucker', 'granulated sugar': 'zucker',
+    'icing sugar': 'puderzucker', 'powdered sugar': 'puderzucker',
+    'confectioners sugar': 'puderzucker',
+    'vanilla sugar': 'vanillezucker',
+    'baking powder': 'backpulver',
+    'cream stabiliser': 'sahnesteif', 'cream stabilizer': 'sahnesteif',
+    'dry yeast': 'trockenhefe', 'instant yeast': 'trockenhefe',
+    'active dry yeast': 'trockenhefe',
+    'yeast': 'hefe', 'fresh yeast': 'hefe',
+    'cocoa': 'kakao', 'cocoa powder': 'kakao',
+    'chocolate': 'schokolade', 'dark chocolate': 'schokolade',
+    'milk chocolate': 'schokolade', 'couverture': 'schokolade',
+    'honey': 'honig',
+    'vanilla': 'vanille', 'vanilla pod': 'vanille', 'vanilla bean': 'vanille',
+    'vanilla pods': 'vanille', 'vanilla beans': 'vanille',
+    'cinnamon': 'zimt', 'cinnamon stick': 'zimt', 'cinnamon sticks': 'zimt',
+    'milk': 'milch', 'whole milk': 'milch',
+    'coconut milk': '', 'almond milk': '', 'oat milk': '', 'soy milk': '',
+    'cream': 'sahne', 'whipping cream': 'sahne', 'heavy cream': 'sahne',
+    'double cream': 'sahne',
+    'sour cream': 'schmand', 'ice cream': '', 'coconut cream': '',
+    'yogurt': 'joghurt', 'yoghurt': 'joghurt', 'natural yogurt': 'joghurt',
+    'cream cheese': 'frischkaese',
+    'cheese': 'kaese', 'emmental': 'kaese', 'cheddar': 'kaese',
+    'peanut butter': '',
+    'egg': 'ei', 'eggs': 'ei',
+    'egg yolk': 'eigelb',
+    'egg yolks': 'eigelb',
+    'yolk': 'eigelb',
+    'yolks': 'eigelb',
+    'egg white': 'eiweiss', 'egg whites': 'eiweiss',
+    'water': 'wasser',
+    'oil': 'oel', 'sunflower oil': 'oel', 'vegetable oil': 'oel',
+    'rapeseed oil': 'oel', 'canola oil': 'oel',
+    'olive oil': 'olivenoel',
+    'white wine': 'weisswein', 'red wine': 'rotwein',
+    'salt': 'salz', 'sea salt': 'salz',
+    'pepper': 'pfeffer', 'black pepper': 'pfeffer', 'white pepper': 'pfeffer',
+    'bell pepper': '', 'bell peppers': '', 'red pepper': '', 'green pepper': '',
+    'chili pepper': '',
+    'nutmeg': 'muskat',
+    'lemon': 'zitrone', 'lemons': 'zitrone', 'lemon zest': 'zitrone',
+    'lemon juice': 'zitronensaft',
+    'almonds': 'mandeln', 'almond': 'mandeln', 'ground almonds': 'mandeln',
+    'flaked almonds': 'mandeln',
+    'hazelnuts': 'haselnuss', 'hazelnut': 'haselnuss',
+    'walnuts': 'walnuss', 'walnut': 'walnuss',
+    'onion': 'zwiebel', 'onions': 'zwiebel', 'shallot': 'zwiebel',
+    'shallots': 'zwiebel',
+    'garlic': 'knoblauch',
+    'garlic clove': 'knoblauch',
+    'garlic cloves': 'knoblauch',
+    'tomato': 'tomate', 'tomatoes': 'tomate', 'cherry tomatoes': 'tomate',
+    'tomato paste': '',
+    'potato': 'kartoffel', 'potatoes': 'kartoffel',
+    'carrot': 'karotte', 'carrots': 'karotte',
+    'apple': 'apfel', 'apples': 'apfel',
+    'banana': 'banane', 'bananas': 'banane',
+    'strawberry': 'erdbeere', 'strawberries': 'erdbeere',
+    'blueberries': 'beeren', 'blueberry': 'beeren',
+    'herbs': 'kraeuter', 'parsley': 'kraeuter', 'basil': 'kraeuter',
+    'chives': 'kraeuter', 'thyme': 'kraeuter', 'rosemary': 'kraeuter',
+    'rice': 'reis', 'risotto rice': 'reis', 'arborio rice': 'reis',
+    'basmati rice': 'reis',
+    'noodles': 'nudeln',
+    'minced meat': 'fleisch', 'ground beef': 'fleisch', 'beef': 'fleisch',
+    'pork': 'fleisch',
+    'diced bacon': 'speck',
   };
 
-  static final _mehrere = RegExp(r'(^|\s)(und|oder|mit)(\s|$)|[&/+]');
+  static final _mehrere = RegExp(
+    r'(^|\s)(und|oder|mit|and|or|with)(\s|$)|[&/+]',
+  );
   static final _klammern = RegExp(r'\([^)]*\)');
   static final _type = RegExp(r'\b(type|typ|tipo)\s*\d+\b');
   static final _zahlen = RegExp(r'\b\d+([.,]\d+)?\b');
-  static final _zweck = RegExp(r'\s(zum|zur|für|aus|nach|als)\s.*$');
+  static final _zweck = RegExp(
+    r'\s(zum|zur|für|aus|nach|als|for|to|from|as)\s.*$',
+  );
 
   /// Asset-Pfad zum Namen oder `null`, wenn der Name nicht sicher bekannt ist.
   static String? forName(String name) {
@@ -142,16 +226,23 @@ abstract final class ZutatIcons {
     n = n.replaceAll(RegExp(r'\s+'), ' ').trim();
     n = n.replaceFirst(_zweck, '').trim();
     if (n.isEmpty) return null;
+    final woerter = n.split(' ');
     final datei =
         _namen[n] ??
-        _namen[n.split(' ').last] ??
+        // die letzten zwei Wörter: „large egg yolks“, „frische saure Sahne“
+        (woerter.length > 2
+            ? _namen[woerter.sublist(woerter.length - 2).join(' ')]
+            : null) ??
+        _namen[woerter.last] ??
         _namen[n.split(RegExp('[ -]')).last];
-    return datei == null ? null : '$_dir/$datei.svg';
+    return datei == null || datei.isEmpty ? null : '$_dir/$datei.svg';
   }
 
   /// Alle Icon-Dateien (für Tests).
-  static Iterable<String> get alleDateien =>
-      _namen.values.toSet().map((d) => '$_dir/$d.svg');
+  static Iterable<String> get alleDateien => _namen.values
+      .where((d) => d.isNotEmpty)
+      .toSet()
+      .map((d) => '$_dir/$d.svg');
 }
 
 /// Zutaten-Icon in fester Größe. Ohne bekanntes Icon bleibt der Platz leer, damit die Namen
