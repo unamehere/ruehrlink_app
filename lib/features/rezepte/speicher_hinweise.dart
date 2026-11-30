@@ -31,6 +31,7 @@ class _SpeicherHinweiseState extends ConsumerState<SpeicherHinweise> {
         l10n.libTakenOver(e.angelegt),
         if (e.vorhanden > 0) l10n.libAlreadyThere(e.vorhanden),
         if (e.ohneFoto > 0) l10n.libWithoutPhoto(e.ohneFoto),
+        if (e.abgelehnt > 0) l10n.libRejected(e.abgelehnt),
         if (e.rest.isNotEmpty) l10n.libRestLater(e.rest.length),
       ];
       messenger.showSnackBar(SnackBar(content: Text(teile.join(' · '))));
@@ -43,9 +44,14 @@ class _SpeicherHinweiseState extends ConsumerState<SpeicherHinweise> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final lib = ref.watch(recipeLibraryProvider);
-    final storage = ref.watch(bridgeInfoProvider).value?.storage;
+    final info = ref.watch(bridgeInfoProvider).value;
+    final storage = info?.storage;
     final prefs = ref.watch(appStorageProvider);
-    final kartenKey = storage == null ? null : '${storage.lib}|${storage.sd}';
+    // Je Box und Zustand weggetippt; läuft die Karte wieder („ok“), gilt das Wegtippen nicht mehr.
+    final kartenKey = info == null || storage == null ? null : '${info.id}|${storage.sd}';
+    if (storage?.sd == 'ok' && prefs.cardHintDismissed?.startsWith('${info!.id}|') == true) {
+      prefs.setCardHintDismissed('');
+    }
     final karte = storage != null && storage.cardProblem && prefs.cardHintDismissed != kartenKey;
 
     final hinweise = <Widget>[

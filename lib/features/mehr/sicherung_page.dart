@@ -121,6 +121,7 @@ class _SicherungPageState extends ConsumerState<SicherungPage> {
               l10n.libTakenOver(e.angelegt),
               if (e.vorhanden > 0) l10n.libAlreadyThere(e.vorhanden),
               if (e.ohneFoto > 0) l10n.libWithoutPhoto(e.ohneFoto),
+        if (e.abgelehnt > 0) l10n.libRejected(e.abgelehnt),
               if (e.rest.isNotEmpty) l10n.libRestLater(e.rest.length),
             ].join(' · '),
           ),

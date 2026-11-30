@@ -68,6 +68,18 @@ void main() {
       );
     });
 
+    test('Review: zu viele Einträge oder ungültige IDs', () async {
+      final viele = Archive()..add(ArchiveFile.bytes('manifest.json', utf8.encode('{"format":"rlbackup"}')));
+      for (var i = 0; i < 3001; i++) {
+        viele.add(ArchiveFile.bytes('x$i', [0]));
+      }
+      expect(() => leseSicherung(ZipEncoder().encodeBytes(viele)), throwsA(isA<SicherungException>()));
+      final s = await erzeugeSicherung([_r('gut'), _r('Böse ID')], (_) async => null);
+      final g = leseSicherung(s.bytes);
+      expect(g.rezepte.map((r) => r.id), ['gut']);
+      expect(g.uebersprungen, 1);
+    });
+
     test('Dateiname', () {
       expect(sicherungDateiName(DateTime(2026, 11, 3)), 'Rührlink-Rezepte-2026-11-03.rlbackup');
     });

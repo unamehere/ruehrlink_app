@@ -205,13 +205,15 @@ class MehrPage extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
+    // Vorher vergessen: kommt die Antwort nicht mehr an (Box startet sofort neu), böte die App sonst nach dem
+    // Neustart an, die eben gelöschten Rezepte wieder hochzuladen. Schlägt der Reset fehl, holt der Abgleich alles neu.
+    if (wipe) await ref.read(recipeLibraryProvider.notifier).kopieVergessen();
     try {
       await ref.read(bridgeApiProvider).reset(wipe: wipe);
     } on BridgeException {
       messenger.showSnackBar(SnackBar(content: Text(l10n.resetFailed)));
       return;
     }
-    if (wipe) await ref.read(recipeLibraryProvider.notifier).kopieVergessen();
     // Brücke ist jetzt leer: Token vergessen, Einrichtung von vorn.
     await ref.read(bridgeTargetProvider.notifier).forget();
     await ref.read(setupDoneProvider.notifier).set(false);

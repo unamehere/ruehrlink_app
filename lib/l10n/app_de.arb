@@ -485,6 +485,8 @@
   "@libAlreadyThere": {"placeholders": {"count": {"type": "int"}}},
   "libWithoutPhoto": "{count, plural, =1{1 Foto fehlte} other{{count} Fotos fehlten}}",
   "@libWithoutPhoto": {"placeholders": {"count": {"type": "int"}}},
+  "libRejected": "{count} vom Rührlink abgelehnt",
+  "@libRejected": {"placeholders": {"count": {"type": "int"}}},
   "libRestLater": "{count} später – Rührlink nicht erreichbar oder voll",
   "@libRestLater": {"placeholders": {"count": {"type": "int"}}},
   "libChangedTitle": "Speicher gewechselt",

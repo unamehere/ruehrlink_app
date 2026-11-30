@@ -13,8 +13,16 @@ const sicherungEndung = '.rlbackup';
 const sicherungMime = 'application/zip';
 const sicherungSchema = 1;
 
-/// Größte Sicherung, die die App annimmt (viele Rezepte mit Fotos).
-const sicherungMaxBytes = 256 * 1024 * 1024;
+/// Größte Sicherung, die die App annimmt (Fotos sind WebP, also kaum komprimierbar).
+const sicherungMaxBytes = 128 * 1024 * 1024;
+
+/// Grenzen vor dem Entpacken – gegen „ZIP-Bomben“ und zu viel RAM auf dem Handy.
+const _maxEintraege = 3000;
+const _maxEntpackt = 256 * 1024 * 1024;
+const _maxManifest = 64 * 1024;
+
+/// Wie die Box Rezept-IDs annimmt (recipes_valid_id): a-z, 0-9, „-“, höchstens 40 Zeichen.
+final _gueltigeId = RegExp(r'^[a-z0-9-]{1,40}$');
 
 enum SicherungFehler { leer, zuGross, keineSicherung, keineRezepte }
 
@@ -84,8 +92,14 @@ GeleseneSicherung leseSicherung(Uint8List bytes) {
   } on Object {
     throw const SicherungException(SicherungFehler.keineSicherung);
   }
+  if (archiv.files.length > _maxEintraege) throw const SicherungException(SicherungFehler.zuGross);
+  var summe = 0;
+  for (final f in archiv.files) {
+    summe += f.size; // unkomprimierte Größe aus dem Verzeichnis – vor dem Entpacken
+  }
+  if (summe > _maxEntpackt) throw const SicherungException(SicherungFehler.zuGross);
   final manifest = archiv.findFile('manifest.json');
-  if (manifest == null) throw const SicherungException(SicherungFehler.keineSicherung);
+  if (manifest == null || manifest.size > _maxManifest) throw const SicherungException(SicherungFehler.keineSicherung);
   try {
     final m = jsonDecode(utf8.decode(manifest.content));
     if (m is! Map || m['format'] != 'rlbackup') throw const SicherungException(SicherungFehler.keineSicherung);
@@ -96,8 +110,17 @@ GeleseneSicherung leseSicherung(Uint8List bytes) {
   var kaputt = 0;
   for (final f in archiv.files) {
     if (!f.isFile || !f.name.startsWith('rezepte/') || !f.name.endsWith(rezeptDateiEndung)) continue;
+    if (f.size > RezeptGrenzen.dateiBytes) {
+      kaputt++;
+      continue;
+    }
     try {
-      dateien.add(RezeptDatei.lesen(f.content));
+      final d = RezeptDatei.lesen(f.content);
+      if (_gueltigeId.hasMatch(d.recipe.id)) {
+        dateien.add(d);
+      } else {
+        kaputt++;
+      }
     } on RezeptDateiException {
       kaputt++;
     }
@@ -107,7 +130,7 @@ GeleseneSicherung leseSicherung(Uint8List bytes) {
 }
 
 class GeleseneSicherung {
-  const GeleseneSicherung({required this.dateien, required this.uebersprungen});
+  GeleseneSicherung({required this.dateien, required this.uebersprungen});
 
   final List<RezeptDatei> dateien;
 
@@ -117,7 +140,7 @@ class GeleseneSicherung {
   List<Recipe> get rezepte => [for (final d in dateien) d.recipe];
 
   /// Alle Fotos der Sicherung (SHA-256 → WebP).
-  Map<String, Uint8List> get fotos => {for (final d in dateien) ...d.photos};
+  late final Map<String, Uint8List> fotos = {for (final d in dateien) ...d.photos};
 
   /// Vorschau gegen die Bibliothek der Box: wie viele neu, wie viele (gleiche ID) schon da.
   (int neu, int vorhanden) vergleiche(Iterable<String> vorhandeneIds) {

@@ -178,13 +178,14 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
         since = 0;
       }
       if (!ref.mounted) return;
-      var offer = state.offer;
+      final angebotVorher = state.offer;
+      var offer = angebotVorher;
       if (otherStorage) {
         final bisher = state.recipes.values.toList();
         if (changes.changed.isEmpty && bisher.isNotEmpty) {
-          // Neuer Speicher leer: die bisherigen Rezepte nicht verwerfen, sondern zum Übernehmen anbieten.
-          offer = bisher;
-          await _store.save(offerKey(_key), CachedLibrary(rev: 0, recipes: bisher));
+          // Neuer Speicher leer: die bisherigen Rezepte nicht verwerfen, sondern zum Übernehmen anbieten –
+          // zusammen mit einem schon bestehenden Angebot (mehrere Wechsel hintereinander), nicht statt dessen.
+          offer = {for (final r in [...offer, ...bisher]) r.id: r}.values.toList();
         }
       }
       final next = since == 0 ? <String, Recipe>{} : {...state.recipes};
@@ -193,6 +194,15 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
       }
       for (final id in changes.deleted) {
         next.remove(id);
+      }
+      // Was (wieder) auf der Box liegt – z. B. alte Karte zurück –, braucht kein Angebot mehr.
+      offer = [for (final r in offer) if (!next.containsKey(r.id)) r];
+      if (offer.length != angebotVorher.length || otherStorage) {
+        if (offer.isEmpty) {
+          await _store.delete(offerKey(_key));
+        } else {
+          await _store.save(offerKey(_key), CachedLibrary(rev: 0, recipes: offer));
+        }
       }
       // Nach der Anfrage gespeichert → fehlt evtl. in der Antwort (bei since = 0 sonst verloren).
       _saved.removeWhere((_, e) => e.$1 <= startSeq);
@@ -262,7 +272,7 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
       unawaited(
         _store.save(
           _key,
-          CachedLibrary(rev: state.rev, recipes: state.recipes.values.toList()),
+          CachedLibrary(rev: state.rev, lib: state.lib, recipes: state.recipes.values.toList()),
         ),
       );
       // Bibliotheks-Revision erst über den Abgleich – sonst fehlten Änderungen anderer dazwischen.
@@ -307,21 +317,26 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
     Map<String, Uint8List> fotos = const {},
     bool ausAngebot = false,
   }) async {
-    var angelegt = 0, vorhanden = 0, ohneFoto = 0;
-    Future<String?> foto(String? sha) async {
-      if (sha == null) return null;
-      final bytes = fotos[sha] ?? await _store.loadMedia(sha);
-      if (bytes == null) {
-        ohneFoto++;
-        return null;
-      }
-      await uploadPhoto(bytes);
-      return sha;
-    }
-
+    var angelegt = 0, vorhanden = 0, ohneFoto = 0, abgelehnt = 0;
+    final hochgeladen = <String>{};
     for (var i = 0; i < rezepte.length; i++) {
+      final r = rezepte[i];
       try {
-        final r = rezepte[i];
+        // Fotos: jedes nur einmal hochladen; fehlende erst zählen, wenn das Rezept wirklich angelegt ist.
+        var fehlend = 0;
+        Future<String?> foto(String? sha) async {
+          if (sha == null) return null;
+          if (hochgeladen.contains(sha)) return sha;
+          final bytes = fotos[sha] ?? await _store.loadMedia(sha);
+          if (bytes == null) {
+            fehlend++;
+            return null;
+          }
+          await uploadPhoto(bytes);
+          hochgeladen.add(sha);
+          return sha;
+        }
+
         final titelFoto = await foto(r.photo);
         final schritte = [
           for (final st in r.steps) st.photo == null ? st : st.copyWith(photo: await foto(st.photo), clearPhoto: true),
@@ -330,18 +345,38 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
         final result = await save(neu);
         if (result is RecipeWritten) {
           angelegt++;
+          ohneFoto += fehlend;
         } else {
           vorhanden++; // ID gibt es schon (412) – nicht überschreiben
         }
-      } on BridgeException {
+      } on BridgeException catch (e) {
+        // Box weg oder voll/kaputt (5xx): weitere Versuche bringen nichts → abbrechen, Rest behalten.
+        // Abgelehnt (4xx, z. B. ungültige ID, zu groß): nur dieses Rezept auslassen, weitermachen.
+        final abbruch = e.kind == BridgeErrorKind.unreachable || (e.statusCode ?? 500) >= 500;
+        if (!abbruch) {
+          abgelehnt++;
+          continue;
+        }
         final rest = rezepte.sublist(i);
         if (ausAngebot) await _angebotSetzen(rest);
-        return UebernahmeErgebnis(angelegt: angelegt, vorhanden: vorhanden, ohneFoto: ohneFoto, rest: rest);
+        return UebernahmeErgebnis(
+          angelegt: angelegt,
+          vorhanden: vorhanden,
+          ohneFoto: ohneFoto,
+          abgelehnt: abgelehnt,
+          rest: rest,
+        );
       }
     }
     if (ausAngebot) await _angebotSetzen(const []);
     await sync();
-    return UebernahmeErgebnis(angelegt: angelegt, vorhanden: vorhanden, ohneFoto: ohneFoto, rest: const []);
+    return UebernahmeErgebnis(
+      angelegt: angelegt,
+      vorhanden: vorhanden,
+      ohneFoto: ohneFoto,
+      abgelehnt: abgelehnt,
+      rest: const [],
+    );
   }
 
   /// Nach „Alles löschen“ auf der Box: Kopie und Angebot dieser Box vergessen – sonst böte die App nach dem
@@ -360,7 +395,8 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
     } else {
       await _store.save(offerKey(_key), CachedLibrary(rev: 0, recipes: rest));
     }
-    if (ref.mounted) state = state.copyWith(offer: rest);
+    // Wer das Angebot erledigt hat, hat den Speicherwechsel gesehen – kein zweiter Hinweis danach.
+    if (ref.mounted) state = state.copyWith(offer: rest, storageChanged: rest.isEmpty ? false : null);
   }
 
   /// Grundrezepte anlegen, deren Titel es noch nicht gibt. Liefert, wie viele dazukamen.
@@ -494,7 +530,13 @@ String weighText(Ingredient i) {
 
 /// Ergebnis von [RecipeLibrary.uebernehmeAlle].
 class UebernahmeErgebnis {
-  const UebernahmeErgebnis({required this.angelegt, required this.vorhanden, required this.ohneFoto, required this.rest});
+  const UebernahmeErgebnis({
+    required this.angelegt,
+    required this.vorhanden,
+    required this.ohneFoto,
+    required this.rest,
+    this.abgelehnt = 0,
+  });
 
   final int angelegt;
 
@@ -503,6 +545,9 @@ class UebernahmeErgebnis {
 
   /// Ohne Foto übernommen (Foto lag auf dem Handy nicht vor).
   final int ohneFoto;
+
+  /// Von der Box abgelehnt (z. B. ungültig oder zu groß) – ausgelassen.
+  final int abgelehnt;
 
   /// Nicht mehr übernommen (Box nicht erreichbar oder voll) – bleibt angeboten.
   final List<Recipe> rest;

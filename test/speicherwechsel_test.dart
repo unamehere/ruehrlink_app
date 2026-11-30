@@ -35,6 +35,9 @@ class _KartenApi extends FakeBridgeApi {
   /// Ab diesem PUT „nicht erreichbar“ (null = nie).
   int? ausfallAb;
 
+  /// Diese IDs lehnt die Box ab (400).
+  final abgelehnteIds = <String>{};
+
   @override
   Future<RecipeChanges> recipeChanges(int since) async {
     abfragen.add(since);
@@ -49,6 +52,9 @@ class _KartenApi extends FakeBridgeApi {
   Future<RecipeWriteResult> putRecipe(Recipe recipe) async {
     if (ausfallAb != null && puts.length >= ausfallAb!) {
       throw const BridgeException(BridgeErrorKind.unreachable);
+    }
+    if (abgelehnteIds.contains(recipe.id)) {
+      throw const BridgeException(BridgeErrorKind.rejected, 400, 'id');
     }
     puts.add(recipe);
     final live = karte[recipe.id]?.rev ?? 0;
@@ -185,5 +191,74 @@ void main() {
     await c.read(recipeLibraryProvider.notifier).angebotVerwerfen();
     expect(c.read(recipeLibraryProvider).offer, isEmpty);
     expect(store.libraries[offerKey('demo')], isNull);
+  });
+
+  group('Review', () {
+    test('Kopie behält die Kennung auch nach Speichern und Abbruch', () async {
+      store.libraries['demo'] = CachedLibrary(rev: 7, lib: 'a' * 32, recipes: [_r('x'), _r('y')]);
+      api.tausche(neueLib: 'c' * 32, neueRev: 0);
+      final c = await starte();
+      api.ausfallAb = 1;
+      await c.read(recipeLibraryProvider.notifier).uebernehmeAlle(c.read(recipeLibraryProvider).offer, ausAngebot: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.libraries['demo']!.lib, 'c' * 32);
+    });
+
+    test('zweiter Wechsel führt Angebote zusammen statt zu ersetzen', () async {
+      store.libraries['demo'] = CachedLibrary(rev: 7, lib: 'a' * 32, recipes: [_r('x'), _r('y')]);
+      api.tausche(neueLib: 'b' * 32, neueRev: 0);
+      final c = await starte();
+      await c.read(recipeLibraryProvider.notifier).save(_r('neu', rev: 0));
+      await c.read(recipeLibraryProvider.notifier).sync(); // Abgleich aus save() fertig laufen lassen
+      api.tausche(neueLib: 'c' * 32, neueRev: 0);
+      // sync() kehrt zurück, wenn ein schon laufender Abgleich fertig ist; der nachgeschobene läuft danach.
+      for (var i = 0; i < 3; i++) {
+        await c.read(recipeLibraryProvider.notifier).sync();
+      }
+      expect(c.read(recipeLibraryProvider).offer.map((r) => r.id).toSet(), {'x', 'y', 'neu'});
+    });
+
+    test('alte Karte zurück → Angebot erledigt sich', () async {
+      final alte = {'x': _r('x', rev: 3), 'y': _r('y', rev: 7)};
+      store.libraries['demo'] = CachedLibrary(rev: 7, lib: 'a' * 32, recipes: alte.values.toList());
+      api.tausche(neueLib: 'b' * 32, neueRev: 0);
+      final c = await starte();
+      expect(c.read(recipeLibraryProvider).offer, hasLength(2));
+      api.tausche(neueLib: 'a' * 32, neueRev: 7, rezepte: alte);
+      await c.read(recipeLibraryProvider.notifier).sync();
+      expect(c.read(recipeLibraryProvider).offer, isEmpty);
+      expect(store.libraries[offerKey('demo')], isNull);
+    });
+
+    test('abgelehntes Rezept (4xx) wird ausgelassen, der Rest kommt trotzdem', () async {
+      store.libraries['demo'] = CachedLibrary(rev: 7, lib: 'a' * 32, recipes: [_r('x'), _r('kaputt'), _r('z')]);
+      api.tausche(neueLib: 'c' * 32, neueRev: 0);
+      final c = await starte();
+      api.abgelehnteIds.add('kaputt');
+      final e = await c.read(recipeLibraryProvider.notifier).uebernehmeAlle(
+        c.read(recipeLibraryProvider).offer,
+        ausAngebot: true,
+      );
+      expect((e.angelegt, e.abgelehnt, e.rest.length), (2, 1, 0));
+    });
+
+    test('nach Verwerfen kein zweiter Hinweis „Speicher gewechselt“', () async {
+      store.libraries['demo'] = CachedLibrary(rev: 7, lib: 'a' * 32, recipes: [_r('x')]);
+      api.tausche(neueLib: 'c' * 32, neueRev: 0);
+      final c = await starte();
+      expect(c.read(recipeLibraryProvider).storageChanged, isTrue);
+      await c.read(recipeLibraryProvider.notifier).angebotVerwerfen();
+      expect(c.read(recipeLibraryProvider).storageChanged, isFalse);
+    });
+
+    test('Kopie vergessen (nach „Alles löschen“) → kein Angebot nach Neustart', () async {
+      store.libraries['demo'] = CachedLibrary(rev: 7, lib: 'a' * 32, recipes: [_r('x')]);
+      final c = await starte();
+      await c.read(recipeLibraryProvider.notifier).kopieVergessen();
+      c.dispose();
+      api.tausche(neueLib: 'd' * 32, neueRev: 0);
+      final c2 = await starte();
+      expect(c2.read(recipeLibraryProvider).offer, isEmpty);
+    });
   });
 }
