@@ -10,6 +10,7 @@ import 'package:ruehrlink/core/models/models.dart';
 import 'package:ruehrlink/core/storage/app_storage.dart';
 import 'package:ruehrlink/core/storage/recipe_store.dart';
 import 'package:ruehrlink/features/rezepte/recipe_library.dart';
+import 'package:ruehrlink/l10n/sprache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Recipe _r(String id, {int rev = 1, String? photo, String? schrittFoto}) => Recipe(
@@ -87,6 +88,8 @@ void main() {
         appStorageProvider.overrideWithValue(AppStorage(prefs)),
         bridgeApiProvider.overrideWithValue(api),
         recipeStoreProvider.overrideWithValue(store),
+        // Reiner Logiktest ohne Widget-Bindung: Sprache fest, sonst hinge der Demo-Schlüssel vom System ab.
+        appSpracheProvider.overrideWithValue('de'),
       ],
     );
     addTearDown(c.dispose);
