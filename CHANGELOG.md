@@ -14,6 +14,9 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
   diese – Vorhandenes bleibt unverändert.
 - Einrichtung: Das WLAN lässt sich per **QR-Code** übernehmen (Kamera-Symbol am Passwortfeld) – vom Router-Aufkleber
   oder von „WLAN teilen“ auf einem anderen Handy. Mit einem Rührlink ab 0.7 geht es auch per **WPS-Taste am Router**.
+- Mehr → Update → **„Nach Rührlink-Update suchen“**: Die App fragt auf Knopfdruck bei GitHub nach der neuesten
+  Firmware, lädt sie und spielt sie nach der üblichen Prüfung auf. Vorher erklärt sie einmal, dass sie sich dafür
+  kurz mit dem Internet verbindet; sonst bleibt sie offline.
 
 ### Behoben
 
