@@ -253,7 +253,7 @@ void main() {
       await _durchscrollen(tester);
     }
     // Mehr: Sprache und Schriftgröße passen nebeneinander
-    expect(find.text('Automatic'), findsOneWidget);
+    expect(find.text('Automatic'), findsWidgets); // Sprache und Darstellung
     expect(find.text('English'), findsOneWidget);
     await _ende(tester);
   });
