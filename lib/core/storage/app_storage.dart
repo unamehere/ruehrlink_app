@@ -115,6 +115,12 @@ class AppStorage {
   int get safetyHints => _prefs.getInt(_kSafetyHints) ?? 0;
   Future<void> setSafetyHints(int v) => _prefs.setInt(_kSafetyHints, v);
 
+  static const _kUpdateCheckOk = 'updateCheckOk';
+
+  /// Hinweis „verbindet sich kurz mit GitHub“ einmal bestätigt (feat-006).
+  bool get updateCheckOk => _prefs.getBool(_kUpdateCheckOk) ?? false;
+  Future<void> setUpdateCheckOk(bool ok) => _prefs.setBool(_kUpdateCheckOk, ok);
+
   static const _kFeatureHintFw = 'featureHintFw';
 
   /// Firmware-Version, zu der der Hinweis „Dafür braucht dein Rührlink ein Update“ schon kam.

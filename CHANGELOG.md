@@ -7,6 +7,12 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ## Unveröffentlicht
 
+### Neu
+
+- Mehr → Update → **„Nach Rührlink-Update suchen“**: Die App fragt auf Knopfdruck bei GitHub nach der neuesten
+  Firmware, lädt sie und spielt sie nach der üblichen Prüfung auf. Vorher erklärt sie einmal, dass sie sich dafür
+  kurz mit dem Internet verbindet; sonst bleibt sie offline.
+
 ### Sicherheit
 
 - Die App spricht mit einem Rührlink ab 0.7 nur noch **verschlüsselt** und prüft dabei, dass es wirklich der

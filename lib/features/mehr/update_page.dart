@@ -10,7 +10,9 @@ import '../../core/api/bridge_api.dart';
 import '../../core/api/bridge_providers.dart';
 import '../../core/event_log.dart';
 import '../../core/models/models.dart';
+import '../../core/storage/app_storage.dart';
 import '../../core/update/firmware.dart';
+import '../../core/update/firmware_online.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/hilfe_knopf.dart';
 import '../../ui/layout.dart';
@@ -49,6 +51,10 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
   /// Geprüfte Datei, die auf Bestätigung wartet.
   FirmwarePackage? _selected;
 
+  /// Ergebnis der Online-Suche: neuere Version (oder `null`) bzw. „ist aktuell“.
+  OnlineFirmware? _online;
+  bool _aktuell = false;
+
   bool get _machineBusy {
     final status = ref.read(applianceStatusProvider).value;
     final seq = ref.read(sequenceProvider).value;
@@ -62,6 +68,54 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
   }
 
   Future<void> _useBundled(BundledFirmware b) => _check(b.bytes);
+
+  /// Auf Knopfdruck bei GitHub nach der neuesten fertigen Firmware fragen (sonst nie Internet).
+  Future<void> _suchen() async {
+    final l10n = context.l10n;
+    final storage = ref.read(appStorageProvider);
+    if (!storage.updateCheckOk) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.updateOnlineTitle),
+          content: Text(l10n.updateOnlineExplain),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.updateOnlineOk)),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      await storage.setUpdateCheckOk(true);
+    }
+    setState(() {
+      _phase = _Phase.checking;
+      _error = null;
+      _selected = null;
+      _online = null;
+      _aktuell = false;
+    });
+    try {
+      final f = await ref.read(firmwareOnlineProvider).neueste();
+      if (!mounted) return;
+      final current = ref.read(bridgeInfoProvider).value?.fw ?? '';
+      appEvents.add('update', 'Online-Suche: ${f?.version ?? 'nichts gefunden'}');
+      setState(() {
+        _phase = _Phase.idle;
+        if (f == null || (current.isNotEmpty && compareVersions(f.version, current) <= 0)) {
+          _aktuell = true;
+        } else {
+          _online = f;
+        }
+      });
+    } on FirmwareOnlineException catch (e) {
+      appEvents.add('update', 'Online-Suche fehlgeschlagen: ${e.grund}');
+      _fail(l10n.updateOnlineFailed);
+    }
+  }
+
+  /// Gefundene Datei laden und wie ein Update per Datei prüfen.
+  Future<void> _laden(OnlineFirmware f) => _check(() => ref.read(firmwareOnlineProvider).laden(f));
 
   Future<void> _check(Future<Uint8List> Function() read) async {
     final l10n = context.l10n;
@@ -81,6 +135,9 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         _phase = _Phase.idle;
         _selected = pkg;
       });
+    } on FirmwareOnlineException catch (e) {
+      appEvents.add('update', 'Download fehlgeschlagen: ${e.grund}');
+      _fail(l10n.updateOnlineFailed);
     } on FirmwareFileException catch (e) {
       appEvents.add('update', 'Datei abgelehnt: ${e.error.name}');
       _fail(switch (e.error) {
@@ -302,6 +359,32 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
               onPressed: _pickFile,
             ),
           ] else ...[
+            if (_online != null) ...[
+              HintCard(
+                icon: Icons.cloud_download_outlined,
+                text: l10n.updateOnlineAvailable(_online!.version),
+                detail: _online!.notes.length > 600 ? '${_online!.notes.substring(0, 600)} …' : _online!.notes,
+              ),
+              const SizedBox(height: Tokens.m),
+              BigButton(
+                label: l10n.updateOnlineDownload,
+                icon: Icons.cloud_download_rounded,
+                onPressed: () => _laden(_online!),
+              ),
+              const SizedBox(height: Tokens.m),
+            ] else ...[
+              if (_aktuell) ...[
+                HintCard(icon: Icons.check_circle_outline_rounded, text: l10n.updateOnlineCurrent(current)),
+                const SizedBox(height: Tokens.s),
+              ],
+              BigButton(
+                label: l10n.updateOnlineSearch,
+                icon: Icons.travel_explore_rounded,
+                kind: BigButtonKind.secondary,
+                onPressed: info == null ? null : _suchen,
+              ),
+              const SizedBox(height: Tokens.m),
+            ],
             if (bundledUpdate != null && bundled != null) ...[
               HintCard(
                 icon: Icons.system_update_rounded,
