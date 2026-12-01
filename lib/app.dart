@@ -30,6 +30,7 @@ import 'features/rezepte/rezepte_page.dart';
 import 'l10n/l10n.dart';
 import 'ui/layout.dart';
 import 'ui/text_size.dart';
+import 'ui/theme_mode.dart';
 import 'ui/theme.dart';
 
 class RuehrlinkApp extends ConsumerStatefulWidget {
@@ -75,6 +76,7 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp> {
     onGenerateTitle: (context) => context.l10n.appTitle,
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),
+    themeMode: ref.watch(themeChoiceProvider).mode,
     locale: const Locale('de'),
     supportedLocales: AppLocalizations.supportedLocales,
     // Nicht `AppLocalizations.localizationsDelegates`: der Generator kennt

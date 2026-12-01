@@ -15,6 +15,7 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Neu
 
+- Mehr → Darstellung: Die App kann hell, dunkel oder automatisch (wie das Handy) angezeigt werden.
 - Mehr → Verbindung zeigt, ob die Verbindung verschlüsselt ist. Meldet sich der Rührlink mit einer anderen
   Kennung, verbindet die App nicht und bietet „Mit Code vom Etikett koppeln“ an.
 

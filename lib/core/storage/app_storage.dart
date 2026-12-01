@@ -109,6 +109,12 @@ class AppStorage {
   int get textSize => _prefs.getInt(_kTextSize) ?? 1;
   Future<void> setTextSize(int v) => _prefs.setInt(_kTextSize, v);
 
+  static const _kThemeChoice = 'themeChoice';
+
+  /// Darstellung: 0 automatisch (ab Werk), 1 hell, 2 dunkel.
+  int get themeChoice => _prefs.getInt(_kThemeChoice) ?? 0;
+  Future<void> setThemeChoice(int v) => _prefs.setInt(_kThemeChoice, v);
+
   static const _kSafetyHints = 'safetyHints';
 
   /// Sicherheitshinweise: 0 alle, 1 nur kritische, 2 aus.
