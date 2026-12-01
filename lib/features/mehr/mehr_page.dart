@@ -15,6 +15,7 @@ import '../../version.dart';
 import '../einrichtung/setup_controller.dart';
 import '../rezepte/recipe_library.dart';
 import 'maschine_koppeln_page.dart';
+import '../../ui/theme_mode.dart';
 
 /// Mehr-Tab. Vorerst nur die Verbindung zur Brücke; folgt: Brücke (Firmware,
 /// Update, Speicher), Home Assistant, Datensicherung, Hilfe.
@@ -85,6 +86,8 @@ class MehrPage extends ConsumerWidget {
             const _TextSizeCard(),
             const SizedBox(height: Tokens.s),
             const _LanguageCard(),
+            const SizedBox(height: Tokens.s),
+            const _ThemeCard(),
             if (canRepair) ...[
               const SizedBox(height: Tokens.s),
               Card(
@@ -334,6 +337,60 @@ class _LanguageCard extends ConsumerWidget {
                 ),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Darstellung automatisch / hell / dunkel – wirkt sofort in der ganzen App.
+class _ThemeCard extends ConsumerWidget {
+  const _ThemeCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final choice = ref.watch(themeChoiceProvider);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.m),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.brightness_6_outlined, size: 32),
+                const SizedBox(width: Tokens.m),
+                Expanded(
+                  child: Text(
+                    l10n.themeTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Tokens.m),
+            SegmentedButton<AppThemeChoice>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: AppThemeChoice.auto,
+                  label: Text(l10n.themeAuto),
+                ),
+                ButtonSegment(
+                  value: AppThemeChoice.light,
+                  label: Text(l10n.themeLight),
+                ),
+                ButtonSegment(
+                  value: AppThemeChoice.dark,
+                  label: Text(l10n.themeDark),
+                ),
+              ],
+              selected: {choice},
+              onSelectionChanged: (s) =>
+                  ref.read(themeChoiceProvider.notifier).set(s.first),
+            ),
           ],
         ),
       ),

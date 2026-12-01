@@ -42,6 +42,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
   recipes“ die englische Fassung hinzu, aber keine, die es auf Deutsch schon gibt. Einheiten bleiben
   metrisch, EL/TL/Prise heißen auf Englisch tbsp/tsp/pinch, Stückzahlen stehen ohne Einheit („2 eggs“).
   Englische Zutatennamen wie „flour“ bekommen dasselbe Bild wie „Mehl“.
+
+- Mehr → Darstellung: Die App kann hell, dunkel oder automatisch (wie das Handy) angezeigt werden.
 - Mehr → Verbindung zeigt, ob die Verbindung verschlüsselt ist. Meldet sich der Rührlink mit einer anderen
   Kennung, verbindet die App nicht und bietet „Mit Code vom Etikett koppeln“ an.
 

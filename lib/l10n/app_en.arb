@@ -804,5 +804,19 @@
   "@setupWpsRemaining": {"placeholders": {"seconds": {"type": "int"}}},
   "setupWpsTimeout": "No WPS button was pressed. Try again or type the password.",
   "setupWpsOverlap": "Several routers are in WPS mode right now. Wait a moment and try again – or type the password.",
-  "setupWpsFailed": "WPS didn't work – it may be switched off on the router. Please type the password or scan the QR code."
+  "setupWpsFailed": "WPS didn't work – it may be switched off on the router. Please type the password or scan the QR code.",
+  "updateOnlineSearch": "Check for Rührlink update",
+  "updateOnlineTitle": "Check for updates",
+  "updateOnlineExplain": "To do this, the app briefly connects to GitHub, where the Rührlink updates are kept. Nothing about you or your devices is sent. Otherwise the app stays offline.",
+  "updateOnlineOk": "Check",
+  "updateOnlineAvailable": "New firmware {version}",
+  "@updateOnlineAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "updateOnlineDownload": "Download and check",
+  "updateOnlineCurrent": "Your Rührlink is up to date ({version}).",
+  "@updateOnlineCurrent": {"placeholders": {"version": {"type": "String"}}},
+  "updateOnlineFailed": "Couldn't reach GitHub. Is the phone connected to the internet? Nothing was changed.",
+  "themeTitle": "Appearance",
+  "themeAuto": "Automatic",
+  "themeLight": "Light",
+  "themeDark": "Dark"
 }

@@ -32,6 +32,7 @@ import 'l10n/l10n.dart';
 import 'l10n/sprache.dart';
 import 'ui/layout.dart';
 import 'ui/text_size.dart';
+import 'ui/theme_mode.dart';
 import 'ui/theme.dart';
 
 class RuehrlinkApp extends ConsumerStatefulWidget {
@@ -86,6 +87,7 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp>
     onGenerateTitle: (context) => context.l10n.appTitle,
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),
+    themeMode: ref.watch(themeChoiceProvider).mode,
     // Ohne feste Wahl nach dem Handy: Deutsch, sonst Englisch (Mehr → Sprache).
     locale: Locale(ref.watch(appSpracheProvider)),
     supportedLocales: AppLocalizations.supportedLocales,
