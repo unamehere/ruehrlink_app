@@ -36,10 +36,14 @@ Set<String> _platzhalter(String text) {
   return out;
 }
 
-final _zweig = RegExp(r'(=\d+|zero|one|two|few|many|other)\s*$');
+// Ganze Wörter: „another {seconds}“ ist kein Plural-Zweig.
+final _zweig = RegExp(r'(=\d+|\b(?:zero|one|two|few|many|other))\s*$');
 final _name = RegExp(r'^\s*(\w+)\s*[,}]');
 
 void main() {
+  test('„another {x}“ zählt als Platzhalter, nicht als Plural-Zweig', () {
+    expect(_platzhalter('The Rührlink is waiting for another {seconds} s.'), {'seconds'});
+  });
   final de = _texte('lib/l10n/app_de.arb');
   final en = _texte('lib/l10n/app_en.arb');
 
@@ -221,4 +225,5 @@ Future<void> _ende(WidgetTester tester) async {
   expect(tester.takeException(), isNull);
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 1));
+
 }

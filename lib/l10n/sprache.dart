@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,7 +52,15 @@ final handySprachenProvider = NotifierProvider<HandySprachen, List<Locale>>(
 
 class HandySprachen extends Notifier<List<Locale>> {
   @override
-  List<Locale> build() => WidgetsBinding.instance.platformDispatcher.locales;
+  List<Locale> build() {
+    // Mit Widgets (App, Widget-Tests) über die Bindung – dort lassen Tests die Handysprache vorgeben.
+    // Ohne Bindung (reine Logik, z. B. Rezeptbibliothek in Unit-Tests) direkt vom System.
+    try {
+      return WidgetsBinding.instance.platformDispatcher.locales;
+    } on FlutterError {
+      return PlatformDispatcher.instance.locales;
+    }
+  }
 
   void set(List<Locale> locales) => state = locales;
 }
