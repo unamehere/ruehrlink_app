@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:universal_ble/universal_ble.dart';
 
 import '../discovery/bridge_discovery.dart';
@@ -130,16 +131,9 @@ class BleBridgeProvisioning implements BridgeProvisioning {
       try {
         final ver = utf8.decode(await _raw('proto-ver', utf8.encode('ESP')));
         log.add('proto-ver: $ver');
-        final prov = readMap(readMap(jsonDecode(ver))['prov']);
-        final sec = readInt(prov['sec_ver'], 2);
-        patch = readInt(prov['sec_patch_ver'], 0);
-        if (sec != 2) {
-          throw ProvisioningException(
-            ProvisioningError.connectionLost,
-            'Sicherheitsstufe $sec statt 2',
-          );
-        }
+        patch = parseProtoVer(ver);
       } on ProvisioningException {
+        await disconnect();
         rethrow;
       } catch (e) {
         log.add('proto-ver unlesbar: $e (nehme Patch 1)');
@@ -181,6 +175,30 @@ class BleBridgeProvisioning implements BridgeProvisioning {
         e.detail,
       );
     }
+  }
+
+  /// Liest `sec_ver` und `sec_patch_ver` aus `proto-ver` (JSON).
+  /// Lehnt alles außer SEC2 mit `sec_patch_ver >= 1` ab; fehlt `sec_patch_ver`,
+  /// gilt Patch 1 (nie 0).
+  @visibleForTesting
+  static int parseProtoVer(String raw) {
+    final prov = readMap(readMap(jsonDecode(raw))['prov']);
+    final sec = readInt(prov['sec_ver'], 2);
+    if (sec != 2) {
+      throw ProvisioningException(
+        ProvisioningError.connectionLost,
+        'Sicherheitsstufe $sec statt 2',
+      );
+    }
+    final rawPatch = prov['sec_patch_ver'];
+    final patch = rawPatch == null ? 1 : readInt(rawPatch, 0);
+    if (patch < 1) {
+      throw ProvisioningException(
+        ProvisioningError.connectionLost,
+        'Sicherheits-Patch $patch nicht unterstützt',
+      );
+    }
+    return patch;
   }
 
   Future<void> _discoverEndpoints(String id) async {

@@ -14,6 +14,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 - Der Zugangsschlüssel liegt im geschützten Schlüsselspeicher des Handys (Android-Keystore).
 - Android-Auto-Backup und Geräteübertragung sind abgeschaltet – App-Daten (Zugangsschlüssel, Einstellungen,
   Rezepte) bleiben auf dem Gerät und landen nicht in Cloud-Backups.
+- Bluetooth-Einrichtung: Veraltete Sicherheitsstufe ohne fortlaufenden Nonce-Zähler (`sec_patch_ver` < 1) wird
+  abgelehnt.
 
 ### Neu
 
