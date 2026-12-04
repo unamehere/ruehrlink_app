@@ -24,6 +24,9 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Behoben
 
+- Waage im Kochmodus: Nach dem Wechsel zur nächsten Zutat wartet die Anzeige jetzt zuverlässig auf die
+  erfolgreiche automatische Tara und einen frischen Messwert – das Gewicht der vorherigen Zutat löst keinen
+  falschen Haken mehr aus; schlägt Tara fehl, lässt sie sich direkt erneut versuchen.
 - Kochmodus: Schlägt der Stopp-Knopf fehl (z. B. Rührlink kurz nicht erreichbar), zeigt die App jetzt den
   Hinweis „Stopp fehlgeschlagen“ statt den Fehler still zu verschlucken.
 - Verbindung: Nach dem Abbrechen oder Fehlschlagen einer WLAN-Kopplung stürzt die Verbindungsseite nicht mehr

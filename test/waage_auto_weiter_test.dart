@@ -8,7 +8,9 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ruehrlink/core/api/bridge_api.dart';
 import 'package:ruehrlink/core/api/bridge_providers.dart';
+import 'package:ruehrlink/core/api/fake_bridge_api.dart';
 import 'package:ruehrlink/core/models/models.dart';
 import 'package:ruehrlink/core/storage/app_storage.dart';
 import 'package:ruehrlink/features/waage/scale.dart';
@@ -17,17 +19,31 @@ import 'package:ruehrlink/features/waage/scale_view.dart';
 import 'package:ruehrlink/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _TaraFakeApi extends FakeBridgeApi {
+  _TaraFakeApi(this._onTare) : super(latency: Duration.zero);
+
+  final Future<double> Function() _onTare;
+
+  @override
+  Future<double> tareScale() => _onTare();
+}
+
 void main() {
   late StreamController<ScaleReading> waage;
   late int erreicht, ruhig;
 
-  Future<void> starten(WidgetTester tester) async {
+  Future<void> starten(
+    WidgetTester tester, {
+    bool autoTare = false,
+    BridgeApi? api,
+  }) async {
     waage = StreamController<ScaleReading>.broadcast();
     erreicht = 0;
     ruhig = 0;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          if (api != null) bridgeApiProvider.overrideWithValue(api),
           scaleProvider.overrideWith((ref) => waage.stream),
           applianceStatusProvider.overrideWith(
             (ref) => Stream.value(
@@ -50,6 +66,7 @@ void main() {
           home: Scaffold(
             body: ScaleView(
               target: 100,
+              autoTare: autoTare,
               onReached: () => erreicht++,
               onSettled: () => ruhig++,
             ),
@@ -154,5 +171,74 @@ void main() {
     await c.read(weighAutoNextProvider.notifier).set(true);
     expect(c.read(weighAutoNextProvider), isTrue);
     expect(AppStorage(prefs).weighAutoNext, isTrue);
+  });
+
+  testWidgets('Auto-Tara wertet altes Gewicht nicht als Treffer, wartet auf frischen Messwert (APP-S6)', (
+    tester,
+  ) async {
+    final taraAntwort = Completer<double>();
+    final api = _TaraFakeApi(() => taraAntwort.future);
+    addTearDown(api.close);
+
+    await starten(tester, autoTare: true, api: api);
+    // Vorherige Zutat (100 g) liegt noch auf der Waage.
+    await wiegen(tester, 100);
+    expect(erreicht, 0);
+    expect(ruhig, 0);
+
+    // Auch nach Abschluss von tareScale() darf der alte 100-g-Wert nicht gewertet werden.
+    taraAntwort.complete(100);
+    await tester.pump();
+    await tester.pump();
+    expect(erreicht, 0);
+    expect(ruhig, 0);
+
+    // Erst der neue Messwert nach Tara schaltet auf bereit.
+    await wiegen(tester, 0);
+    expect(erreicht, 0);
+    expect(find.text('noch 100 g'), findsOneWidget);
+
+    // Jetzt echte 100 g einwiegen → erst jetzt zählt es.
+    await wiegen(tester, 100);
+    expect(erreicht, 1);
+    await ende(tester);
+  });
+
+  testWidgets('fehlgeschlagene Auto-Tara zeigt Fehler statt falschem Haken und erlaubt Retry (APP-S6)', (
+    tester,
+  ) async {
+    var sollFehlschlagen = true;
+    final api = _TaraFakeApi(() async {
+      if (sollFehlschlagen) {
+        throw const BridgeException(BridgeErrorKind.unreachable);
+      }
+      return 100;
+    });
+    addTearDown(api.close);
+
+    await starten(tester, autoTare: true, api: api);
+    await wiegen(tester, 100);
+    await tester.pump();
+    await tester.pump(scaleSettleTime + scaleAdvanceDelay);
+
+    // Kein falscher Haken und kein automatisches Weiterspringen.
+    expect(erreicht, 0);
+    expect(ruhig, 0);
+    expect(find.text('Tara hat nicht geklappt'), findsOneWidget);
+    expect(find.text('Tara erneut versuchen'), findsOneWidget);
+
+    // Erneuter Versuch klappt, danach frischer Messwert → bereit.
+    sollFehlschlagen = false;
+    await wiegen(tester, 100); // Wert frisch halten (nicht stale)
+    await tester.tap(find.text('Tara erneut versuchen'));
+    await tester.pump();
+    await tester.pump();
+    expect(erreicht, 0);
+
+    await wiegen(tester, 0);
+    expect(find.text('noch 100 g'), findsOneWidget);
+    await wiegen(tester, 100);
+    expect(erreicht, 1);
+    await ende(tester);
   });
 }
