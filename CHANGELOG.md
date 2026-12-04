@@ -20,6 +20,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Behoben
 
+- Kochmodus: Schlägt der Stopp-Knopf fehl (z. B. Rührlink kurz nicht erreichbar), zeigt die App jetzt den
+  Hinweis „Stopp fehlgeschlagen“ statt den Fehler still zu verschlucken.
 - Verbindung: Nach dem Abbrechen oder Fehlschlagen einer WLAN-Kopplung stürzt die Verbindungsseite nicht mehr
   ab, sondern startet die Suche nach Rührlinks im WLAN sauber neu.
 - Update: Beim Aktualisieren von Firmware 0.6 auf 0.7 (Umstieg auf verschlüsselte Verbindung) erkennt die App
