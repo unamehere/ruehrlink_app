@@ -20,6 +20,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Behoben
 
+- Verbindung: Nach dem Abbrechen oder Fehlschlagen einer WLAN-Kopplung stürzt die Verbindungsseite nicht mehr
+  ab, sondern startet die Suche nach Rührlinks im WLAN sauber neu.
 - Update: Beim Aktualisieren von Firmware 0.6 auf 0.7 (Umstieg auf verschlüsselte Verbindung) erkennt die App
   den erfolgreichen Neustart jetzt zuverlässig, statt nach 90 Sekunden eine Zeitüberschreitung zu melden.
 - Verbindung: Der automatische Umstieg auf die verschlüsselte Verbindung klappt jetzt auch nach einem kurzen
