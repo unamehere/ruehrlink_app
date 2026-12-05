@@ -13,6 +13,7 @@ import '../../ui/text_size.dart';
 import '../../ui/theme.dart';
 import '../../version.dart';
 import '../einrichtung/setup_controller.dart';
+import '../maschine/bowl_setting.dart';
 import '../rezepte/recipe_library.dart';
 import 'maschine_koppeln_page.dart';
 import '../../ui/theme_mode.dart';
@@ -23,6 +24,7 @@ import '../../ui/theme_mode.dart';
 ///    - Verbindung zum Rührlink (/mehr/verbindung – zeigt auch Demo-Modus & Speicher)
 ///    - Rührlink-Firmware (/mehr/update – mit Update-Badge und Versions-Untertitel)
 ///    - Maschine neu koppeln (bedingt: Fähigkeit `machine.repair`)
+///    - Schüssel ohne Erkennung (Schalter, ab Werk aus, F49)
 /// 2. Kochen & Rezepte
 ///    - Hinweise beim Kochen (/mehr/hinweise – Vibration, Waage, Auto-Weiter, Sicherheit)
 ///    - Rezepte sichern (/mehr/sicherung)
@@ -83,6 +85,7 @@ class MehrPage extends ConsumerWidget {
                     subtitle: l10n.repairMachineTileText,
                     onTap: () => confirmRepairMachine(context, ref),
                   ),
+                const _UnrecognizedBowlRow(),
               ],
             ),
             const SizedBox(height: Tokens.l),
@@ -459,6 +462,28 @@ class _TextSizeRow extends ConsumerWidget {
       ],
       selected: size,
       onChanged: (s) => ref.read(textSizeProvider.notifier).set(s),
+    );
+  }
+}
+
+/// Schalter „Schüssel ohne Erkennung“ (F49) – ab Werk aus, wirkt sofort.
+class _UnrecognizedBowlRow extends ConsumerWidget {
+  const _UnrecognizedBowlRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return SwitchListTile(
+      shape: const RoundedRectangleBorder(),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: Tokens.m,
+        vertical: 4,
+      ),
+      secondary: const Icon(Icons.soup_kitchen_outlined, size: 32),
+      title: Text(l10n.unrecognizedBowlTitle),
+      subtitle: Text(l10n.unrecognizedBowlDetail),
+      value: ref.watch(unrecognizedBowlProvider),
+      onChanged: ref.read(unrecognizedBowlProvider.notifier).set,
     );
   }
 }

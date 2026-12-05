@@ -9,10 +9,12 @@ import 'package:ruehrlink/core/api/bridge_api.dart';
 import 'package:ruehrlink/core/api/bridge_providers.dart';
 import 'package:ruehrlink/core/api/fake_bridge_api.dart';
 import 'package:ruehrlink/core/models/models.dart';
+import 'package:ruehrlink/core/storage/app_storage.dart';
 import 'package:ruehrlink/features/kochen/programs.dart';
 import 'package:ruehrlink/features/kochen/nachstellen.dart';
 import 'package:ruehrlink/features/kochen/sequence_nudge.dart';
 import 'package:ruehrlink/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Brücke, deren Live-Kanal und `GET /sequence` der Test selbst steuert.
 class _Api extends FakeBridgeApi {
@@ -27,7 +29,10 @@ class _Api extends FakeBridgeApi {
   int starts = 0;
 
   @override
-  Future<SequenceState> startSequence(Program program) async {
+  Future<SequenceState> startSequence(
+    Program program, {
+    bool bowlCheck = true,
+  }) async {
     starts++;
     if (startFehler != null) {
       throw BridgeException(BridgeErrorKind.rejected, 409, startFehler);
@@ -102,9 +107,14 @@ void main() {
   Future<void> warten() => Future<void>.delayed(Duration.zero);
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     api = _Api();
     c = ProviderContainer(
-      overrides: [bridgeApiProvider.overrideWithValue(api)],
+      overrides: [
+        appStorageProvider.overrideWithValue(AppStorage(prefs)),
+        bridgeApiProvider.overrideWithValue(api),
+      ],
     );
     seen.clear();
     c.listen(sequenceProvider, (_, n) {
@@ -308,9 +318,14 @@ void main() {
   testWidgets(
     'F26: Box bleibt bei „Knopf drücken“, Live-Nachrichten fehlen → regelmäßiger Abgleich holt den Stand',
     (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
       final a = _Api();
       final k = ProviderContainer(
-        overrides: [bridgeApiProvider.overrideWithValue(a)],
+        overrides: [
+          appStorageProvider.overrideWithValue(AppStorage(prefs)),
+          bridgeApiProvider.overrideWithValue(a),
+        ],
       );
       k.listen(sequenceProvider, (_, _) {});
       await tester.pump();

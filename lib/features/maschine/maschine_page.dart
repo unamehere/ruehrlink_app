@@ -18,6 +18,7 @@ import '../assistenten/temperatur_schnellwahl.dart';
 import '../hilfe/hilfe_themen.dart';
 import '../mehr/compat_hints.dart';
 import '../waage/scale_sheet.dart';
+import 'bowl_setting.dart';
 import 'live_status_band.dart';
 import 'machine_controller.dart';
 import 'regler.dart';
@@ -292,6 +293,7 @@ class _SendFeedback extends StatelessWidget {
 }
 
 /// Nur das nennen, was wirklich fehlt: Schüssel, Kopf oder beides (vorher immer kombiniert).
+/// Mit „Schüssel ohne Erkennung“ (F49) bleibt der Schüssel-Hinweis nur beim Heizen (Ziel-Temperatur > 0).
 class _BowlHint extends ConsumerWidget {
   const _BowlHint();
 
@@ -302,16 +304,28 @@ class _BowlHint extends ConsumerWidget {
     if (status == null || !status.connected || status.readyToStart) {
       return const SizedBox.shrink();
     }
-    final text = switch ((status.bowlFitted, status.lidClosed)) {
-      (false, false) => l10n.checkBowlAndLid,
-      (false, true) => l10n.checkBowl,
+    final unrecognizedBowl = ref.watch(unrecognizedBowlProvider);
+    final draftTemp = ref.watch(
+      machineControllerProvider.select((d) => d.settings.temperature),
+    );
+    final heating = draftTemp > 0 || status.tempSet > 0;
+    final showBowl = !status.bowlFitted && (!unrecognizedBowl || heating);
+    final showLid = !status.lidClosed;
+    if (!showBowl && !showLid) return const SizedBox.shrink();
+    final text = switch ((showBowl, showLid)) {
+      (true, true) => l10n.checkBowlAndLid,
+      (true, false) => l10n.checkBowl,
       _ => l10n.checkLid,
     };
+    final detail = showBowl && unrecognizedBowl && heating
+        ? l10n.bowlHeatNeedsOriginal
+        : null;
     return Padding(
       padding: const EdgeInsets.only(top: Tokens.m),
       child: HintCard(
         icon: Icons.warning_amber_rounded,
         text: text,
+        detail: detail,
         emphasized: true,
       ),
     );

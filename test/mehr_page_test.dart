@@ -62,6 +62,7 @@ void main() {
       'Verbindung zum Rührlink',
       'Rührlink-Firmware',
       'Maschine neu koppeln',
+      'Schüssel ohne Erkennung',
       'Kochen & Rezepte',
       'Hinweise beim Kochen',
       'Rezepte sichern',

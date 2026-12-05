@@ -14,6 +14,7 @@ import '../../ui/widgets/smooth_countdown.dart';
 import '../../ui/widgets/speed_slider.dart';
 import '../assistenten/assistenten_section.dart';
 import '../hilfe/hilfe_themen.dart';
+import '../maschine/bowl_setting.dart';
 import '../maschine/live_status_band.dart';
 import '../mehr/compat_hints.dart';
 import '../waage/scale_sheet.dart';
@@ -206,11 +207,21 @@ class _SequencePanelState extends ConsumerState<_SequencePanel> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final needsUser =
-        seq.state == SequenceRunState.waitingStart ||
-        seq.state == SequenceRunState.paused;
-    final running = seq.state == SequenceRunState.running;
+    final unrecognizedBowl = ref.watch(unrecognizedBowlProvider);
     final status = ref.watch(applianceStatusProvider).value;
+    final lauf = ref.watch(letzterLaufProvider);
+    final heating = sequenceStepHasHeat(seq, status: status, lauf: lauf);
+    final bowlMissing =
+        seq.state == SequenceRunState.paused && seq.reason == 'bowl_missing';
+    final suppressBowlMissing = unrecognizedBowl && bowlMissing && !heating;
+    final bowlHeatDetail = unrecognizedBowl && bowlMissing && heating
+        ? l10n.bowlHeatNeedsOriginal
+        : null;
+    final needsUser =
+        !suppressBowlMissing &&
+        (seq.state == SequenceRunState.waitingStart ||
+            seq.state == SequenceRunState.paused);
+    final running = seq.state == SequenceRunState.running;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Tokens.l),
@@ -318,7 +329,7 @@ class _SequencePanelState extends ConsumerState<_SequencePanel> {
                     ),
                   ),
                 )
-              else
+              else if (!suppressBowlMissing)
                 Row(
                   children: [
                     Icon(
@@ -330,14 +341,31 @@ class _SequencePanelState extends ConsumerState<_SequencePanel> {
                     ),
                     const SizedBox(width: Tokens.m),
                     Expanded(
-                      child: Text(
-                        _message(l10n, seq),
-                        style: theme.textTheme.titleLarge,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _message(l10n, seq),
+                            style: theme.textTheme.titleLarge,
+                          ),
+                          if (bowlHeatDetail != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              bowlHeatDetail,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: needsUser
+                                    ? scheme.onTertiaryContainer
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ],
                 ),
-              const SizedBox(height: Tokens.l),
+              if (running || !suppressBowlMissing)
+                const SizedBox(height: Tokens.l),
               _StepDots(
                 step: seq.step,
                 of: seq.of,

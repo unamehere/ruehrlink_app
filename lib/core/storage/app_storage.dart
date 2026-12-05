@@ -154,6 +154,13 @@ class AppStorage {
   /// Hinweis „Karte fehlt/nicht lesbar“ weggetippt – für diese Speicherkennung + diesen Zustand (bf-002).
   String? get cardHintDismissed => _prefs.getString(_kCardHint);
   Future<void> setCardHintDismissed(String key) => _prefs.setString(_kCardHint, key);
+
+  static const _kUnrecognizedBowl = 'unrecognizedBowl';
+
+  /// Schüssel ohne Erkennung (z. B. Kunststoff-Nachbau, F49) – ab Werk aus.
+  bool get unrecognizedBowl => _prefs.getBool(_kUnrecognizedBowl) ?? false;
+  Future<void> setUnrecognizedBowl(bool on) =>
+      _prefs.setBool(_kUnrecognizedBowl, on);
 }
 
 /// Wird in `main.dart` mit der geladenen Instanz überschrieben.
