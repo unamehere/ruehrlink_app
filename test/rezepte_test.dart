@@ -540,6 +540,8 @@ void main() {
             expect(find.textContaining('Passt!'), findsOneWidget);
             await wiegen(scaleAdvanceDelay + const Duration(seconds: 1));
             expect(find.text('Zutat 2 von 2'), findsOneWidget);
+            // Auto-Tara der nächsten Zutat zu Ende laufen lassen (APP-S6)
+            await tester.pump(const Duration(seconds: 1));
           } else {
             await wiegen(const Duration(seconds: 6));
             expect(find.text('Zutat 1 von 2'), findsOneWidget);
