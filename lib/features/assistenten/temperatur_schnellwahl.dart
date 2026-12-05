@@ -10,9 +10,13 @@ import 'werte.dart';
 /// B5 / F19: Temperatur-Richtwerte („Anbraten 180 °C“) als kleiner Knopf im Temperatur-Regler,
 /// der ein Menü öffnet. Setzt nur den Entwurf – gesendet wird wie immer mit „An Maschine senden“.
 class TemperaturVorschlaege extends ConsumerWidget {
-  const TemperaturVorschlaege({super.key, required this.caps});
+  const TemperaturVorschlaege({super.key, required this.caps, this.onSelected});
 
   final ApplianceCaps caps;
+
+  /// Wird beim Wählen eines Vorschlags aufgerufen, bevor der Wert gesetzt wird –
+  /// auch wenn er dem aktuellen Entwurf entspricht (F42).
+  final VoidCallback? onSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,9 +31,13 @@ class TemperaturVorschlaege extends ConsumerWidget {
     return PopupMenuButton<int>(
       tooltip: l10n.tempPresetsTooltip,
       position: PopupMenuPosition.under,
-      onSelected: (grad) => ref
-          .read(machineControllerProvider.notifier)
-          .edit(waehleRichtwert(caps, s, grad)),
+      onSelected: (grad) {
+        onSelected?.call();
+        final aktuell = caps.clamp(ref.read(machineControllerProvider).settings);
+        ref
+            .read(machineControllerProvider.notifier)
+            .edit(waehleRichtwert(caps, aktuell, grad));
+      },
       itemBuilder: (context) => [
         for (final r in werte)
           CheckedPopupMenuItem<int>(

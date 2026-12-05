@@ -20,6 +20,7 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Behoben
 
+- Maschine-Tab: Ein Temperatur-Vorschlag beendet jetzt auch während einer laufenden Zahleneingabe das Eingabefeld und übernimmt den gewählten Wert – selbst wenn derselbe Vorschlag vorher schon eingestellt war (F42).
 - Einrichtung: Die Bildanleitung „Maschine koppeln“ zeigt jetzt den richtigen Ablauf – an der Maschine
   erst „Netzwerk ignorieren …“, nach dem Zurücksetzen dann „Connect …“ (vorher stand „Connect …“ einen
   Schritt zu früh).

@@ -103,4 +103,64 @@ void main() {
     expect(send().onPressed, isNotNull);
     await _close(tester);
   });
+
+  testWidgets('Temperatur-Vorschlag beendet laufende Direkteingabe (F42)', (
+    tester,
+  ) async {
+    await _openMaschine(tester, const Size(1280, 800));
+    FilledButton send() => tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Senden'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+
+    Future<void> waehleKochen() async {
+      await tester.tap(find.byTooltip('Temperatur-Vorschläge'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(
+        find.ancestor(
+          of: find.text('Kochen 100 °C'),
+          matching: find.byType(CheckedPopupMenuItem<int>),
+        ),
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    // 1. Vorschlag wählen → 100 °C
+    await waehleKochen();
+    expect(find.text('100 °C'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    // 2. Ins Feld tippen und ungültigen Wert eingeben → Senden gesperrt, Entwurf bleibt 100 °C
+    await tester.tap(find.text('100 °C'));
+    await tester.pump();
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '10');
+    await tester.pump();
+    expect(send().onPressed, isNull, reason: 'Senden bei ungültiger Eingabe gesperrt');
+
+    // 3. Denselben Vorschlag wieder wählen → Eingabe zu, Wert = 100 °C, Senden wieder aktiv
+    await waehleKochen();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('100 °C'), findsOneWidget);
+    expect(find.textContaining('Bitte 20–180 °C'), findsNothing);
+    expect(send().onPressed, isNotNull, reason: 'Senden nach Vorschlag wieder aktiv');
+
+    // 4. Auch bei gültigem anderen Wert im Feld übernimmt derselbe Vorschlag wieder 100 °C
+    await tester.tap(find.text('100 °C'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '75');
+    await tester.pump();
+    await waehleKochen();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('100 °C'), findsOneWidget);
+    expect(send().onPressed, isNotNull);
+
+    await _close(tester);
+  });
 }
