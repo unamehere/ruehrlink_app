@@ -1036,6 +1036,63 @@ void main() {
         await close(tester);
       },
     );
+
+    testWidgets(
+      'Editor: Werkzeugwahl nur mit Maschine, bestehende Rezepte bleiben heil (F46)',
+      (tester) async {
+        await open(tester, const Size(390, 844));
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).first),
+        );
+        // Pfannkuchen: Schritt 1 hat Werkzeug (Schneebesen) ohne Maschine, Schritt 3 hat Maschine.
+        final pfannkuchen = container
+            .read(recipeLibraryProvider)
+            .recipes
+            .values
+            .firstWhere((r) => r.title == 'Pfannkuchen');
+        container
+            .read(routerProvider)
+            .go('/rezepte/${pfannkuchen.id}/bearbeiten');
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+
+        // Nur Schritt 3 (mit Maschine) zeigt „Werkzeug“.
+        expect(find.text('Werkzeug'), findsOneWidget);
+
+        // Speichern ohne Maschine in Schritt 1 einzuschalten → Werkzeug wird dort nicht mitgeschrieben.
+        await tester.scrollUntilVisible(
+          find.text('Speichern'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text('Speichern'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        final gespeichert = container
+            .read(recipeLibraryProvider)
+            .recipes[pfannkuchen.id]!;
+        expect(gespeichert.steps.first.tool, isNull);
+        expect(gespeichert.steps.first.machine, isNull);
+
+        // Neues Rezept: Maschine aus → kein Werkzeug; einschalten → Werkzeug da; wieder aus → weg.
+        container.read(routerProvider).go('/rezepte/neu');
+        await settle(tester);
+        expect(find.text('Werkzeug'), findsNothing);
+        final schalter = find.widgetWithText(SwitchListTile, 'Maschine');
+        await tester.scrollUntilVisible(
+          schalter,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(schalter);
+        await settle(tester);
+        expect(find.text('Werkzeug'), findsOneWidget);
+        await tester.tap(schalter);
+        await settle(tester);
+        expect(find.text('Werkzeug'), findsNothing);
+        await close(tester);
+      },
+    );
   });
 }
 
