@@ -35,6 +35,9 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
   ab, sondern startet die Suche nach Rührlinks im WLAN sauber neu.
 - Update: Beim Aktualisieren von Firmware 0.6 auf 0.7 (Umstieg auf verschlüsselte Verbindung) erkennt die App
   den erfolgreichen Neustart jetzt zuverlässig, statt nach 90 Sekunden eine Zeitüberschreitung zu melden.
+- Update: Während eines Firmware-Updates lässt sich die Seite nicht mehr versehentlich über die Tableiste
+  schließen; defekte Dateien blockieren die Prüfung nicht mehr, und nach der Downgrade-Bestätigung wird noch
+  einmal geprüft, ob die Maschine inzwischen gestartet wurde.
 - Verbindung: Der automatische Umstieg auf die verschlüsselte Verbindung klappt jetzt auch nach einem kurzen
   WLAN-Aussetzer oder Rührlink-Neustart ohne App-Neustart.
 - Einrichtung: Die Bildanleitung „Maschine koppeln“ zeigt jetzt den richtigen Ablauf – an der Maschine

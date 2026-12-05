@@ -89,7 +89,7 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         FirmwareFileError.signature => l10n.updateFileSignature,
         FirmwareFileError.appTooOld => l10n.updateFileAppTooOld,
       });
-    } on Exception {
+    } on Object {
       _fail(l10n.updateFileInvalid);
     }
   }
@@ -120,6 +120,10 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         ),
       );
       if (ok != true || !mounted) return;
+      if (_machineBusy) {
+        setState(() => _error = l10n.updateBusy);
+        return;
+      }
     }
     setState(() {
       _phase = _Phase.uploading;
