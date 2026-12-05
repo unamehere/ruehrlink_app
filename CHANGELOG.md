@@ -71,6 +71,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
   einmal geprüft, ob die Maschine inzwischen gestartet wurde.
 - Verbindung: Der automatische Umstieg auf die verschlüsselte Verbindung klappt jetzt auch nach einem kurzen
   WLAN-Aussetzer oder Rührlink-Neustart ohne App-Neustart.
+- Aufheizen: Solange die Maschine noch aufheizt und ihre Zeit anhält, läuft die Restzeit in der App nicht mehr vorab herunter – stattdessen steht dezent „Heizt auf …“ dabei, bis die Maschine selbst zählt (F43).
+- Maschine-Tab: Ein Temperatur-Vorschlag beendet jetzt auch während einer laufenden Zahleneingabe das Eingabefeld und übernimmt den gewählten Wert – selbst wenn derselbe Vorschlag vorher schon eingestellt war (F42).
 - Einrichtung: Die Bildanleitung „Maschine koppeln“ zeigt jetzt den richtigen Ablauf – an der Maschine
   erst „Netzwerk ignorieren …“, nach dem Zurücksetzen dann „Connect …“ (vorher stand „Connect …“ einen
   Schritt zu früh).

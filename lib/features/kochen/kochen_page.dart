@@ -210,6 +210,7 @@ class _SequencePanelState extends ConsumerState<_SequencePanel> {
         seq.state == SequenceRunState.waitingStart ||
         seq.state == SequenceRunState.paused;
     final running = seq.state == SequenceRunState.running;
+    final status = ref.watch(applianceStatusProvider).value;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Tokens.l),
@@ -255,33 +256,65 @@ class _SequencePanelState extends ConsumerState<_SequencePanel> {
                     width: 180,
                     height: 180,
                     child: SmoothCountdown(
+                      key: ValueKey('${seq.name}/${seq.step}'),
                       seconds: seq.stepRemainingS,
                       running: running,
-                      builder: (context, left) => Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          TweenAnimationBuilder<double>(
-                            // Ring gleitet zwischen den Sekunden statt zu springen
-                            tween: Tween(end: _stepFraction(seq, left)),
-                            duration: const Duration(milliseconds: 900),
-                            builder: (context, v, _) =>
-                                CircularProgressIndicator(
-                                  value: v,
-                                  strokeWidth: 12,
-                                  strokeCap: StrokeCap.round,
-                                  color: Tokens.glow,
-                                  backgroundColor:
-                                      scheme.surfaceContainerHighest,
-                                ),
-                          ),
-                          Center(
-                            child: Text(
-                              formatDuration(left),
-                              style: theme.textTheme.displaySmall,
+                      builder: (context, left, counting) {
+                        final heatingUp = isHeatingUp(
+                          status,
+                          counting: counting,
+                          remaining: left,
+                        );
+                        return Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            TweenAnimationBuilder<double>(
+                              // Ring gleitet zwischen den Sekunden statt zu springen
+                              tween: Tween(end: _stepFraction(seq, left)),
+                              duration: const Duration(milliseconds: 900),
+                              builder: (context, v, _) =>
+                                  CircularProgressIndicator(
+                                    value: v,
+                                    strokeWidth: 12,
+                                    strokeCap: StrokeCap.round,
+                                    color: Tokens.glow,
+                                    backgroundColor:
+                                        scheme.surfaceContainerHighest,
+                                  ),
                             ),
-                          ),
-                        ],
-                      ),
+                            Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: Tokens.m,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        formatDuration(left),
+                                        style: theme.textTheme.displaySmall,
+                                      ),
+                                    ),
+                                    if (heatingUp) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        l10n.statusHeatingUp,
+                                        textAlign: TextAlign.center,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 )

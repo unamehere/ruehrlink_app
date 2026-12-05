@@ -2,11 +2,20 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Restzeit, die in der App flüssig jede Sekunde herunterzählt.
+import '../../core/models/models.dart';
+
+/// Restzeit, die in der App flüssig jede Sekunde herunterzählt – aber nur,
+/// solange die Maschine ihre Zeit selbst herunterzählt.
 ///
-/// Die Maschine meldet ihre Restzeit nicht exakt im Sekundentakt (mal 2 s Abstand, mal zwei Meldungen in
-/// einer Sekunde – Fehlerliste F13). Deshalb zählt die Anzeige selbst und gleicht sich mit der Maschine ab:
-/// Weicht die Meldung um 2 s oder mehr ab (z. B. neuer Schritt), wird sie übernommen.
+/// Zwei Eigenheiten der KCL95:
+/// - **Ungleichmäßiges Melden (F13):** `remainingTime` kommt nicht exakt im
+///   Sekundentakt (mal 2 s Abstand, mal zwei Meldungen in einer Sekunde).
+///   Deshalb zählt die Anzeige lokal mit und gleicht erst ab, wenn die Meldung
+///   um 2 s oder mehr abweicht.
+/// - **Aufheizen (F43):** Solange die Zieltemperatur noch nicht erreicht ist,
+///   hält die Maschine ihre Restzeit unverändert fest. Deshalb zählt die
+///   Anzeige erst nach einer gemeldeten Abnahme lokal los und hält wieder an,
+///   wenn länger als [stallTimeout] kein kleinerer Wert mehr kommt.
 class SmoothCountdown extends StatefulWidget {
   const SmoothCountdown({
     super.key,
@@ -15,72 +24,121 @@ class SmoothCountdown extends StatefulWidget {
     required this.builder,
   });
 
+  /// Nach so langer Zeit ohne gemeldete Abnahme gilt die Zeit der Maschine als
+  /// angehalten (z. B. beim Aufheizen) und die Anzeige bleibt auf dem gemeldeten Wert.
+  static const stallTimeout = Duration(seconds: 3);
+
+  /// Ab so vielen Grad unter Soll gilt ein laufender Heizschritt ohne laufende
+  /// Zeit als „Heizt auf …“ (vermeidet Flackern bei ±1–2 °C Fühlerschwankung).
+  static const heatingUpMinDeltaC = 3;
+
   /// Zuletzt von der Maschine gemeldete Restzeit.
   final int seconds;
 
   /// Nur während des Laufs wird lokal gezählt.
   final bool running;
-  final Widget Function(BuildContext context, int seconds) builder;
+
+  /// `counting`: `true`, solange die Maschine selbst herunterzählt; `false`,
+  /// wenn sie steht (nicht läuft, noch keine Abnahme oder Zeit angehalten).
+  final Widget Function(BuildContext context, int seconds, bool counting)
+      builder;
 
   @override
   State<SmoothCountdown> createState() => _SmoothCountdownState();
 }
 
+/// Ob die Maschine gerade für einen Heizschritt aufheizt und ihre Zeit deshalb
+/// noch steht (F43): Zieltemperatur gesetzt, Ist-Temperatur deutlich darunter,
+/// Maschine aktiv/heizt, Restzeit vorhanden und zählt noch nicht.
+bool isHeatingUp(
+  ApplianceStatus? status, {
+  required bool counting,
+  required int remaining,
+}) {
+  if (status == null || !status.connected || status.keepWarm) return false;
+  if (!(status.running || status.active || status.heating)) return false;
+  if (counting || remaining <= 0) return false;
+  if (status.tempSet <= 0) return false;
+  return status.tempSet - status.bowlTemp >= SmoothCountdown.heatingUpMinDeltaC;
+}
+
 class _SmoothCountdownState extends State<SmoothCountdown> {
-  late int _anchorValue = widget.seconds;
-  final _clock = Stopwatch()..start();
-  Timer? _timer;
+  late int _shown = widget.seconds;
+  bool _counting = false;
+  Timer? _tick;
+  Timer? _stall;
 
-  int get _local {
-    if (!widget.running) return widget.seconds;
-    final v = _anchorValue - _clock.elapsedMilliseconds ~/ 1000;
-    return v < 0 ? 0 : v;
+  void _stopTimers() {
+    _tick?.cancel();
+    _tick = null;
+    _stall?.cancel();
+    _stall = null;
   }
 
-  void _anchor(int value) {
-    _anchorValue = value;
-    _clock
-      ..reset()
-      ..start();
+  void _hold(int value) {
+    _stopTimers();
+    _counting = false;
+    _shown = value;
   }
 
-  void _updateTimer() {
-    if (widget.running && _timer == null) {
-      _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-        if (mounted) setState(() {});
-      });
-    } else if (!widget.running) {
-      _timer?.cancel();
-      _timer = null;
-    }
+  void _armStall() {
+    _stall?.cancel();
+    _stall = Timer(SmoothCountdown.stallTimeout, () {
+      if (!mounted) return;
+      setState(() => _hold(widget.seconds));
+    });
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _updateTimer();
+  void _startCounting(int value) {
+    _tick?.cancel();
+    _counting = true;
+    _shown = value;
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !_counting) return;
+      if (_shown > 0) setState(() => _shown--);
+    });
+    _armStall();
   }
 
   @override
   void didUpdateWidget(SmoothCountdown old) {
     super.didUpdateWidget(old);
-    if (widget.seconds != old.seconds || widget.running != old.running) {
-      final local = _local;
-      final diff = widget.seconds - local;
-      // ±1 s ist nur das ungleichmäßige Melden der Maschine – lokal weiterzählen, sonst springt es.
-      if (!widget.running || !old.running || diff.abs() >= 2) {
-        _anchor(widget.seconds);
-      }
+    if (!widget.running || !old.running) {
+      // Gestoppt oder gerade erst gestartet: auf dem gemeldeten Wert bleiben,
+      // bis die Maschine selbst eine Abnahme meldet (F43).
+      _hold(widget.seconds);
+      return;
     }
-    _updateTimer();
+    if (widget.seconds == old.seconds) return;
+    if (widget.seconds > old.seconds) {
+      // Zeit gestiegen (z. B. neuer Schritt): wieder warten, bis gezählt wird.
+      _hold(widget.seconds);
+      return;
+    }
+    // Maschine hat einen kleineren Wert gemeldet → sie zählt selbst.
+    if (widget.seconds <= 0) {
+      _hold(0);
+      return;
+    }
+    if (!_counting) {
+      _startCounting(widget.seconds);
+      return;
+    }
+    _armStall();
+    final diff = widget.seconds - _shown;
+    // ±1 s ist nur das ungleichmäßige Melden der Maschine (F13) – lokal weiterzählen, sonst springt es.
+    if (diff.abs() >= 2) {
+      _startCounting(widget.seconds);
+    }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _stopTimers();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _local);
+  Widget build(BuildContext context) =>
+      widget.builder(context, _shown, _counting);
 }

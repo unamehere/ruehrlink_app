@@ -91,11 +91,18 @@ class MaschinePage extends ConsumerWidget {
 }
 
 /// Regler + Senden – oder ein klarer Hinweis, warum gerade nicht.
-class _Controls extends ConsumerWidget {
+class _Controls extends ConsumerStatefulWidget {
   const _Controls();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Controls> createState() => _ControlsState();
+}
+
+class _ControlsState extends ConsumerState<_Controls> {
+  final _tempDial = ValueDialController();
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final info = ref.watch(bridgeInfoProvider);
     final caps = info.value?.readyCaps;
@@ -131,6 +138,7 @@ class _Controls extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ValueDial(
+          controller: _tempDial,
           label: l10n.dialTemperature,
           icon: Icons.thermostat_rounded,
           value: s.temperature == 0
@@ -157,7 +165,10 @@ class _Controls extends ConsumerWidget {
                 edit(s.copyWith(temperature: Regler.parseTemperature(caps, t))),
             onValidityChanged: (ok) => invalid.report('temp', valid: ok),
           ),
-          action: TemperaturVorschlaege(caps: caps),
+          action: TemperaturVorschlaege(
+            caps: caps,
+            onSelected: _tempDial.cancelEdit,
+          ),
         ),
         const SizedBox(height: Tokens.m),
         ValueDial(

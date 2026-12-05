@@ -4,6 +4,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/l10n.dart';
 import '../theme.dart';
 
+/// Steuert einen [ValueDial] von außen – z. B. um eine laufende Direkteingabe
+/// beim Wählen eines Vorschlags zu beenden (F42).
+class ValueDialController {
+  _ValueDialState? _state;
+
+  void _attach(_ValueDialState state) => _state = state;
+  void _detach(_ValueDialState state) {
+    if (_state == state) _state = null;
+  }
+
+  /// Beendet eine laufende Direkteingabe ohne Übernahme und meldet das Feld
+  /// wieder als gültig.
+  void cancelEdit() => _state?._cancelEdit();
+}
+
 /// Großer Regler für einen Maschinenwert: Beschriftung, großer Wert, − und +.
 /// Mit [editor] lässt sich der Wert antippen und direkt eintippen; „Fertig“
 /// auf der Tastatur übernimmt ihn. Ungültige Eingaben werden rot markiert und
@@ -22,6 +37,7 @@ class ValueDial extends StatefulWidget {
     this.icon,
     this.editor,
     this.action,
+    this.controller,
   });
 
   final String label;
@@ -35,6 +51,9 @@ class ValueDial extends StatefulWidget {
 
   /// Kleiner Zusatzknopf rechts in der Kopfzeile (über dem Plus), z. B. Temperatur-Vorschläge.
   final Widget? action;
+
+  /// Optionaler Controller, um eine laufende Direkteingabe von außen zu beenden.
+  final ValueDialController? controller;
 
   @override
   State<ValueDial> createState() => _ValueDialState();
@@ -96,6 +115,7 @@ class _ValueDialState extends State<ValueDial> {
   @override
   void initState() {
     super.initState();
+    widget.controller?._attach(this);
     _focus.addListener(() {
       // Fokus verloren (z. B. woanders getippt): gültige Eingabe übernehmen,
       // ungültige rot stehen lassen.
@@ -106,6 +126,10 @@ class _ValueDialState extends State<ValueDial> {
   @override
   void didUpdateWidget(ValueDial oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.controller != oldWidget.controller) {
+      oldWidget.controller?._detach(this);
+      widget.controller?._attach(this);
+    }
     if (oldWidget.editor != null && widget.editor == null) {
       _editing = false;
       _error = null;
@@ -131,6 +155,7 @@ class _ValueDialState extends State<ValueDial> {
       final cb = widget.editor?.onValidityChanged;
       if (cb != null) Future.microtask(() => cb(true));
     }
+    widget.controller?._detach(this);
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -168,18 +193,21 @@ class _ValueDialState extends State<ValueDial> {
     editor.onSubmit(_controller.text);
   }
 
+  void _cancelEdit() {
+    if (!_editing || !mounted) return;
+    _reportValidity(true);
+    setState(() {
+      _editing = false;
+      _error = null;
+    });
+    _focus.unfocus();
+  }
+
   /// − und + beenden eine laufende Eingabe ohne Übernahme.
   VoidCallback? _wrap(VoidCallback? action) => action == null
       ? null
       : () {
-          if (_editing) {
-            _reportValidity(true);
-            setState(() {
-              _editing = false;
-              _error = null;
-            });
-            _focus.unfocus();
-          }
+          _cancelEdit();
           action();
         };
 
