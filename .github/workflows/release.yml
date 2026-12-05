@@ -46,6 +46,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.50.0"
@@ -68,7 +69,9 @@ jobs:
           gh release download "fw-v$FW" -R unamehere/ruehrlink_esp -p "ruehrlink-$FW.rlfw" -D assets/firmware
       - run: flutter pub get
       - run: flutter analyze
+      # Testbuilds: Tests laufen nebenher in der CI (bzw. vor dem Merge), die APK wartet nicht darauf.
       - run: flutter test
+        if: github.ref_type == 'tag'
       - name: Release-Schlüssel bereitstellen
         env:
           KEYSTORE_B64: ${{ secrets.APP_KEYSTORE_B64 }}
@@ -86,7 +89,10 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > ~/.ruehrlink/app-signing.properties
       - name: APK bauen
-        run: flutter build apk --release --build-name "$V" --build-number "$BUILD" --dart-define=APP_VERSION="$V"
+        # Testbuilds nur für ARM64 (jedes aktuelle Handy) – deutlich schneller und kleiner; Releases für alle.
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then PLATFORMS=""; else PLATFORMS="--target-platform android-arm64"; fi
+          flutter build apk --release $PLATFORMS --build-name "$V" --build-number "$BUILD" --dart-define=APP_VERSION="$V"
       - name: Signatur prüfen
         run: |
           APK=build/app/outputs/flutter-apk/app-release.apk

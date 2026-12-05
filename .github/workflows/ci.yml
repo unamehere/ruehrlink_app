@@ -1,4 +1,5 @@
-# Prüf-Pipeline: analyze + Tests bei jedem Push und Pull Request (ohne Geheimnisse).
+# Prüf-Pipeline (ohne Geheimnisse): analyze bei jedem Push. Die volle Testsuite läuft auf development und main,
+# bei Pull Requests und beim manuellen Start (Actions → CI → Run workflow) – z. B. vor dem Merge eines Branches.
 name: CI
 
 on:
@@ -38,3 +39,4 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+        if: github.event_name != 'push' || github.ref == 'refs/heads/development' || github.ref == 'refs/heads/main'
