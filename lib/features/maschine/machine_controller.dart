@@ -23,15 +23,19 @@ class MachineDraft {
 }
 
 /// Eingabefelder, die gerade ungültig sind – solange wird nicht gesendet.
-final invalidInputsProvider = NotifierProvider<InvalidInputs, Set<String>>(
-  InvalidInputs.new,
-);
+final invalidInputsProvider =
+    NotifierProvider.autoDispose<InvalidInputs, Set<String>>(InvalidInputs.new);
 
 class InvalidInputs extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const {};
+  Set<String> build() {
+    // Werden die Regler bei Disconnect / fehlenden Caps abgebaut, alte Ungültig-Flags verwerfen.
+    ref.watch(bridgeInfoProvider.select((i) => i.value?.readyCaps != null));
+    return const {};
+  }
 
   void report(String field, {required bool valid}) {
+    if (!ref.mounted) return;
     if (valid == !state.contains(field)) return;
     state = valid ? ({...state}..remove(field)) : {...state, field};
   }

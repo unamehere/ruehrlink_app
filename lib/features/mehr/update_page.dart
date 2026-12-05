@@ -146,7 +146,7 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         FirmwareFileError.signature => l10n.updateFileSignature,
         FirmwareFileError.appTooOld => l10n.updateFileAppTooOld,
       });
-    } on Exception {
+    } on Object {
       _fail(l10n.updateFileInvalid);
     }
   }
@@ -177,6 +177,10 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         ),
       );
       if (ok != true || !mounted) return;
+      if (_machineBusy) {
+        setState(() => _error = l10n.updateBusy);
+        return;
+      }
     }
     setState(() {
       _phase = _Phase.uploading;
@@ -209,16 +213,18 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     }
     if (!mounted) return;
     setState(() => _phase = _Phase.restarting);
-    await _waitForRestart(api, v);
+    await _waitForRestart(v);
   }
 
   /// Nach dem Neustart fragen, bis der Rührlink wieder antwortet. Die erste Antwort
   /// bestätigt dort zugleich die neue Firmware.
-  Future<void> _waitForRestart(BridgeApi api, String expected) async {
+  Future<void> _waitForRestart(String expected) async {
     final l10n = context.l10n;
     await Future<void>.delayed(const Duration(seconds: 4));
     final deadline = DateTime.now().add(UpdatePage.restartTimeout);
     while (mounted && DateTime.now().isBefore(deadline)) {
+      // In jeder Runde frisch lesen: beim Umstieg von 0.6 auf 0.7 (TLS) wechselt der Provider die Instanz.
+      final api = ref.read(bridgeApiProvider);
       try {
         final info = await api.info();
         if (!mounted) return;
@@ -235,6 +241,7 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         await Future<void>.delayed(const Duration(seconds: 2));
       }
     }
+    if (!mounted) return;
     appEvents.add('update', 'Keine Antwort nach dem Neustart');
     _fail(l10n.updateNoAnswer);
   }

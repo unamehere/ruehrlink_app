@@ -60,10 +60,13 @@ class ScaleView extends ConsumerStatefulWidget {
   ConsumerState<ScaleView> createState() => _ScaleViewState();
 }
 
+enum _AutoTarePhase { pending, taring, waitingFreshReading, failed, ready }
+
 class _ScaleViewState extends ConsumerState<ScaleView> {
   late final Timer _tick;
   bool _taring = false;
-  bool _autoTared = false;
+  late _AutoTarePhase _autoTarePhase;
+  ScaleReading? _tareBaseline;
   bool _reached = false;
   bool _settled = false;
   Timer? _settle;
@@ -75,8 +78,22 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
   @override
   void initState() {
     super.initState();
+    _autoTarePhase = widget.autoTare
+        ? _AutoTarePhase.pending
+        : _AutoTarePhase.ready;
     // Neu zeichnen, damit „verbindet …“ erscheint, wenn keine Werte mehr kommen.
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void didUpdateWidget(ScaleView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.autoTare != widget.autoTare) {
+      _autoTarePhase = widget.autoTare
+          ? _AutoTarePhase.pending
+          : _AutoTarePhase.ready;
+      _tareBaseline = null;
+    }
   }
 
   @override
@@ -87,17 +104,49 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
     super.dispose();
   }
 
-  Future<void> _tare() async {
+  Future<void> _tare({bool auto = false}) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _taring = true);
+    final needsAutoTare = auto || _autoTarePhase != _AutoTarePhase.ready;
+    final before = ref.read(scaleProvider).value;
+    setState(() {
+      _taring = true;
+      if (needsAutoTare) _autoTarePhase = _AutoTarePhase.taring;
+    });
     try {
       await ref.read(bridgeApiProvider).tareScale();
       unawaited(HapticFeedback.selectionClick());
+      if (!mounted) return;
+      if (needsAutoTare) {
+        final current = ref.read(scaleProvider).value;
+        // Manchmal (Demo-Modus, schnelles WS) kommt der 0-g-Messwert schon während tareScale().
+        final gotZero =
+            current != null &&
+            !identical(current, before) &&
+            displayGrams(current.net) == 0;
+        setState(() {
+          _taring = false;
+          if (gotZero) {
+            _tareBaseline = null;
+            _autoTarePhase = _AutoTarePhase.ready;
+          } else {
+            _tareBaseline = current;
+            _autoTarePhase = _AutoTarePhase.waitingFreshReading;
+          }
+        });
+      } else {
+        setState(() => _taring = false);
+      }
     } on BridgeException {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.scaleTareFailed)));
-    } finally {
-      if (mounted) setState(() => _taring = false);
+      if (!auto) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.scaleTareFailed)));
+      }
+      if (mounted) {
+        setState(() {
+          _taring = false;
+          if (needsAutoTare) _autoTarePhase = _AutoTarePhase.failed;
+        });
+      }
     }
   }
 
@@ -131,16 +180,28 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
     final canTare =
         ref.watch(bridgeInfoProvider).value?.has('scale.tare') ?? true;
 
-    if (widget.autoTare && canTare && live && !_autoTared) {
-      _autoTared = true;
+    if (widget.autoTare &&
+        canTare &&
+        live &&
+        _autoTarePhase == _AutoTarePhase.pending) {
+      _autoTarePhase = _AutoTarePhase.taring;
       // nach dem Bauen, nicht währenddessen (setState in _tare)
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_tare());
+        if (mounted && _autoTarePhase == _AutoTarePhase.taring) {
+          unawaited(_tare(auto: true));
+        }
       });
     }
-    // Erst nach der Auto-Tara bewerten, sonst zählt der Schüsselinhalt mit.
-    final settled = !widget.autoTare || !canTare || (_autoTared && !_taring);
-    final zone = net != null && target != null && settled
+    if (_autoTarePhase == _AutoTarePhase.waitingFreshReading &&
+        live &&
+        !identical(reading, _tareBaseline)) {
+      _autoTarePhase = _AutoTarePhase.ready;
+      _tareBaseline = null;
+    }
+    // Erst nach erfolgreicher Auto-Tara und frischem Messwert bewerten, sonst zählt der Schüsselinhalt mit.
+    final tareReady =
+        !widget.autoTare || !canTare || _autoTarePhase == _AutoTarePhase.ready;
+    final zone = net != null && target != null && tareReady
         ? scaleZone(net, target)
         : null;
     if (zone == ScaleZone.onTarget && _lastZone != ScaleZone.onTarget) {
@@ -196,9 +257,21 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
       ScaleZone.over => scheme.error,
     };
 
+    final tareFailed =
+        widget.autoTare && canTare && _autoTarePhase == _AutoTarePhase.failed;
+    final taringAuto =
+        widget.autoTare &&
+        canTare &&
+        (_autoTarePhase == _AutoTarePhase.taring ||
+            _autoTarePhase == _AutoTarePhase.waitingFreshReading);
+
     final String hint;
     if (!connected) {
       hint = l10n.scaleNotConnected;
+    } else if (tareFailed) {
+      hint = l10n.scaleAutoTareFailed;
+    } else if (taringAuto) {
+      hint = l10n.scaleTaring;
     } else if (net == null || (target != null && zone == null)) {
       hint = l10n.scaleWaiting;
     } else if (target == null) {
@@ -213,7 +286,7 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
     }
 
     final number = Text(
-      net == null ? '–' : l10n.scaleGrams(displayGrams(net)),
+      net == null || taringAuto ? '–' : l10n.scaleGrams(displayGrams(net)),
       style: theme.textTheme.displayMedium?.copyWith(
         fontWeight: FontWeight.w600,
         fontFeatures: const [FontFeature.tabularFigures()],
@@ -242,7 +315,7 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
                 CircularProgressIndicator(
                   value: target == null
                       ? (net == null ? 0 : 1)
-                      : scaleProgress(net ?? 0, target),
+                      : (!tareReady ? 0 : scaleProgress(net ?? 0, target)),
                   strokeWidth: 16,
                   strokeCap: StrokeCap.round,
                   color: target == null
@@ -282,16 +355,20 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
               hint,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
-                color: zone == null ? scheme.onSurfaceVariant : color,
+                color: tareFailed
+                    ? scheme.error
+                    : zone == null
+                    ? scheme.onSurfaceVariant
+                    : color,
                 fontWeight: zone == ScaleZone.onTarget ? FontWeight.w600 : null,
               ),
             ),
           ),
         const SizedBox(height: Tokens.m),
         BigButton(
-          label: l10n.scaleTare,
+          label: tareFailed ? l10n.scaleTareRetry : l10n.scaleTare,
           icon: Icons.exposure_zero_rounded,
-          kind: BigButtonKind.secondary,
+          kind: tareFailed ? BigButtonKind.primary : BigButtonKind.secondary,
           busy: _taring,
           onPressed: live && canTare ? _tare : null,
         ),

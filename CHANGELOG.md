@@ -32,6 +32,10 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 - Die App spricht mit einem Rührlink ab 0.7 nur noch **verschlüsselt** und prüft dabei, dass es wirklich der
   gekoppelte Rührlink ist. Schon gekoppelte Handys stellen von selbst um – neu koppeln ist nicht nötig.
 - Der Zugangsschlüssel liegt im geschützten Schlüsselspeicher des Handys (Android-Keystore).
+- Android-Auto-Backup und Geräteübertragung sind abgeschaltet – App-Daten (Zugangsschlüssel, Einstellungen,
+  Rezepte) bleiben auf dem Gerät und landen nicht in Cloud-Backups.
+- Bluetooth-Einrichtung: Veraltete Sicherheitsstufe ohne fortlaufenden Nonce-Zähler (`sec_patch_ver` < 1) wird
+  abgelehnt.
 
 ### Neu
 
@@ -51,6 +55,22 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 - Kochen: Die Programmkacheln laufen auf schmalen Handys (360 dp) nicht mehr ein paar Pixel über den
   Rand.
+- Maschine: Eine ungültige Direkteingabe bei Temperatur oder Zeit blockiert „Senden“ nach einem
+  Verbindungsabbruch, Tab-Wechsel oder Temperatur-Vorschlag nicht mehr dauerhaft.
+- Waage im Kochmodus: Nach dem Wechsel zur nächsten Zutat wartet die Anzeige jetzt zuverlässig auf die
+  erfolgreiche automatische Tara und einen frischen Messwert – das Gewicht der vorherigen Zutat löst keinen
+  falschen Haken mehr aus; schlägt Tara fehl, lässt sie sich direkt erneut versuchen.
+- Kochmodus: Schlägt der Stopp-Knopf fehl (z. B. Rührlink kurz nicht erreichbar), zeigt die App jetzt den
+  Hinweis „Stopp fehlgeschlagen“ statt den Fehler still zu verschlucken.
+- Verbindung: Nach dem Abbrechen oder Fehlschlagen einer WLAN-Kopplung stürzt die Verbindungsseite nicht mehr
+  ab, sondern startet die Suche nach Rührlinks im WLAN sauber neu.
+- Update: Beim Aktualisieren von Firmware 0.6 auf 0.7 (Umstieg auf verschlüsselte Verbindung) erkennt die App
+  den erfolgreichen Neustart jetzt zuverlässig, statt nach 90 Sekunden eine Zeitüberschreitung zu melden.
+- Update: Während eines Firmware-Updates lässt sich die Seite nicht mehr versehentlich über die Tableiste
+  schließen; defekte Dateien blockieren die Prüfung nicht mehr, und nach der Downgrade-Bestätigung wird noch
+  einmal geprüft, ob die Maschine inzwischen gestartet wurde.
+- Verbindung: Der automatische Umstieg auf die verschlüsselte Verbindung klappt jetzt auch nach einem kurzen
+  WLAN-Aussetzer oder Rührlink-Neustart ohne App-Neustart.
 - Einrichtung: Die Bildanleitung „Maschine koppeln“ zeigt jetzt den richtigen Ablauf – an der Maschine
   erst „Netzwerk ignorieren …“, nach dem Zurücksetzen dann „Connect …“ (vorher stand „Connect …“ einen
   Schritt zu früh).

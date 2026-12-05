@@ -46,7 +46,7 @@ class BridgeTargetNotifier extends Notifier<BridgeTarget> {
     _upgrading = true;
     try {
       final up = await ref.read(tlsUpgradeProvider)(current);
-      if (up != null && identical(state, current)) await select(up);
+      if (ref.mounted && up != null && identical(state, current)) await select(up);
     } finally {
       _upgrading = false;
     }
@@ -77,7 +77,7 @@ final bridgeApiProvider = Provider<BridgeApi>((ref) {
     final NetworkTarget t => HttpBridgeApi(
       t,
       tlsProbe: ref.read(tlsProbeProvider),
-      onTlsAvailable: () => ref.read(bridgeTargetProvider.notifier).tryTlsUpgrade(),
+      onTlsAvailable: () => unawaited(ref.read(bridgeTargetProvider.notifier).tryTlsUpgrade()),
     ),
   };
   ref.onDispose(api.close);

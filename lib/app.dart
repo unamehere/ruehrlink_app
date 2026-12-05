@@ -223,6 +223,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'update',
+                    parentNavigatorKey: _rootNavigator,
                     builder: (context, state) => const UpdatePage(),
                   ),
                   GoRoute(

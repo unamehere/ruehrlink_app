@@ -22,6 +22,11 @@ import '../../ui/widgets/hint_card.dart';
 import '../einrichtung/setup_controller.dart';
 import 'storage_row.dart';
 
+final _discoveredBridgesProvider =
+    StreamProvider.autoDispose<List<DiscoveredBridge>>(
+      (ref) => ref.watch(bridgeDiscoveryProvider).scan(),
+    );
+
 /// Brücke wählen: Demo-Modus, im WLAN gefunden (mDNS) oder IP von Hand.
 /// Bei einer echten Brücke folgt die Kopplung aus api.md: Anfrage stellen, ein
 /// schon gekoppeltes Handy bestätigt (im Entwicklermodus auch die BOOT-Taste).
@@ -36,9 +41,6 @@ class VerbindungPage extends ConsumerStatefulWidget {
 }
 
 class _VerbindungPageState extends ConsumerState<VerbindungPage> {
-  late final Stream<List<DiscoveredBridge>> _found = ref
-      .read(bridgeDiscoveryProvider)
-      .scan();
   final _host = TextEditingController();
   NetworkTarget? _pairing;
   String? _error;
@@ -245,16 +247,16 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
           children: [
             Text(l10n.connectionFound, style: theme.textTheme.titleMedium),
             const SizedBox(height: Tokens.s),
-            StreamBuilder(
-              stream: _found,
-              builder: (context, snap) {
-                if (snap.hasError) {
+            Consumer(
+              builder: (context, ref, _) {
+                final found = ref.watch(_discoveredBridgesProvider);
+                if (found.hasError) {
                   return Text(
                     l10n.connectionDiscoveryFailed,
                     style: theme.textTheme.bodyLarge,
                   );
                 }
-                final bridges = snap.data ?? const <DiscoveredBridge>[];
+                final bridges = found.value ?? const <DiscoveredBridge>[];
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

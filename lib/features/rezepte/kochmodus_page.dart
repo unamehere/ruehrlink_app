@@ -1084,7 +1084,13 @@ class _MachinePanel extends ConsumerWidget {
         const SizedBox(height: Tokens.m),
         BigButton.stop(
           label: l10n.seqAbort,
-          onPressed: () => ref.read(sequenceControllerProvider).abort(),
+          onPressed: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            final ok = await ref.read(sequenceControllerProvider).abort();
+            if (!ok) {
+              messenger.showSnackBar(SnackBar(content: Text(l10n.stopFailed)));
+            }
+          },
         ),
       ]);
     } else {

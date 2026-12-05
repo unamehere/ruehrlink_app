@@ -30,7 +30,9 @@ class HttpBridgeApi implements BridgeApi {
     http.Client? client,
     this.tlsProbe,
     this.onTlsAvailable,
-  }) {
+    this.plainCheckTtl = _defaultPlainCheckTtl,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now {
     final sha = target.tlsSha256;
     if (client == null && target.secure && sha != null) {
       _io = pinnedHttpClient(sha, connectionTimeout: _timeout, onMismatch: () => _identityMismatch = true);
@@ -40,19 +42,52 @@ class HttpBridgeApi implements BridgeApi {
 
   final Future<String?> Function(String host)? tlsProbe;
   final void Function()? onTlsAvailable;
+  final Duration plainCheckTtl;
+  final DateTime Function() _now;
   Future<void>? _plainCheck;
+  DateTime? _plainAllowedUntil;
+
+  static const _defaultPlainCheckTtl = Duration(seconds: 30);
+
+  void _invalidatePlainCheck() {
+    _plainCheck = null;
+    _plainAllowedUntil = null;
+  }
 
   /// Darf diese (unverschlüsselte) Verbindung den Token schicken? Nein, wenn die Box TLS spricht.
+  ///
+  /// Negative Ergebnisse (`null`) werden nur kurz gecacht, Fehler gar nicht – nach einem kurzen
+  /// WLAN-Haken oder Box-Neustart auf 0.7 geht der Token so nicht dauerhaft im Klartext raus, und
+  /// die Instanz blockiert nicht bis zum App-Neustart.
   Future<void> _ensurePlainAllowed() {
     final probe = tlsProbe;
     if (target.secure || target.token == null || probe == null) return Future.value();
-    return _plainCheck ??= () async {
-      if (await probe(target.host) != null) {
-        appEvents.add('verbindung', 'Rührlink spricht TLS – stelle um, nichts unverschlüsselt');
-        onTlsAvailable?.call();
-        throw const BridgeException(BridgeErrorKind.unreachable);
+    final until = _plainAllowedUntil;
+    if (until != null && _now().isBefore(until)) return Future.value();
+    final running = _plainCheck;
+    if (running != null) return running;
+    late final Future<void> check;
+    check = () async {
+      try {
+        if (await probe(target.host) != null) {
+          appEvents.add('verbindung', 'Rührlink spricht TLS – stelle um, nichts unverschlüsselt');
+          if (!_closed) onTlsAvailable?.call();
+          throw const BridgeException(BridgeErrorKind.unreachable);
+        }
+        _plainAllowedUntil = _now().add(plainCheckTtl);
+      } finally {
+        if (identical(_plainCheck, check)) _plainCheck = null;
       }
     }();
+    _plainCheck = check;
+    return check;
+  }
+
+  Never _handleTlsRequired() {
+    _invalidatePlainCheck();
+    appEvents.add('verbindung', 'Rührlink verlangt TLS – stelle um');
+    if (!_closed) onTlsAvailable?.call();
+    throw const BridgeException(BridgeErrorKind.unreachable);
   }
 
   final NetworkTarget target;
@@ -122,6 +157,7 @@ class HttpBridgeApi implements BridgeApi {
       if (pass.contains(response.statusCode)) return response;
       return switch (response.statusCode) {
         >= 200 && < 300 => response,
+        403 when !target.secure && _errorCode(response) == 'tls' => _handleTlsRequired(),
         401 || 403 => throw BridgeException(
           BridgeErrorKind.unauthorized,
           response.statusCode,
@@ -142,6 +178,7 @@ class HttpBridgeApi implements BridgeApi {
       rethrow;
     } on Exception catch (e) {
       if (_identityMismatch) throw _identityError(method, path);
+      if (!target.secure) _invalidatePlainCheck();
       // SocketException, TimeoutException, ClientException …
       appEvents.add(
         'api',
@@ -394,15 +431,18 @@ class HttpBridgeApi implements BridgeApi {
       final res = await req.close().timeout(const Duration(seconds: 30));
       final body = await utf8.decodeStream(res);
       if (res.statusCode >= 200 && res.statusCode < 300) return;
-      if (res.statusCode == 401 || res.statusCode == 403) {
-        throw BridgeException(BridgeErrorKind.unauthorized, res.statusCode);
-      }
       String? code;
       try {
         final e = readMap(jsonDecode(body))['error'];
         code = e is String ? e : null;
       } on FormatException {
         code = null;
+      }
+      if (res.statusCode == 403 && !target.secure && code == 'tls') {
+        _handleTlsRequired();
+      }
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        throw BridgeException(BridgeErrorKind.unauthorized, res.statusCode);
       }
       throw BridgeException(
         res.statusCode < 500
@@ -415,6 +455,7 @@ class HttpBridgeApi implements BridgeApi {
       rethrow;
     } on Exception {
       if (mismatch) throw _identityError('POST', 'ota');
+      if (!target.secure) _invalidatePlainCheck();
       throw const BridgeException(BridgeErrorKind.unreachable);
     } finally {
       client.close(force: true);
@@ -427,7 +468,13 @@ class HttpBridgeApi implements BridgeApi {
   void _connect() {
     if (_closed || _channel != null) return;
     if (!target.secure && target.token != null && tlsProbe != null) {
-      _ensurePlainAllowed().then((_) => _openChannel(), onError: (Object _) {});
+      _ensurePlainAllowed().then(
+        (_) {
+          if (_closed || !_events.hasListener) return;
+          _openChannel();
+        },
+        onError: (Object _) => _scheduleReconnect(),
+      );
       return;
     }
     _openChannel();
@@ -477,6 +524,7 @@ class HttpBridgeApi implements BridgeApi {
   }
 
   void _scheduleReconnect() {
+    _invalidatePlainCheck();
     _dropChannel();
     _setOnline(false);
     if (_closed || !_events.hasListener) return;
@@ -493,6 +541,7 @@ class HttpBridgeApi implements BridgeApi {
 
   @override
   void reconnect() {
+    _invalidatePlainCheck();
     if (_closed || !_events.hasListener) return;
     _reconnect?.cancel();
     _dropChannel();

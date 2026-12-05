@@ -22,7 +22,11 @@ class Sec2Session {
     this.patchVersion = 1,
     SrpClient? srp,
   }) : _srp = srp ?? SrpClient(username: username, password: pop),
-       _username = username;
+       _username = username {
+    if (patchVersion < 1) {
+      throw ArgumentError.value(patchVersion, 'patchVersion', 'muss >= 1 sein');
+    }
+  }
 
   final int patchVersion;
   final SrpClient _srp;
@@ -119,7 +123,11 @@ class Sec2Session {
   }) : _srp = SrpClient(username: '', password: ''),
        _username = '',
        _key = key,
-       _nonce = Uint8List.fromList(nonce);
+       _nonce = Uint8List.fromList(nonce) {
+    if (patchVersion < 1) {
+      throw ArgumentError.value(patchVersion, 'patchVersion', 'muss >= 1 sein');
+    }
+  }
 
   Uint8List encrypt(Uint8List plain) => _crypt(true, plain);
 
@@ -139,7 +147,7 @@ class Sec2Session {
     } on InvalidCipherTextException {
       throw const Sec2Exception('Entschlüsselung fehlgeschlagen');
     }
-    if (patchVersion >= 1) _incrementNonce(nonce);
+    _incrementNonce(nonce);
     return out;
   }
 

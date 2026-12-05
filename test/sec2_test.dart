@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ruehrlink/core/provisioning/ble_bridge_provisioning.dart';
+import 'package:ruehrlink/core/provisioning/bridge_provisioning.dart';
 import 'package:ruehrlink/core/provisioning/sec2/protobuf.dart';
 import 'package:ruehrlink/core/provisioning/sec2/sec2_session.dart';
 import 'package:ruehrlink/core/provisioning/sec2/srp6a.dart';
@@ -189,5 +191,47 @@ void main() {
       () => bad.decrypt(Uint8List.fromList(out)..[0] ^= 1),
       throwsA(isA<Sec2Exception>()),
     );
+  });
+
+  group('SEC2-Härtung (APP-S1)', () {
+    test('Sec2Session lehnt patchVersion < 1 ab', () {
+      expect(
+        () => Sec2Session(username: 'u', pop: 'p', patchVersion: 0),
+        throwsArgumentError,
+      );
+      expect(
+        () => Sec2Session.established(Uint8List(32), Uint8List(12), patchVersion: 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('parseProtoVer lehnt sec_patch_ver < 1 und falsche sec_ver ab', () {
+      expect(
+        BleBridgeProvisioning.parseProtoVer('{"prov":{"sec_ver":2,"sec_patch_ver":1}}'),
+        1,
+      );
+      // Fehlendes sec_patch_ver fällt auf 1 zurück, nicht auf 0.
+      expect(
+        BleBridgeProvisioning.parseProtoVer('{"prov":{"sec_ver":2}}'),
+        1,
+      );
+      expect(
+        () => BleBridgeProvisioning.parseProtoVer('{"prov":{"sec_ver":2,"sec_patch_ver":0}}'),
+        throwsA(isA<ProvisioningException>()),
+      );
+      expect(
+        () => BleBridgeProvisioning.parseProtoVer('{"prov":{"sec_ver":2,"sec_patch_ver":-1}}'),
+        throwsA(isA<ProvisioningException>()),
+      );
+      expect(
+        () => BleBridgeProvisioning.parseProtoVer('{"prov":{"sec_ver":1,"sec_patch_ver":1}}'),
+        throwsA(isA<ProvisioningException>()),
+      );
+      // Unlesbares JSON wirft FormatException (connect() fängt das ab und nimmt Patch 1).
+      expect(
+        () => BleBridgeProvisioning.parseProtoVer('kaputt'),
+        throwsFormatException,
+      );
+    });
   });
 }

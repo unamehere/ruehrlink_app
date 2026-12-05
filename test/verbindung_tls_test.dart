@@ -1,4 +1,5 @@
 // feat-001 (AC3, AC7): Mehr → Verbindung zeigt, ob verschlüsselt; falsche Kennung → Hinweis, kein Verbinden.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
@@ -21,7 +22,37 @@ class _KeineSuche implements BridgeDiscovery {
   Stream<List<DiscoveredBridge>> scan() => const Stream.empty();
 }
 
-Future<void> _zeige(WidgetTester tester, NetworkTarget ziel, {Object? infoFehler}) async {
+/// Single-Subscription-Stream wie bei BonsoirBridgeDiscovery – ein erneutes
+/// listen() auf derselben Stream-Instanz wirft StateError.
+class _EinzelScan implements BridgeDiscovery {
+  int scans = 0;
+  final List<StreamController<List<DiscoveredBridge>>> _controllers = [];
+
+  @override
+  Stream<List<DiscoveredBridge>> scan() {
+    scans++;
+    final c = StreamController<List<DiscoveredBridge>>();
+    _controllers.add(c);
+    c.add(const [
+      DiscoveredBridge(id: 'rl', name: 'Rührlink Küche', host: '192.168.178.82', port: 80),
+    ]);
+    return c.stream;
+  }
+
+  void close() {
+    for (final c in _controllers) {
+      unawaited(c.close());
+    }
+  }
+}
+
+Future<void> _zeige(
+  WidgetTester tester,
+  NetworkTarget ziel, {
+  Object? infoFehler,
+  BridgeDiscovery? discovery,
+  Future<String?> Function(String host)? tlsProbe,
+}) async {
   tester.view
     ..physicalSize = const Size(360, 780)
     ..devicePixelRatio = 1;
@@ -34,9 +65,9 @@ Future<void> _zeige(WidgetTester tester, NetworkTarget ziel, {Object? infoFehler
     ProviderScope(
       overrides: [
         appStorageProvider.overrideWithValue(storage),
-        bridgeDiscoveryProvider.overrideWithValue(_KeineSuche()),
+        bridgeDiscoveryProvider.overrideWithValue(discovery ?? _KeineSuche()),
         tlsUpgradeProvider.overrideWithValue((_) async => null),
-        tlsProbeProvider.overrideWithValue((_) async => null),
+        tlsProbeProvider.overrideWithValue(tlsProbe ?? (_) async => null),
         bridgeInfoProvider.overrideWith(
           (ref) async => infoFehler == null ? const BridgeInfo(id: 'rl', name: 'Rührlink', fw: '0.7.0', api: 2) : throw infoFehler,
         ),
@@ -81,5 +112,35 @@ void main() {
     expect(find.textContaining('anderen Kennung'), findsOneWidget);
     expect(find.text('Mit Code vom Etikett koppeln'), findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Kopplung abbrechen startet Suche neu ohne Stream-Fehler (APP-S7)', (tester) async {
+    final scan = _EinzelScan();
+    addTearDown(scan.close);
+    final probeWartet = Completer<String?>();
+    await _zeige(
+      tester,
+      ziel.withTls(8443, 'a' * 64),
+      discovery: scan,
+      tlsProbe: (_) => probeWartet.future,
+    );
+    expect(scan.scans, 1);
+    expect(find.text('Rührlink Küche'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Rührlink Küche'));
+    await tester.tap(find.text('Rührlink Küche'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    // Kopplungs-Ansicht ist offen, Scan-Stream abgebaut.
+    expect(find.text('Zurück'), findsOneWidget);
+
+    await tester.tap(find.text('Zurück'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(tester.takeException(), isNull);
+    expect(scan.scans, 2);
+    expect(find.text('Rührlink Küche'), findsOneWidget);
+    probeWartet.complete(null);
   });
 }
