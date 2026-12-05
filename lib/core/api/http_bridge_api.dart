@@ -232,15 +232,18 @@ class HttpBridgeApi implements BridgeApi {
   Future<void> stop() => _send('POST', 'machine/stop');
 
   @override
-  Future<SequenceState> startSequence(Program program) async =>
-      SequenceState.fromJson(
-        _decode(
-          await _send('POST', 'sequence/start', {
-            'name': program.name,
-            'steps': [for (final s in program.steps) s.toJson()],
-          }),
-        ),
-      );
+  Future<SequenceState> startSequence(
+    Program program, {
+    bool bowlCheck = true,
+  }) async => SequenceState.fromJson(
+    _decode(
+      await _send('POST', 'sequence/start', {
+        'name': program.name,
+        'steps': [for (final s in program.steps) s.toJson()],
+        if (!bowlCheck) 'bowlCheck': false,
+      }),
+    ),
+  );
 
   @override
   Future<void> abortSequence() => _send('POST', 'sequence/abort');

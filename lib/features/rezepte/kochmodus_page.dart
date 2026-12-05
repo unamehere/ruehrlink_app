@@ -23,6 +23,7 @@ import '../assistenten/sicherheit.dart';
 import '../hilfe/hilfe_themen.dart';
 import '../kochen/nachstellen.dart';
 import '../kochen/programs.dart';
+import '../maschine/bowl_setting.dart';
 import '../waage/scale_sheet.dart';
 import 'recipe_library.dart';
 import 'weigh_step_slot.dart';
@@ -1252,7 +1253,7 @@ class _MachinePanelState extends ConsumerState<_MachinePanel> {
 
     if (seq != null && seq.active) {
       children.addAll([
-        _SeqStatus(seq: seq),
+        _SeqStatus(seq: seq, phasen: phasen),
         const SizedBox(height: Tokens.m),
         BigButton.stop(
           label: l10n.seqAbort,
@@ -1462,16 +1463,17 @@ class _BigValue extends StatelessWidget {
 
 /// Zustand des laufenden Programms in einer Zeile bzw. mit Restzeit.
 class _SeqStatus extends ConsumerWidget {
-  const _SeqStatus({required this.seq});
+  const _SeqStatus({required this.seq, required this.phasen});
 
   final SequenceState seq;
+  final List<MachineSettings> phasen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final status = ref.watch(applianceStatusProvider).value;
     if (seq.state == SequenceRunState.running) {
-      final status = ref.watch(applianceStatusProvider).value;
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(Tokens.m),
@@ -1508,6 +1510,21 @@ class _SeqStatus extends ConsumerWidget {
         ),
       );
     }
+    final unrecognizedBowl = ref.watch(unrecognizedBowlProvider);
+    final lauf = ref.watch(letzterLaufProvider);
+    final heating = lauf != null && lauf.passt(seq)
+        ? sequenceStepHasHeat(seq, status: status, lauf: lauf)
+        : (phasen.isNotEmpty &&
+              seq.of == phasen.length &&
+              seq.step >= 1 &&
+              seq.step <= phasen.length)
+        ? phasen[seq.step - 1].temperature > 0
+        : (status?.tempSet ?? 0) > 0;
+    final bowlMissing =
+        seq.state == SequenceRunState.paused && seq.reason == 'bowl_missing';
+    if (unrecognizedBowl && bowlMissing && !heating) {
+      return const SizedBox.shrink();
+    }
     final text = switch ((seq.state, seq.reason)) {
       (SequenceRunState.waitingStart, _) => l10n.seqPressStart,
       (SequenceRunState.paused, 'lid_open') => l10n.seqLidOpen,
@@ -1520,6 +1537,9 @@ class _SeqStatus extends ConsumerWidget {
           ? Icons.touch_app_rounded
           : Icons.pause_circle_rounded,
       text: text,
+      detail: unrecognizedBowl && bowlMissing && heating
+          ? l10n.bowlHeatNeedsOriginal
+          : null,
       emphasized: true,
     );
   }

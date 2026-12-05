@@ -7,6 +7,7 @@ import '../../core/api/bridge_providers.dart';
 import '../../core/event_log.dart';
 import '../../core/models/models.dart';
 import '../../l10n/l10n.dart';
+import '../maschine/bowl_setting.dart';
 import 'nachstellen.dart';
 
 /// Stand des Programms auf der Brücke: `GET /sequence`, dann jede `seq`-Nachricht.
@@ -27,11 +28,17 @@ final sequenceProvider = StreamProvider<SequenceState>((ref) {
   var abfrage =
       0; // nur die neueste Abfrage zählt; eine seq-Nachricht ist immer neuer
   DateTime? nachgefragt;
+  var ignoreBowl = ref.read(unrecognizedBowlProvider);
 
   void zeigen() {
     final b = box;
     if (b == null || out.isClosed) return;
-    final s = sequenceMitMaschine(b, maschine, vorher: shown);
+    final s = sequenceMitMaschine(
+      b,
+      maschine,
+      vorher: shown,
+      bowlCheck: !ignoreBowl,
+    );
     final alt = shown;
     if (alt != null && _gleich(alt, s)) return;
     if (alt == null || alt.state != s.state || alt.step != s.step) {
@@ -76,7 +83,7 @@ final sequenceProvider = StreamProvider<SequenceState>((ref) {
         // Box wartet noch, Maschine läuft schon: Stand nachfragen (höchstens alle 3 s)
         final now = DateTime.now();
         if (box?.state == SequenceRunState.waitingStart &&
-            maschineLaeuft(status) &&
+            maschineLaeuft(status, bowlCheck: !ignoreBowl) &&
             (nachgefragt == null ||
                 now.difference(nachgefragt!) > const Duration(seconds: 3))) {
           nachgefragt = now;
@@ -87,6 +94,10 @@ final sequenceProvider = StreamProvider<SequenceState>((ref) {
         unawaited(holen('Neu verbunden'));
       default:
     }
+  });
+  ref.listen(unrecognizedBowlProvider, (_, next) {
+    ignoreBowl = next;
+    zeigen();
   });
   unawaited(holen(''));
   // Solange ein Programm läuft, regelmäßig abgleichen: gehen Nachrichten der Box verloren (z. B. knapper
@@ -116,12 +127,13 @@ bool _gleich(SequenceState a, SequenceState b) =>
     a.programId == b.programId;
 
 /// Dreht die Maschine laut Status gerade ein Programm (Motor an, Restzeit läuft)?
-bool maschineLaeuft(ApplianceStatus s) =>
+bool maschineLaeuft(ApplianceStatus s, {bool bowlCheck = true}) =>
     s.connected &&
     s.running &&
     !s.keepWarm &&
     s.remainingS > 0 &&
-    s.readyToStart;
+    s.lidClosed &&
+    (!bowlCheck || s.bowlFitted);
 
 /// Was die App anzeigt: der Stand der Box – außer die Box meldet „Knopf drücken“, während die Maschine
 /// schon läuft (F26). Dann „läuft“ mit der Restzeit der Maschine. Einmal so erkannt, bleibt es dabei,
@@ -130,6 +142,7 @@ SequenceState sequenceMitMaschine(
   SequenceState box,
   ApplianceStatus? maschine, {
   SequenceState? vorher,
+  bool bowlCheck = true,
 }) {
   final m = maschine;
   if (box.state != SequenceRunState.waitingStart || m == null) return box;
@@ -139,7 +152,7 @@ SequenceState sequenceMitMaschine(
       vorher.step == box.step &&
       vorher.name == box.name;
   final laeuft =
-      maschineLaeuft(m) ||
+      maschineLaeuft(m, bowlCheck: bowlCheck) ||
       (schonAbgeleitet &&
           m.connected &&
           (m.active || m.running) &&
@@ -161,14 +174,56 @@ final bridgeProgramsProvider = FutureProvider<List<Program>>((ref) async {
   }
 });
 
+/// Hat der aktuelle Schritt eines Ablaufs eine Ziel-Temperatur > 0?
+/// Kennt die App den laufenden Ablauf ([lauf]), zählt dessen Schritt; sonst `status.tempSet`.
+bool sequenceStepHasHeat(
+  SequenceState seq, {
+  ApplianceStatus? status,
+  LetzterLauf? lauf,
+}) {
+  if (lauf != null &&
+      lauf.passt(seq) &&
+      seq.step >= 1 &&
+      seq.step <= lauf.programm.steps.length) {
+    return lauf.programm.steps[seq.step - 1].settings.temperature > 0;
+  }
+  return (status?.tempSet ?? 0) > 0;
+}
+
 /// Was vor dem Start fehlt – nur das nennen, was wirklich fehlt (Schüssel, Kopf oder beides).
 /// Ohne bekannten Status der kombinierte Hinweis.
-String bowlLidHint(ApplianceStatus? status, AppLocalizations l10n) =>
-    switch ((status?.bowlFitted, status?.lidClosed)) {
-      (true, false) => l10n.checkLid,
-      (false, true) => l10n.checkBowl,
-      _ => l10n.startNotReady,
-    };
+/// Mit [unrecognizedBowl] wird die Schüssel nur beim Heizen ([heating]) genannt – dann mit
+/// kurzem Zusatz, dass Heizen die Original-Schüssel braucht (F49).
+String bowlLidHint(
+  ApplianceStatus? status,
+  AppLocalizations l10n, {
+  bool unrecognizedBowl = false,
+  bool heating = false,
+  bool supportsBowlCheck = true,
+}) {
+  if (status != null) {
+    final bowlMissing = !status.bowlFitted;
+    final lidOpen = !status.lidClosed;
+    if (unrecognizedBowl && !heating) {
+      if (lidOpen) return l10n.checkLid;
+      return supportsBowlCheck ? l10n.checkBowl : l10n.featureMissing;
+    }
+    if (bowlMissing && lidOpen) {
+      return unrecognizedBowl && heating
+          ? '${l10n.checkBowlAndLid} ${l10n.bowlHeatNeedsOriginal}'
+          : l10n.startNotReady;
+    }
+    if (lidOpen) return l10n.checkLid;
+    if (bowlMissing) {
+      return unrecognizedBowl && heating
+          ? '${l10n.checkBowl} ${l10n.bowlHeatNeedsOriginal}'
+          : l10n.checkBowl;
+    }
+  }
+  return unrecognizedBowl && heating
+      ? '${l10n.startNotReady} ${l10n.bowlHeatNeedsOriginal}'
+      : l10n.startNotReady;
+}
 
 /// Ergebnis eines Startversuchs: `null` = gestartet, sonst Fehlermeldung.
 typedef StartResult = String?;
@@ -200,12 +255,19 @@ class SequenceController {
     AppLocalizations l10n, {
     required int bezugS,
   }) async {
+    final unrecognizedBowl = ref.read(unrecognizedBowlProvider);
+    final supportsBowlCheck =
+        ref.read(bridgeInfoProvider).value?.has('sequence.bowl_check') ?? false;
+    final bowlCheck = !(unrecognizedBowl && supportsBowlCheck);
+    final heating = program.steps.any((s) => s.settings.temperature > 0);
     appEvents.add(
       'ablauf',
       'Start „${program.name}“ (${program.steps.length} Schritte)',
     );
     try {
-      await ref.read(bridgeApiProvider).startSequence(program);
+      await ref
+          .read(bridgeApiProvider)
+          .startSequence(program, bowlCheck: bowlCheck);
       if (program.steps.isNotEmpty) {
         ref
             .read(letzterLaufProvider.notifier)
@@ -219,6 +281,9 @@ class SequenceController {
         (_, 'not_ready', _) => bowlLidHint(
           ref.read(applianceStatusProvider).value,
           l10n,
+          unrecognizedBowl: unrecognizedBowl,
+          heating: heating,
+          supportsBowlCheck: supportsBowlCheck,
         ),
         (_, 'busy', _) => l10n.programBusy,
         (_, 'not_connected', _) => l10n.machineNotConnected,

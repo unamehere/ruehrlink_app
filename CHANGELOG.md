@@ -9,6 +9,10 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Neu
 
+- Mehr → Rührlink & Maschine: Neue Einstellung **„Schüssel ohne Erkennung“** (ab Werk aus) für z. B.
+  Kunststoff-Nachbauschüsseln. Ist sie an, starten Abläufe ohne Hitze auch ohne erkannte Schüssel (ab Firmware mit
+  `sequence.bowl_check`) und Hinweise zur fehlenden Schüssel entfallen für kalte Schritte; beim Heizen bleibt der
+  Hinweis mit dem Vermerk auf die Original-Schüssel (F49).
 - Waage: Ein Tipp auf die große Gewichtszahl blendet darunter dezent das Rohgewicht der Maschine ein („Maschine zeigt
   … g“); erneuter Tipp blendet es wieder aus (F48).
 - **Rezepte sichern:** Mehr → „Rezepte sichern“ packt alle Rezepte mit Fotos in eine Datei (`.rlbackup`) zum

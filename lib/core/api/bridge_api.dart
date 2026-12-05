@@ -23,8 +23,10 @@ abstract class BridgeApi {
 
   /// `POST /api/v1/sequence/start` mit dem ganzen Programm (Schritte inline).
   /// Die Brücke prüft es und sendet Schritt 1; gestartet wird am Gerät.
+  /// [bowlCheck] = `false` (Fähigkeit `sequence.bowl_check`): ohne Schüssel-Erkennung
+  /// für Schritte ohne Hitze (F49).
   /// Abgelehnt → [BridgeException] mit [BridgeException.code] (`hot_speed`, `not_ready` …).
-  Future<SequenceState> startSequence(Program program);
+  Future<SequenceState> startSequence(Program program, {bool bowlCheck = true});
 
   /// `POST /api/v1/sequence/abort` – Programm abbrechen, stoppt auch die Maschine.
   Future<void> abortSequence();

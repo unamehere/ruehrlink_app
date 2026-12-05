@@ -110,7 +110,12 @@ class FakeBridgeApi implements BridgeApi {
       name: 'Rührlink (Demo)',
       fw: '0.1.0',
       api: 1,
-      features: const {...legacyFeatures, 'machine.repair', 'reset.wipe'},
+      features: const {
+        ...legacyFeatures,
+        'machine.repair',
+        'reset.wipe',
+        'sequence.bowl_check',
+      },
       storage: const StorageInfo(
         backend: 'sd',
         totalKB: 30000000,
@@ -177,9 +182,16 @@ class FakeBridgeApi implements BridgeApi {
 
   List<ProgramStep> _seqSteps = const [];
   SequenceState _seq = SequenceState.idle;
+  bool _seqBowlCheck = true;
+
+  /// Zuletzt bei [startSequence] übergebener Wert von `bowlCheck` (für Tests).
+  bool get lastBowlCheck => _seqBowlCheck;
 
   @override
-  Future<SequenceState> startSequence(Program program) async {
+  Future<SequenceState> startSequence(
+    Program program, {
+    bool bowlCheck = true,
+  }) async {
     await _wait();
     if (!_status.connected) {
       throw const BridgeException(
@@ -209,6 +221,11 @@ class FakeBridgeApi implements BridgeApi {
     if (first.speed == 0 && first.temperature == 0) {
       throw const BridgeException(BridgeErrorKind.rejected, 400, 'first_step');
     }
+    if (!_status.lidClosed ||
+        (!_status.bowlFitted && (bowlCheck || first.temperature > 0))) {
+      throw const BridgeException(BridgeErrorKind.rejected, 409, 'not_ready');
+    }
+    _seqBowlCheck = bowlCheck;
     _seqSteps = program.steps;
     _applyStep(0);
     _seqSet(
@@ -279,6 +296,21 @@ class FakeBridgeApi implements BridgeApi {
       _seqSet(_seq.copyWith(state: SequenceRunState.done, stepRemainingS: 0));
     } else if (_status.remainingS <= 2 && _seq.step < _seq.of) {
       final next = _seq.step; // Index des nächsten Schritts
+      if (!_status.bowlFitted &&
+          (_seqBowlCheck || _seqSteps[next].settings.temperature > 0)) {
+        _set = null;
+        _update(_status.copyWith(running: false, remainingS: 0));
+        _seqSet(
+          _seq.copyWith(
+            step: next + 1,
+            label: _seqSteps[next].label,
+            state: SequenceRunState.paused,
+            reason: 'bowl_missing',
+            stepRemainingS: _seqSteps[next].settings.time,
+          ),
+        );
+        return;
+      }
       _applyStep(next);
       _seqSet(
         _seq.copyWith(
