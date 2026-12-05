@@ -34,7 +34,13 @@ void main() {
     await tester.tap(kachel);
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Zurücksetzen'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Zurücksetzen'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.textContaining('Deine Rezepte bleiben erhalten'),
       findsOneWidget,

@@ -121,6 +121,11 @@
   "setupTrySent": "Settings sent. Now press the knob on the machine to start.",
   "setupFinish": "Go to the app",
 
+  "mehrGroupDevice": "Rührlink & machine",
+  "mehrGroupCooking": "Cooking & recipes",
+  "mehrGroupDisplay": "Display",
+  "mehrGroupAbout": "Help & about",
+  "mehrGroupReset": "Reset",
   "mehrConnection": "Connection to the Rührlink",
   "mehrRestartSetup": "Restart setup",
   "repairMachineTile": "Pair machine again",
@@ -748,7 +753,7 @@
   "safetyHintsOff": "Off",
   "safetyHintsDetail": "Applies to hints in assistants and recipes, e.g. “Put on the splash guard”. What the machine secures by itself stays active.",
   "languageTitle": "Language",
-  "languageAuto": "Automatic",
+  "languageAuto": "Auto",
   "languageAutoDetail": "Follows your phone's languages: German if German comes before English there, otherwise English.",
   "unitEL": "tbsp",
   "unitTL": "tsp",
@@ -820,7 +825,7 @@
   "@updateOnlineCurrent": {"placeholders": {"version": {"type": "String"}}},
   "updateOnlineFailed": "Couldn't reach GitHub. Is the phone connected to the internet? Nothing was changed.",
   "themeTitle": "Appearance",
-  "themeAuto": "Automatic",
+  "themeAuto": "Auto",
   "themeLight": "Light",
   "themeDark": "Dark"
 }
