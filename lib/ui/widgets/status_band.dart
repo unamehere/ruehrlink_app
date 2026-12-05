@@ -68,66 +68,74 @@ class StatusBand extends StatelessWidget {
 
     final radius = BorderRadius.circular(Tokens.radius);
     if (compact) {
-      return Semantics(
-        container: true,
-        liveRegion: true,
-        button: onTap != null,
-        child: Material(
-          color: bg,
-          borderRadius: radius,
-          child: InkWell(
-            borderRadius: radius,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Tokens.m,
-                vertical: Tokens.s + 4,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    connected
-                        ? Icons.check_circle_rounded
-                        : Icons.cancel_rounded,
-                    color: fg,
-                    size: 24,
+      return SmoothCountdown(
+        seconds: s?.remainingS ?? 0,
+        running: running,
+        builder: (context, left, counting) {
+          final heatingUp =
+              running && isHeatingUp(s, counting: counting, remaining: left);
+          return Semantics(
+            container: true,
+            liveRegion: true,
+            button: onTap != null,
+            child: Material(
+              color: bg,
+              borderRadius: radius,
+              child: InkWell(
+                borderRadius: radius,
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Tokens.m,
+                    vertical: Tokens.s + 4,
                   ),
-                  const SizedBox(width: Tokens.s),
-                  Expanded(
-                    child: Text(
-                      headline,
-                      style: theme.textTheme.titleMedium?.copyWith(color: fg),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (s != null) ...[
-                    Text(
-                      l10n.temperatureValue(s.bowlTemp),
-                      style: theme.textTheme.titleMedium?.copyWith(color: fg),
-                    ),
-                    if (running) ...[
-                      const SizedBox(width: Tokens.m),
-                      SmoothCountdown(
-                        seconds: s.remainingS,
-                        running: running,
-                        builder: (context, left) => Text(
-                          formatDuration(left),
+                  child: Row(
+                    children: [
+                      Icon(
+                        connected
+                            ? Icons.check_circle_rounded
+                            : Icons.cancel_rounded,
+                        color: fg,
+                        size: 24,
+                      ),
+                      const SizedBox(width: Tokens.s),
+                      Expanded(
+                        child: Text(
+                          heatingUp ? l10n.statusHeatingUp : headline,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: fg,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (s != null) ...[
+                        Text(
+                          l10n.temperatureValue(s.bowlTemp),
                           style: theme.textTheme.titleMedium?.copyWith(
                             color: fg,
                           ),
                         ),
-                      ),
+                        if (running) ...[
+                          const SizedBox(width: Tokens.m),
+                          Text(
+                            formatDuration(left),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: fg,
+                            ),
+                          ),
+                        ],
+                      ],
+                      if (onTap != null) ...[
+                        const SizedBox(width: Tokens.s),
+                        Icon(Icons.expand_more_rounded, color: fg),
+                      ],
                     ],
-                  ],
-                  if (onTap != null) ...[
-                    const SizedBox(width: Tokens.s),
-                    Icon(Icons.expand_more_rounded, color: fg),
-                  ],
-                ],
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       );
     }
 
@@ -191,9 +199,18 @@ class StatusBand extends StatelessWidget {
                       SmoothCountdown(
                         seconds: s.remainingS,
                         running: running,
-                        builder: (context, left) => _Value(
+                        builder: (context, left, counting) => _Value(
                           label: l10n.statusRemaining,
                           value: formatDuration(left),
+                          detail:
+                              running &&
+                                  isHeatingUp(
+                                    s,
+                                    counting: counting,
+                                    remaining: left,
+                                  )
+                              ? l10n.statusHeatingUp
+                              : null,
                           color: fg,
                         ),
                       ),

@@ -15,6 +15,7 @@ import '../../ui/layout.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/big_button.dart';
 import '../../ui/widgets/hint_card.dart';
+import '../../ui/widgets/smooth_countdown.dart';
 import '../../ui/widgets/speed_slider.dart';
 import '../../ui/werkzeug.dart';
 import '../../ui/zutat_icons.dart';
@@ -1283,27 +1284,49 @@ class _BigValue extends StatelessWidget {
 }
 
 /// Zustand des laufenden Programms in einer Zeile bzw. mit Restzeit.
-class _SeqStatus extends StatelessWidget {
+class _SeqStatus extends ConsumerWidget {
   const _SeqStatus({required this.seq});
 
   final SequenceState seq;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     if (seq.state == SequenceRunState.running) {
+      final status = ref.watch(applianceStatusProvider).value;
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(Tokens.m),
-          child: Column(
-            children: [
-              Text(l10n.seqRunning, style: theme.textTheme.titleMedium),
-              Text(
-                formatDuration(seq.stepRemainingS),
-                style: theme.textTheme.displaySmall,
-              ),
-            ],
+          child: SmoothCountdown(
+            key: ValueKey('${seq.name}/${seq.step}'),
+            seconds: seq.stepRemainingS,
+            running: true,
+            builder: (context, left, counting) {
+              final heatingUp = isHeatingUp(
+                status,
+                counting: counting,
+                remaining: left,
+              );
+              return Column(
+                children: [
+                  Text(l10n.seqRunning, style: theme.textTheme.titleMedium),
+                  Text(
+                    formatDuration(left),
+                    style: theme.textTheme.displaySmall,
+                  ),
+                  if (heatingUp) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.statusHeatingUp,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
         ),
       );
