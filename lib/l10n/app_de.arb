@@ -139,6 +139,11 @@
   "setupTrySent": "Werte gesendet. Zum Starten jetzt den Knopf an der Maschine drücken.",
   "setupFinish": "Zur App",
 
+  "mehrGroupDevice": "Rührlink & Maschine",
+  "mehrGroupCooking": "Kochen & Rezepte",
+  "mehrGroupDisplay": "Anzeige",
+  "mehrGroupAbout": "Hilfe & Über",
+  "mehrGroupReset": "Zurücksetzen",
   "mehrConnection": "Verbindung zum Rührlink",
   "mehrRestartSetup": "Einrichtung neu starten",
   "repairMachineTile": "Maschine neu koppeln",

@@ -18,6 +18,12 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
   Firmware, lädt sie und spielt sie nach der üblichen Prüfung auf. Vorher erklärt sie einmal, dass sie sich dafür
   kurz mit dem Internet verbindet; sonst bleibt sie offline.
 
+### Geändert
+
+- Mehr-Tab aufgeräumt und in klare Gruppen gegliedert (Rührlink & Maschine, Kochen & Rezepte, Anzeige, Hilfe &
+  Über, Zurücksetzen). In den Umschaltern für Sprache und Darstellung steht jetzt „Auto“ statt „Automatisch“,
+  damit nichts mehr auf schmalen Handys oder bei großer Schrift auf zwei Zeilen umbricht.
+
 ### Behoben
 
 - Nach einem Wechsel der SD-Karte (getauscht, herausgezogen, aus einem anderen Rührlink) zeigt die App genau die

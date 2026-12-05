@@ -17,139 +17,152 @@ import '../rezepte/recipe_library.dart';
 import 'maschine_koppeln_page.dart';
 import '../../ui/theme_mode.dart';
 
-/// Mehr-Tab. Vorerst nur die Verbindung zur Brücke; folgt: Brücke (Firmware,
-/// Update, Speicher), Home Assistant, Datensicherung, Hilfe.
+/// Mehr-Tab – gegliedert nach Themen, seltene/gefährliche Aktionen ganz unten:
+///
+/// 1. Rührlink & Maschine
+///    - Verbindung zum Rührlink (/mehr/verbindung – zeigt auch Demo-Modus & Speicher)
+///    - Rührlink-Firmware (/mehr/update – mit Update-Badge und Versions-Untertitel)
+///    - Maschine neu koppeln (bedingt: Fähigkeit `machine.repair`)
+/// 2. Kochen & Rezepte
+///    - Hinweise beim Kochen (/mehr/hinweise – Vibration, Waage, Auto-Weiter, Sicherheit)
+///    - Rezepte sichern (/mehr/sicherung)
+/// 3. Anzeige
+///    - Sprache (Auto / Deutsch / English)
+///    - Darstellung (Auto / Hell / Dunkel)
+///    - Schriftgröße (Klein / Mittel / Groß)
+/// 4. Hilfe & Über
+///    - Problem melden (/mehr/problem)
+///    - Lizenzen und Bildnachweise (Lizenzseite)
+/// 5. Zurücksetzen
+///    - Einrichtung neu starten
+///    - Rührlink zurücksetzen (mit Sicherheitsabfrage; „Alles löschen“ bei `reset.wipe`)
+///
+/// Fußzeile: App-Version (`Rührlink App <version>`).
 class MehrPage extends ConsumerWidget {
   const MehrPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final canRepair =
-        ref.watch(bridgeInfoProvider).value?.has('machine.repair') ?? false;
+    final theme = Theme.of(context);
+    final info = ref.watch(bridgeInfoProvider).value;
+    final canRepair = info?.has('machine.repair') ?? false;
+    final hasUpdate =
+        ref.watch(bundledUpdateProvider) != null ||
+        info?.compat == BridgeCompat.bridgeTooOld;
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabMehr)),
       body: AdaptivePage(
         primary: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.router_rounded, size: 32),
-                title: Text(l10n.mehrConnection),
-                trailing: const Icon(Icons.chevron_right_rounded, size: 32),
-                onTap: () => context.go('/mehr/verbindung'),
-              ),
-            ),
-            const SizedBox(height: Tokens.s),
-            Card(
-              child: ListTile(
-                leading: Badge(
-                  isLabelVisible:
-                      ref.watch(bundledUpdateProvider) != null ||
-                      ref.watch(bridgeInfoProvider).value?.compat ==
-                          BridgeCompat.bridgeTooOld,
-                  child: const Icon(Icons.system_update_rounded, size: 32),
+            _MehrSection(
+              title: l10n.mehrGroupDevice,
+              children: [
+                _MehrTile(
+                  icon: const Icon(Icons.router_rounded, size: 32),
+                  title: l10n.mehrConnection,
+                  showsChevron: true,
+                  onTap: () => context.go('/mehr/verbindung'),
                 ),
-                title: Text(l10n.updateTitle),
-                subtitle: Text(
-                  l10n.updateBridgeVersionShort(
-                    ref.watch(bridgeInfoProvider).value?.fw ?? '–',
+                _MehrTile(
+                  icon: Badge(
+                    isLabelVisible: hasUpdate,
+                    child: const Icon(Icons.system_update_rounded, size: 32),
+                  ),
+                  title: l10n.updateTitle,
+                  subtitle: l10n.updateBridgeVersionShort(info?.fw ?? '–'),
+                  showsChevron: true,
+                  onTap: () => context.go('/mehr/update'),
+                ),
+                if (canRepair)
+                  _MehrTile(
+                    icon: const Icon(Icons.link_rounded, size: 32),
+                    title: l10n.repairMachineTile,
+                    subtitle: l10n.repairMachineTileText,
+                    onTap: () => confirmRepairMachine(context, ref),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Tokens.l),
+            _MehrSection(
+              title: l10n.mehrGroupCooking,
+              children: [
+                _MehrTile(
+                  icon: const Icon(
+                    Icons.notifications_active_outlined,
+                    size: 32,
+                  ),
+                  title: l10n.nudgeTitle,
+                  showsChevron: true,
+                  onTap: () => context.go('/mehr/hinweise'),
+                ),
+                _MehrTile(
+                  icon: const Icon(Icons.inventory_2_outlined, size: 32),
+                  title: l10n.backupTitle,
+                  showsChevron: true,
+                  onTap: () => context.go('/mehr/sicherung'),
+                ),
+              ],
+            ),
+            const SizedBox(height: Tokens.l),
+            _MehrSection(
+              title: l10n.mehrGroupDisplay,
+              children: const [_LanguageRow(), _ThemeRow(), _TextSizeRow()],
+            ),
+            const SizedBox(height: Tokens.l),
+            _MehrSection(
+              title: l10n.mehrGroupAbout,
+              children: [
+                _MehrTile(
+                  icon: const Icon(Icons.bug_report_outlined, size: 32),
+                  title: l10n.problemTitle,
+                  subtitle: l10n.problemSubtitle,
+                  showsChevron: true,
+                  onTap: () => context.go('/mehr/problem'),
+                ),
+                _MehrTile(
+                  icon: const Icon(Icons.description_outlined, size: 32),
+                  title: l10n.mehrLicenses,
+                  showsChevron: true,
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: 'Rührlink',
+                    applicationVersion: appVersion,
                   ),
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded, size: 32),
-                onTap: () => context.go('/mehr/update'),
-              ),
+              ],
             ),
-            const SizedBox(height: Tokens.s),
-            Card(
-              child: ListTile(
-                leading: const Icon(
-                  Icons.notifications_active_outlined,
-                  size: 32,
+            const SizedBox(height: Tokens.l),
+            _MehrSection(
+              title: l10n.mehrGroupReset,
+              children: [
+                _MehrTile(
+                  icon: const Icon(Icons.restart_alt_rounded, size: 32),
+                  title: l10n.mehrRestartSetup,
+                  onTap: () => ref.read(setupDoneProvider.notifier).set(false),
                 ),
-                title: Text(l10n.nudgeTitle),
-                trailing: const Icon(Icons.chevron_right_rounded, size: 32),
-                onTap: () => context.go('/mehr/hinweise'),
-              ),
-            ),
-            const SizedBox(height: Tokens.s),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.inventory_2_outlined, size: 32),
-                title: Text(l10n.backupTitle),
-                trailing: const Icon(Icons.chevron_right_rounded, size: 32),
-                onTap: () => context.go('/mehr/sicherung'),
-              ),
-            ),
-            const SizedBox(height: Tokens.s),
-            const _TextSizeCard(),
-            const SizedBox(height: Tokens.s),
-            const _LanguageCard(),
-            const SizedBox(height: Tokens.s),
-            const _ThemeCard(),
-            if (canRepair) ...[
-              const SizedBox(height: Tokens.s),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.link_rounded, size: 32),
-                  title: Text(l10n.repairMachineTile),
-                  subtitle: Text(l10n.repairMachineTileText),
-                  onTap: () => confirmRepairMachine(context, ref),
+                _MehrTile(
+                  icon: Icon(
+                    Icons.delete_forever_rounded,
+                    size: 32,
+                    color: theme.colorScheme.error,
+                  ),
+                  title: l10n.mehrReset,
+                  onTap: () => _reset(context, ref),
                 ),
-              ),
-            ],
-            const SizedBox(height: Tokens.s),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.bug_report_outlined, size: 32),
-                title: Text(l10n.problemTitle),
-                subtitle: Text(l10n.problemSubtitle),
-                trailing: const Icon(Icons.chevron_right_rounded, size: 32),
-                onTap: () => context.go('/mehr/problem'),
-              ),
-            ),
-            const SizedBox(height: Tokens.s),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.restart_alt_rounded, size: 32),
-                title: Text(l10n.mehrRestartSetup),
-                onTap: () => ref.read(setupDoneProvider.notifier).set(false),
-              ),
-            ),
-            const SizedBox(height: Tokens.s),
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  Icons.delete_forever_rounded,
-                  size: 32,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                title: Text(l10n.mehrReset),
-                onTap: () => _reset(context, ref),
-              ),
-            ),
-            const SizedBox(height: Tokens.s),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.description_outlined, size: 32),
-                title: Text(l10n.mehrLicenses),
-                trailing: const Icon(Icons.chevron_right_rounded, size: 32),
-                onTap: () => showLicensePage(
-                  context: context,
-                  applicationName: 'Rührlink',
-                  applicationVersion: appVersion,
-                ),
-              ),
+              ],
             ),
             const SizedBox(height: Tokens.l),
             Text(
               'Rührlink App $appVersion',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            const SizedBox(height: Tokens.s),
           ],
         ),
       ),
@@ -227,10 +240,91 @@ class MehrPage extends ConsumerWidget {
   }
 }
 
+/// Gruppe im Mehr-Tab: kurze Überschrift und eine gemeinsame Karte mit
+/// feinen Trennlinien zwischen den Zeilen.
+class _MehrSection extends StatelessWidget {
+  const _MehrSection({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Tokens.s, 0, Tokens.s, Tokens.s),
+          child: Text(
+            title,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const Divider(height: 1, thickness: 1),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Einheitliche Zeile in einer Mehr-Gruppe (gleiche Mindesthöhe, Icon links).
+class _MehrTile extends StatelessWidget {
+  const _MehrTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.showsChevron = false,
+  });
+
+  final Widget icon;
+  final String title;
+  final String? subtitle;
+  final bool showsChevron;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      shape: const RoundedRectangleBorder(),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: Tokens.m,
+        vertical: 4,
+      ),
+      leading: icon,
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing: showsChevron
+          ? Icon(
+              Icons.chevron_right_rounded,
+              size: 28,
+              color: scheme.onSurfaceVariant,
+            )
+          : null,
+      onTap: onTap,
+    );
+  }
+}
+
 /// Einheitlicher Umschalter (Titel über dem SegmentedButton), damit die drei
 /// Beschriftungen auch auf 360 dp Breite und bei großer Schrift einzeilig bleiben.
-class _ChoiceCard<T> extends StatelessWidget {
-  const _ChoiceCard({
+class _ChoiceRow<T> extends StatelessWidget {
+  const _ChoiceRow({
     required this.icon,
     required this.title,
     required this.segments,
@@ -249,94 +343,68 @@ class _ChoiceCard<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Tokens.m),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 32),
-                const SizedBox(width: Tokens.m),
-                Expanded(
-                  child: Text(title, style: theme.textTheme.titleMedium),
-                ),
-              ],
-            ),
-            const SizedBox(height: Tokens.m),
-            SegmentedButton<T>(
-              showSelectedIcon: false,
-              style: ButtonStyle(
-                padding: const WidgetStatePropertyAll(
-                  EdgeInsets.symmetric(horizontal: Tokens.s),
-                ),
-                textStyle: WidgetStatePropertyAll(
-                  theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              segments: [
-                for (final s in segments)
-                  ButtonSegment<T>(
-                    value: s.value,
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(s.label, maxLines: 1, softWrap: false),
-                    ),
-                  ),
-              ],
-              selected: {selected},
-              onSelectionChanged: (s) => onChanged(s.first),
-            ),
-            if (footnote != null) ...[
-              const SizedBox(height: Tokens.s),
-              Text(
-                footnote!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+    return Padding(
+      padding: const EdgeInsets.all(Tokens.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 32),
+              const SizedBox(width: Tokens.m),
+              Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
             ],
+          ),
+          const SizedBox(height: Tokens.m),
+          SegmentedButton<T>(
+            showSelectedIcon: false,
+            style: ButtonStyle(
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: Tokens.s),
+              ),
+              textStyle: WidgetStatePropertyAll(
+                theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            segments: [
+              for (final s in segments)
+                ButtonSegment<T>(
+                  value: s.value,
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(s.label, maxLines: 1, softWrap: false),
+                  ),
+                ),
+            ],
+            selected: {selected},
+            onSelectionChanged: (s) => onChanged(s.first),
+          ),
+          if (footnote != null) ...[
+            const SizedBox(height: Tokens.s),
+            Text(
+              footnote!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-/// Schriftgröße klein / mittel / groß – wirkt sofort in der ganzen App.
-class _TextSizeCard extends ConsumerWidget {
-  const _TextSizeCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final size = ref.watch(textSizeProvider);
-    return _ChoiceCard<TextSize>(
-      icon: Icons.format_size_rounded,
-      title: l10n.textSizeTitle,
-      segments: [
-        (value: TextSize.small, label: l10n.textSizeSmall),
-        (value: TextSize.medium, label: l10n.textSizeMedium),
-        (value: TextSize.large, label: l10n.textSizeLarge),
-      ],
-      selected: size,
-      onChanged: (s) => ref.read(textSizeProvider.notifier).set(s),
-    );
-  }
-}
-
 /// Sprache Auto / Deutsch / English – wirkt sofort und bleibt gespeichert.
-class _LanguageCard extends ConsumerWidget {
-  const _LanguageCard();
+class _LanguageRow extends ConsumerWidget {
+  const _LanguageRow();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final wahl = ref.watch(sprachwahlProvider);
-    return _ChoiceCard<Sprachwahl>(
+    return _ChoiceRow<Sprachwahl>(
       icon: Icons.language_rounded,
       title: l10n.languageTitle,
       segments: [
@@ -352,14 +420,14 @@ class _LanguageCard extends ConsumerWidget {
 }
 
 /// Darstellung Auto / hell / dunkel – wirkt sofort in der ganzen App.
-class _ThemeCard extends ConsumerWidget {
-  const _ThemeCard();
+class _ThemeRow extends ConsumerWidget {
+  const _ThemeRow();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final choice = ref.watch(themeChoiceProvider);
-    return _ChoiceCard<AppThemeChoice>(
+    return _ChoiceRow<AppThemeChoice>(
       icon: Icons.brightness_6_outlined,
       title: l10n.themeTitle,
       segments: [
@@ -369,6 +437,28 @@ class _ThemeCard extends ConsumerWidget {
       ],
       selected: choice,
       onChanged: (s) => ref.read(themeChoiceProvider.notifier).set(s),
+    );
+  }
+}
+
+/// Schriftgröße klein / mittel / groß – wirkt sofort in der ganzen App.
+class _TextSizeRow extends ConsumerWidget {
+  const _TextSizeRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final size = ref.watch(textSizeProvider);
+    return _ChoiceRow<TextSize>(
+      icon: Icons.format_size_rounded,
+      title: l10n.textSizeTitle,
+      segments: [
+        (value: TextSize.small, label: l10n.textSizeSmall),
+        (value: TextSize.medium, label: l10n.textSizeMedium),
+        (value: TextSize.large, label: l10n.textSizeLarge),
+      ],
+      selected: size,
+      onChanged: (s) => ref.read(textSizeProvider.notifier).set(s),
     );
   }
 }

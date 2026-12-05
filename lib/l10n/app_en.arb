@@ -120,6 +120,11 @@
   "setupTrySent": "Settings sent. Now press the knob on the machine to start.",
   "setupFinish": "Go to the app",
 
+  "mehrGroupDevice": "Rührlink & machine",
+  "mehrGroupCooking": "Cooking & recipes",
+  "mehrGroupDisplay": "Display",
+  "mehrGroupAbout": "Help & about",
+  "mehrGroupReset": "Reset",
   "mehrConnection": "Connection to the Rührlink",
   "mehrRestartSetup": "Restart setup",
   "repairMachineTile": "Pair machine again",
