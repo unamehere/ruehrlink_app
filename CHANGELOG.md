@@ -25,6 +25,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
   jederzeit möglich (F45).
 - Rezept-Editor: Die Werkzeugwahl erscheint nur noch, wenn „Maschine“ im Schritt eingeschaltet ist; beim Ausschalten
   wird das Werkzeug ausgeblendet und nicht mitgespeichert (F46).
+- Kochmodus: Die Fertig-Seite zeigt kurz „Fertig“ statt groß den Rezeptnamen und führt mit „Zurück zum Rezept“ klar
+  zurück (F47).
 - Nach einem Wechsel der SD-Karte (getauscht, herausgezogen, aus einem anderen Rührlink) zeigt die App genau die
   Rezepte der Box. Bisher konnte eine Mischung aus alter und neuer Karte entstehen. Hinweis „Speicher gewechselt“.
 - Ist der neue Speicher leer, gehen die Rezepte auf dem Handy nicht mehr verloren: Die App bietet an, sie samt

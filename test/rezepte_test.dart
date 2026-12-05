@@ -1093,6 +1093,43 @@ void main() {
         await close(tester);
       },
     );
+
+    testWidgets(
+      'Kochmodus: Fertig-Seite zeigt kurz „Fertig“ ohne großen Rezeptnamen und „Zurück zum Rezept“ (F47)',
+      (tester) async {
+        await open(tester, const Size(390, 844));
+        await tester.scrollUntilVisible(
+          find.text('Pfannkuchen'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+        await tester.pump();
+        await tester.tap(find.text('Pfannkuchen'));
+        await settle(tester);
+        await tester.tap(find.text('Jetzt kochen'));
+        await settle(tester);
+
+        // Bis zur Fertig-Seite wischen.
+        for (
+          var i = 0;
+          i < 10 && find.text('Zurück zum Rezept').evaluate().isEmpty;
+          i++
+        ) {
+          await tester.fling(find.byType(PageView), const Offset(-300, 0), 1500);
+          await settle(tester);
+        }
+        expect(find.text('Fertig'), findsOneWidget);
+        expect(find.text('Pfannkuchen'), findsNothing);
+        expect(find.text('Zurück zum Rezept'), findsOneWidget);
+
+        await tester.tap(find.text('Zurück zum Rezept'));
+        await settle(tester);
+        expect(find.text('Jetzt kochen'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await close(tester);
+      },
+    );
   });
 }
 

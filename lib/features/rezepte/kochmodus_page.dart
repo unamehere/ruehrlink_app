@@ -296,7 +296,9 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
           icon: const Icon(Icons.close_rounded),
           onPressed: _close,
         ),
-        title: Text(recipe.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: _page == last
+            ? null
+            : Text(recipe.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: const [HilfeKnopf(hilfeKochmodus)],
       ),
       body: Column(
@@ -483,7 +485,7 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
                       Expanded(
                         child: _page == last
                             ? BigButton(
-                                label: l10n.cookFinish,
+                                label: l10n.cookBackToRecipe,
                                 icon: Icons.check_rounded,
                                 onPressed: _close,
                               )
@@ -725,6 +727,7 @@ class _DonePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     return AdaptivePage(
       primary: Column(
@@ -733,14 +736,16 @@ class _DonePage extends StatelessWidget {
           const Illustration(Illustrations.cooking, size: 120),
           const SizedBox(height: Tokens.l),
           Text(
-            context.l10n.cookDoneTitle,
+            l10n.cookDoneTitle,
             style: theme.textTheme.headlineMedium,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Tokens.s),
           Text(
-            context.l10n.cookDoneText,
-            style: theme.textTheme.bodyLarge,
+            l10n.cookDoneText,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
             textAlign: TextAlign.center,
           ),
         ],

@@ -661,9 +661,9 @@
   "conflictDeleteConfirm": "Trotzdem löschen",
 
   "cookNext": "Weiter",
-  "cookFinish": "Fertig",
-  "cookDoneTitle": "Guten Appetit!",
-  "cookDoneText": "Alle Schritte erledigt.",
+  "cookBackToRecipe": "Zurück zum Rezept",
+  "cookDoneTitle": "Fertig",
+  "cookDoneText": "Alle Schritte erledigt – guten Appetit.",
   "cookClose": "Kochmodus beenden",
   "cookPrepare": "Bereitstellen",
   "cookSend": "An die Maschine senden",

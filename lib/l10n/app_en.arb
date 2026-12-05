@@ -543,9 +543,9 @@
   "conflictDeleteConfirm": "Delete anyway",
 
   "cookNext": "Next",
-  "cookFinish": "Done",
-  "cookDoneTitle": "Enjoy your meal",
-  "cookDoneText": "All steps done.",
+  "cookBackToRecipe": "Back to recipe",
+  "cookDoneTitle": "Done",
+  "cookDoneText": "All steps done – enjoy.",
   "cookClose": "Exit cooking mode",
   "cookPrepare": "Get ready",
   "cookSend": "Send to machine",
