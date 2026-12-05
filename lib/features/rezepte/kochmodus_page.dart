@@ -59,6 +59,12 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
 
   /// Seite, deren Maschinenschritt gerade fertig geworden ist (Nachstellen anbieten).
   int? _doneOn;
+
+  /// Seiten, auf denen die Maschine in diesem Durchlauf schon gestartet wurde.
+  final _maschineGestartet = <int>{};
+
+  /// Zähler je Seite: Erhöhen scrollt den Maschinenteil ins Bild und hebt ihn kurz hervor (F45).
+  final _maschineFokus = <int, int>{};
   bool _sending = false;
 
   /// Je Seite: abgehakte Zutaten (Zielmenge erreicht oder mit dem Hauptknopf weiter).
@@ -80,6 +86,10 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
 
   /// So lange muss man auf einer Seite bleiben, damit sie als besucht gilt.
   static const verweilZeit = Duration(seconds: 4);
+
+  void _fokusAufMaschine(int p) {
+    _maschineFokus[p] = (_maschineFokus[p] ?? 0) + 1;
+  }
 
   void _verweilen(int p) {
     _verweil?.cancel();
@@ -179,6 +189,7 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
       if (error == null) {
         _startedOn = _page;
         _doneOn = null;
+        _maschineGestartet.add(_page);
       }
     });
     if (error != null) messenger.showSnackBar(SnackBar(content: Text(error)));
@@ -231,6 +242,28 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
     final hierNaechste = hier.isEmpty
         ? null
         : _naechsteOffene(_page, hier.length, hierAktuell);
+    final aktuellerSchritt = switch (pages[_page].schritt) {
+      final i? => recipe.steps[i],
+      null => null,
+    };
+    final hatMaschine = aktuellerSchritt?.machine != null;
+    final maschineOffen = hatMaschine && !_maschineGestartet.contains(_page);
+    final info = ref.watch(bridgeInfoProvider).value;
+    final canStartMachine =
+        (info?.has('sequence') ?? false) && info?.readyCaps != null;
+    final seqActive = ref.watch(sequenceProvider).value?.active ?? false;
+    final alleZutatenFertig =
+        hier.isNotEmpty && _offen(_page, hier.length) == 0;
+    final maschineStartenKnopf =
+        alleZutatenFertig && maschineOffen && canStartMachine && !seqActive;
+    final zurMaschineKnopf =
+        hier.isNotEmpty &&
+        hierNaechste == null &&
+        !alleZutatenFertig &&
+        maschineOffen &&
+        !seqActive;
+    final zeigeWeiterPfeil =
+        (maschineStartenKnopf || zurMaschineKnopf) && _page < last;
 
     // Maschinenschritt fertig → „Noch nicht fertig?“ anbieten, sonst automatisch weiter.
     ref.listen(sequenceProvider, (prev, next) {
@@ -264,7 +297,9 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
           icon: const Icon(Icons.close_rounded),
           onPressed: _close,
         ),
-        title: Text(recipe.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: _page == last
+            ? null
+            : Text(recipe.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: const [HilfeKnopf(hilfeKochmodus)],
       ),
       body: Column(
@@ -349,18 +384,27 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
                   toolChange: null,
                   doneHere: _doneOn == p,
                   sending: _sending,
+                  machineFocusTick: _maschineFokus[p] ?? 0,
                   onStart: () => _start(recipe, step),
                   onNachgestellt: () => setState(() {
                     _startedOn = p;
                     _doneOn = null;
+                    _maschineGestartet.add(p);
                   }),
                   weighIndex: n == 0 ? 0 : _aktuelleZutat(p, n),
                   weighDone: _fertig(p),
                   // Gezeigte Zutat festhalten, sonst wäre nach dem Abhaken sofort die nächste
                   // offene „aktuell“ und es spränge ohne Pause weiter (F39).
                   onWeighReached: (i) => setState(() {
+                    final vorher = _offen(p, n);
                     _zutat[p] = i;
                     _abhaken(p, i);
+                    if (vorher > 0 &&
+                        _offen(p, n) == 0 &&
+                        step.machine != null &&
+                        !_maschineGestartet.contains(p)) {
+                      _fokusAufMaschine(p);
+                    }
                   }),
                   // Einstellung „Automatisch zur nächsten Zutat“: nur innerhalb des Schritts,
                   // nie automatisch zum nächsten Schritt (Werkzeugwechsel o. Ä. bleibt beim Koch).
@@ -382,7 +426,16 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
                           });
                         },
                   onWeighSelect: (i) => setState(() => _zutat[p] = i),
-                  onWeighToggle: (i) => setState(() => _umschalten(p, i)),
+                  onWeighToggle: (i) => setState(() {
+                    final vorher = _offen(p, n);
+                    _umschalten(p, i);
+                    if (vorher > 0 &&
+                        _offen(p, n) == 0 &&
+                        step.machine != null &&
+                        !_maschineGestartet.contains(p)) {
+                      _fokusAufMaschine(p);
+                    }
+                  }),
                 );
               },
             ),
@@ -411,8 +464,10 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
                           child: OutlinedButton(
                             onPressed: () => _go(_page - 1),
                             style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(
-                                Tokens.bigButton + 8,
+                              minimumSize: Size(
+                                zeigeWeiterPfeil
+                                    ? Tokens.tap
+                                    : Tokens.bigButton + 8,
                                 Tokens.bigButton,
                               ),
                               padding: EdgeInsets.zero,
@@ -424,12 +479,14 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: Tokens.m),
+                        SizedBox(
+                          width: zeigeWeiterPfeil ? Tokens.s : Tokens.m,
+                        ),
                       ],
                       Expanded(
                         child: _page == last
                             ? BigButton(
-                                label: l10n.cookFinish,
+                                label: l10n.cookBackToRecipe,
                                 icon: Icons.check_rounded,
                                 onPressed: _close,
                               )
@@ -446,14 +503,33 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
                                   _zutat[_page] = hierNaechste;
                                 }),
                               )
+                            : zurMaschineKnopf
+                            // Letzte offene Zutat auf einer Seite mit Maschinenteil: erst zur Maschine lenken (F45).
+                            ? BigButton(
+                                label: l10n.cookToMachine,
+                                icon: Icons.arrow_downward_rounded,
+                                onPressed: () => setState(() {
+                                  _abhaken(_page, hierAktuell);
+                                  _fokusAufMaschine(_page);
+                                }),
+                              )
+                            : maschineStartenKnopf
+                            // Alle Zutaten erledigt, Maschine auf dieser Seite noch nicht gestartet (F45).
+                            ? BigButton(
+                                label: l10n.cookStartMachine,
+                                icon: Icons.play_arrow_rounded,
+                                busy: _sending,
+                                onPressed: () {
+                                  setState(() => _fokusAufMaschine(_page));
+                                  unawaited(_start(recipe, aktuellerSchritt!));
+                                },
+                              )
                             : BigButton(
                                 label: pages[_page].art == _Art.wechsel
                                     ? l10n.toolSwapDone
                                     : l10n.cookNext,
                                 icon:
-                                    (hier.isNotEmpty &&
-                                            _offen(_page, hier.length) == 0) ||
-                                        _doneOn == _page
+                                    alleZutatenFertig || _doneOn == _page
                                     ? Icons.check_circle_rounded
                                     : Icons.arrow_forward_rounded,
                                 onPressed: () {
@@ -467,6 +543,28 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
                                 },
                               ),
                       ),
+                      if (zeigeWeiterPfeil) ...[
+                        const SizedBox(width: Tokens.s),
+                        // Weiterblättern bleibt jederzeit ohne Zwang möglich (F45).
+                        Tooltip(
+                          message: l10n.cookNext,
+                          child: OutlinedButton(
+                            onPressed: () => _go(_page + 1),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(
+                                Tokens.tap,
+                                Tokens.bigButton,
+                              ),
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 30,
+                              semanticLabel: l10n.cookNext,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -630,6 +728,7 @@ class _DonePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     return AdaptivePage(
       primary: Column(
@@ -638,14 +737,16 @@ class _DonePage extends StatelessWidget {
           const Illustration(Illustrations.cooking, size: 120),
           const SizedBox(height: Tokens.l),
           Text(
-            context.l10n.cookDoneTitle,
+            l10n.cookDoneTitle,
             style: theme.textTheme.headlineMedium,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Tokens.s),
           Text(
-            context.l10n.cookDoneText,
-            style: theme.textTheme.bodyLarge,
+            l10n.cookDoneText,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -667,6 +768,7 @@ class _StepPage extends StatelessWidget {
     required this.toolChange,
     required this.doneHere,
     required this.sending,
+    this.machineFocusTick = 0,
     required this.onStart,
     required this.onNachgestellt,
     required this.weighIndex,
@@ -687,6 +789,7 @@ class _StepPage extends StatelessWidget {
   final Werkzeug? toolChange;
   final bool doneHere;
   final bool sending;
+  final int machineFocusTick;
   final VoidCallback onStart;
   final VoidCallback onNachgestellt;
 
@@ -713,6 +816,7 @@ class _StepPage extends StatelessWidget {
             werkzeug: werkzeugIn(recipe.steps, number - 1),
             doneHere: doneHere,
             sending: sending,
+            focusTick: machineFocusTick,
             onStart: onStart,
             onNachgestellt: onNachgestellt,
           )
@@ -966,12 +1070,13 @@ class _StepPhoto extends ConsumerWidget {
 
 /// Maschinenschritt: Werte groß, „An die Maschine senden“, danach Zustand des Programms
 /// und ein großer Stopp-Button.
-class _MachinePanel extends ConsumerWidget {
+class _MachinePanel extends ConsumerStatefulWidget {
   const _MachinePanel({
     required this.step,
     this.werkzeug,
     required this.doneHere,
     required this.sending,
+    this.focusTick = 0,
     required this.onStart,
     required this.onNachgestellt,
   });
@@ -984,18 +1089,60 @@ class _MachinePanel extends ConsumerWidget {
   /// Der hier gestartete Schritt ist gerade fertig geworden.
   final bool doneHere;
   final bool sending;
+
+  /// Erhöht sich, wenn die letzte Zutat fertig ist → ins Bild scrollen und kurz hervorheben.
+  final int focusTick;
   final VoidCallback onStart;
   final VoidCallback onNachgestellt;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_MachinePanel> createState() => _MachinePanelState();
+}
+
+class _MachinePanelState extends ConsumerState<_MachinePanel> {
+  bool _highlighted = false;
+  Timer? _highlightTimer;
+
+  @override
+  void didUpdateWidget(covariant _MachinePanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.focusTick != oldWidget.focusTick && widget.focusTick > 0) {
+      _hervorheben();
+    }
+  }
+
+  @override
+  void dispose() {
+    _highlightTimer?.cancel();
+    super.dispose();
+  }
+
+  void _hervorheben() {
+    _highlightTimer?.cancel();
+    setState(() => _highlighted = true);
+    _highlightTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) setState(() => _highlighted = false);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+        alignment: 0.85,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final info = ref.watch(bridgeInfoProvider).value;
     // Gestartet wird als Programm – ohne Fähigkeit `sequence` geht der Knopf aus.
     final caps = (info?.has('sequence') ?? false) ? info?.readyCaps : null;
     final seq = ref.watch(sequenceProvider).value;
-    final m = step.machine!;
+    final m = widget.step.machine!;
     final v = m.settings;
     final phasen = m.phasen;
     // Hinweis „wird heiß“, sobald eine Phase heiß wird.
@@ -1017,7 +1164,7 @@ class _MachinePanel extends ConsumerWidget {
                 seq != null &&
                     seq.active &&
                     seq.of == phasen.length &&
-                    seq.label == fitUtf8(step.text, 31)
+                    seq.label == fitUtf8(widget.step.text, 31)
                 ? seq.step - 1
                 : null,
           )
@@ -1048,11 +1195,35 @@ class _MachinePanel extends ConsumerWidget {
           );
 
     final children = <Widget>[
-      if (werkzeug case final w?) ...[
+      if (widget.werkzeug case final w?) ...[
         WerkzeugMarke(w, size: 28),
         const SizedBox(height: Tokens.s),
       ],
-      Card(
+      AnimatedContainer(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: _highlighted
+              ? Color.alphaBlend(
+                  Tokens.glow.withValues(alpha: 0.18),
+                  theme.colorScheme.surfaceContainerLow,
+                )
+              : theme.colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(Tokens.radius),
+          border: Border.all(
+            color: _highlighted ? Tokens.glow : Colors.transparent,
+            width: 2.5,
+          ),
+          boxShadow: _highlighted
+              ? [
+                  BoxShadow(
+                    color: Tokens.glow.withValues(alpha: 0.35),
+                    blurRadius: 16,
+                    spreadRadius: 2,
+                  ),
+                ]
+              : const [],
+        ),
         child: Padding(padding: const EdgeInsets.all(Tokens.m), child: values),
       ),
       if (showHot) ...[
@@ -1095,12 +1266,12 @@ class _MachinePanel extends ConsumerWidget {
         ),
       ]);
     } else {
-      final done = doneHere && seq?.state == SequenceRunState.done;
+      final done = widget.doneHere && seq?.state == SequenceRunState.done;
       if (done) {
         children.addAll([
           HintCard(icon: Icons.check_circle_rounded, text: l10n.seqDone),
           const SizedBox(height: Tokens.m),
-          NachstellenLeiste(onGestartet: onNachgestellt),
+          NachstellenLeiste(onGestartet: widget.onNachgestellt),
           const SizedBox(height: Tokens.m),
         ]);
       }
@@ -1119,8 +1290,8 @@ class _MachinePanel extends ConsumerWidget {
           icon: Icons.play_arrow_rounded,
           // Nach dem Schritt ist „Weiter“ bzw. Nachstellen dran, nicht der ganze Schritt noch einmal.
           kind: done ? BigButtonKind.secondary : BigButtonKind.primary,
-          busy: sending,
-          onPressed: caps == null ? null : onStart,
+          busy: widget.sending,
+          onPressed: caps == null ? null : widget.onStart,
         ),
       );
     }

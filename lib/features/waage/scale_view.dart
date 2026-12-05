@@ -73,6 +73,7 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
   double? _settleFrom;
   Timer? _advance;
   bool _stay = false;
+  bool _showGross = false;
   ScaleZone? _lastZone;
 
   @override
@@ -175,6 +176,7 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
         reading != null &&
         DateTime.now().difference(reading.at) < scaleStaleAfter;
     final net = live ? reading.net : null;
+    final gross = live ? reading.gross : null;
     final target = widget.target;
     // Tara gibt es erst mit Fähigkeit `scale.tare` (alle bisherigen Firmwares haben sie).
     final canTare =
@@ -329,7 +331,13 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        FittedBox(child: number),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: gross == null || taringAuto
+                              ? null
+                              : () => setState(() => _showGross = !_showGross),
+                          child: FittedBox(child: number),
+                        ),
                         if (target != null)
                           Text(
                             l10n.scaleOf(target.round()),
@@ -345,6 +353,18 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
             ),
           ),
         ),
+        if (_showGross && gross != null && !taringAuto) ...[
+          const SizedBox(height: Tokens.s),
+          Text(
+            l10n.scaleMachineGross(displayGrams(gross)),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 15,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
         const SizedBox(height: Tokens.m),
         if (_advance != null)
           _Advancing(color: color, onStay: _stayHere)

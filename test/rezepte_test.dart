@@ -976,6 +976,160 @@ void main() {
       expect(tester.takeException(), isNull);
       await close(tester);
     });
+
+    testWidgets(
+      'Kochmodus: nach letzter Zutat auf Maschinenteil lenken, Weiterblättern bleibt frei (F45)',
+      (tester) async {
+        await open(tester, const Size(390, 844));
+        // Risotto mit Parmesan: Schritt 1 hat 2 Zutaten (Zwiebel, Olivenöl) + Maschine.
+        await tester.scrollUntilVisible(
+          find.text('Risotto mit Parmesan'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+        await tester.pump();
+        await tester.tap(find.text('Risotto mit Parmesan'));
+        await settle(tester);
+        await tester.tap(find.text('Jetzt kochen'));
+        await settle(tester);
+        await tester.tap(find.text('Weiter'));
+        await settle(tester);
+        await tester.tap(find.text('Erledigt, weiter'));
+        await settle(tester);
+
+        // Zutat 1 von 2: Hauptknopf „Nächste Zutat“.
+        expect(find.text('Nächste Zutat'), findsOneWidget);
+        await tester.tap(find.text('Nächste Zutat'));
+        await settle(tester);
+
+        // Letzte offene Zutat auf Seite mit Maschine: Hauptknopf „Zur Maschine“, daneben Pfeil „Weiter“.
+        expect(find.text('Zur Maschine'), findsOneWidget);
+        expect(find.byTooltip('Weiter'), findsOneWidget);
+        await tester.tap(find.text('Zur Maschine'));
+        await settle(tester);
+
+        // Alle Zutaten erledigt, Maschine noch nicht gestartet: „Maschine starten“ + Pfeil „Weiter“.
+        expect(find.text('Maschine starten'), findsOneWidget);
+        expect(find.byTooltip('Weiter'), findsOneWidget);
+        expect(find.text('An die Maschine senden'), findsOneWidget);
+
+        // Weiterblättern bleibt ohne Start möglich (Pfeil „Weiter“).
+        await tester.tap(find.byTooltip('Weiter'));
+        await settle(tester);
+        expect(find.text('Schritt 2 von 4'), findsOneWidget);
+
+        // Zurück zu Schritt 1 und Maschine über den Hauptknopf starten → danach wieder „Weiter“.
+        await tester.tap(find.byTooltip('Zurück'));
+        await settle(tester);
+        expect(find.text('Maschine starten'), findsOneWidget);
+        await tester.tap(find.text('Maschine starten'));
+        await settle(tester);
+        expect(find.text('Weiter'), findsOneWidget);
+        expect(find.text('Maschine starten'), findsNothing);
+        expect(tester.takeException(), isNull);
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).first),
+        );
+        unawaited(container.read(sequenceControllerProvider).abort());
+        await settle(tester);
+        await close(tester);
+      },
+    );
+
+    testWidgets(
+      'Editor: Werkzeugwahl nur mit Maschine, bestehende Rezepte bleiben heil (F46)',
+      (tester) async {
+        await open(tester, const Size(390, 844));
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).first),
+        );
+        // Pfannkuchen: Schritt 1 hat Werkzeug (Schneebesen) ohne Maschine, Schritt 3 hat Maschine.
+        final pfannkuchen = container
+            .read(recipeLibraryProvider)
+            .recipes
+            .values
+            .firstWhere((r) => r.title == 'Pfannkuchen');
+        container
+            .read(routerProvider)
+            .go('/rezepte/${pfannkuchen.id}/bearbeiten');
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+
+        // Nur Schritt 3 (mit Maschine) zeigt „Werkzeug“.
+        expect(find.text('Werkzeug'), findsOneWidget);
+
+        // Speichern ohne Maschine in Schritt 1 einzuschalten → Werkzeug wird dort nicht mitgeschrieben.
+        await tester.scrollUntilVisible(
+          find.text('Speichern'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text('Speichern'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        final gespeichert = container
+            .read(recipeLibraryProvider)
+            .recipes[pfannkuchen.id]!;
+        expect(gespeichert.steps.first.tool, isNull);
+        expect(gespeichert.steps.first.machine, isNull);
+
+        // Neues Rezept: Maschine aus → kein Werkzeug; einschalten → Werkzeug da; wieder aus → weg.
+        container.read(routerProvider).go('/rezepte/neu');
+        await settle(tester);
+        expect(find.text('Werkzeug'), findsNothing);
+        final schalter = find.widgetWithText(SwitchListTile, 'Maschine');
+        await tester.scrollUntilVisible(
+          schalter,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(schalter);
+        await settle(tester);
+        expect(find.text('Werkzeug'), findsOneWidget);
+        await tester.tap(schalter);
+        await settle(tester);
+        expect(find.text('Werkzeug'), findsNothing);
+        await close(tester);
+      },
+    );
+
+    testWidgets(
+      'Kochmodus: Fertig-Seite zeigt kurz „Fertig“ ohne großen Rezeptnamen und „Zurück zum Rezept“ (F47)',
+      (tester) async {
+        await open(tester, const Size(390, 844));
+        await tester.scrollUntilVisible(
+          find.text('Pfannkuchen'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+        await tester.pump();
+        await tester.tap(find.text('Pfannkuchen'));
+        await settle(tester);
+        await tester.tap(find.text('Jetzt kochen'));
+        await settle(tester);
+
+        // Bis zur Fertig-Seite wischen.
+        for (
+          var i = 0;
+          i < 10 && find.text('Zurück zum Rezept').evaluate().isEmpty;
+          i++
+        ) {
+          await tester.fling(find.byType(PageView), const Offset(-300, 0), 1500);
+          await settle(tester);
+        }
+        expect(find.text('Fertig'), findsOneWidget);
+        expect(find.text('Pfannkuchen'), findsNothing);
+        expect(find.text('Zurück zum Rezept'), findsOneWidget);
+
+        await tester.tap(find.text('Zurück zum Rezept'));
+        await settle(tester);
+        expect(find.text('Jetzt kochen'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await close(tester);
+      },
+    );
   });
 }
 

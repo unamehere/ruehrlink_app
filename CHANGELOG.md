@@ -9,6 +9,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Neu
 
+- Waage: Ein Tipp auf die große Gewichtszahl blendet darunter dezent das Rohgewicht der Maschine ein („Maschine zeigt
+  … g“); erneuter Tipp blendet es wieder aus (F48).
 - **Rezepte sichern:** Mehr → „Rezepte sichern“ packt alle Rezepte mit Fotos in eine Datei (`.rlbackup`) zum
   Teilen oder Speichern. „Sicherung einspielen“ zeigt vorher, wie viele Rezepte neu sind, und übernimmt nur
   diese – Vorhandenes bleibt unverändert.
@@ -26,6 +28,13 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Behoben
 
+- Kochmodus: Auf Seiten mit Zutaten und Maschinenteil scrollt die App nach der letzten Zutat zum Maschinenteil, hebt
+  ihn kurz hervor und bietet „Zur Maschine“ bzw. „Maschine starten“ als Hauptknopf an – weiterblättern bleibt
+  jederzeit möglich (F45).
+- Rezept-Editor: Die Werkzeugwahl erscheint nur noch, wenn „Maschine“ im Schritt eingeschaltet ist; beim Ausschalten
+  wird das Werkzeug ausgeblendet und nicht mitgespeichert (F46).
+- Kochmodus: Die Fertig-Seite zeigt kurz „Fertig“ statt groß den Rezeptnamen und führt mit „Zurück zum Rezept“ klar
+  zurück (F47).
 - Nach einem Wechsel der SD-Karte (getauscht, herausgezogen, aus einem anderen Rührlink) zeigt die App genau die
   Rezepte der Box. Bisher konnte eine Mischung aus alter und neuer Karte entstehen. Hinweis „Speicher gewechselt“.
 - Ist der neue Speicher leer, gehen die Rezepte auf dem Handy nicht mehr verloren: Die App bietet an, sie samt

@@ -130,6 +130,7 @@ double? _parseNumber(String s) =>
 
 class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
   late final Recipe _original;
+  String? _initialKey;
   final _title = TextEditingController();
   final _tags = TextEditingController();
   int _servings = 4;
@@ -163,6 +164,8 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
     final sprache = ref.read(appSpracheProvider);
     _steps.addAll(_original.steps.map((s) => _StepRow(s, sprache)));
     if (_steps.isEmpty) _steps.add(_StepRow());
+    final initial = _build();
+    _initialKey = initial == null ? null : _recipeKey(initial);
   }
 
   @override
@@ -197,7 +200,8 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
           text: text,
           photo: s.photo,
           ingredients: ingredients,
-          tool: s.tool,
+          // Werkzeug gehört nur zu Maschinenschritten (F46).
+          tool: s.hasMachine ? s.tool : null,
           machine: machine,
         ),
       );
@@ -215,12 +219,14 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
     );
   }
 
+  static String _recipeKey(Recipe r) =>
+      jsonEncode({...r.toJson(), 'updated': null});
+
   bool get _changed {
     if (_newPhoto != null || _removePhoto) return true;
     final now = _build();
     if (now == null) return true;
-    String key(Recipe r) => jsonEncode({...r.toJson(), 'updated': null});
-    return key(now) != key(_original);
+    return _recipeKey(now) != (_initialKey ?? _recipeKey(_original));
   }
 
   Future<void> _pickPhoto({required bool camera}) async {
@@ -793,35 +799,6 @@ class _StepEditor extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: Tokens.s),
-              DropdownButtonFormField<Werkzeug?>(
-                isExpanded: true,
-                initialValue: row.tool,
-                decoration: InputDecoration(labelText: l10n.editorTool),
-                items: [
-                  DropdownMenuItem(value: null, child: Text(l10n.toolNone)),
-                  for (final w in Werkzeug.values)
-                    DropdownMenuItem(
-                      value: w,
-                      child: Row(
-                        children: [
-                          WerkzeugBild(w, size: 28),
-                          const SizedBox(width: Tokens.s),
-                          Flexible(
-                            child: Text(
-                              werkzeugName(l10n, w),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-                onChanged: (w) {
-                  row.tool = w;
-                  onChanged();
-                },
-              ),
-              const SizedBox(height: Tokens.s),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.blender_rounded),
@@ -829,6 +806,7 @@ class _StepEditor extends StatelessWidget {
                 value: row.hasMachine,
                 onChanged: (on) {
                   row.hasMachine = on;
+                  if (!on) row.tool = null;
                   onChanged();
                 },
               ),
@@ -845,6 +823,35 @@ class _StepEditor extends StatelessWidget {
     final theme = Theme.of(context);
     return [
       const SizedBox(height: Tokens.s),
+      DropdownButtonFormField<Werkzeug?>(
+        isExpanded: true,
+        initialValue: row.tool,
+        decoration: InputDecoration(labelText: l10n.editorTool),
+        items: [
+          DropdownMenuItem(value: null, child: Text(l10n.toolNone)),
+          for (final w in Werkzeug.values)
+            DropdownMenuItem(
+              value: w,
+              child: Row(
+                children: [
+                  WerkzeugBild(w, size: 28),
+                  const SizedBox(width: Tokens.s),
+                  Flexible(
+                    child: Text(
+                      werkzeugName(l10n, w),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        onChanged: (w) {
+          row.tool = w;
+          onChanged();
+        },
+      ),
+      const SizedBox(height: Tokens.m),
       ...[
         for (final (i, phase) in row.phases.indexed) ...[
           if (i > 0) ...[
