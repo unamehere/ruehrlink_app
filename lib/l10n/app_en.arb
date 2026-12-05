@@ -313,6 +313,7 @@
   "scaleWaiting": "Scale connecting …",
   "scaleNotConnected": "Machine not connected",
   "scaleGrams": "{grams} g",
+  "scaleMachineGross": "Machine shows {grams} g",
   "scaleOf": "of {grams} g",
   "scaleRemaining": "{grams} g to go",
   "scaleOnTarget": "Spot on",

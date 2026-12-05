@@ -9,6 +9,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Neu
 
+- Waage: Ein Tipp auf die große Gewichtszahl blendet darunter dezent das Rohgewicht der Maschine ein („Maschine zeigt
+  … g“); erneuter Tipp blendet es wieder aus (F48).
 - **Rezepte sichern:** Mehr → „Rezepte sichern“ packt alle Rezepte mit Fotos in eine Datei (`.rlbackup`) zum
   Teilen oder Speichern. „Sicherung einspielen“ zeigt vorher, wie viele Rezepte neu sind, und übernimmt nur
   diese – Vorhandenes bleibt unverändert.

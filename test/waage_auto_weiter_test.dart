@@ -241,4 +241,39 @@ void main() {
     expect(erreicht, 1);
     await ende(tester);
   });
+
+  testWidgets('Tipp auf die Gewichtszahl blendet Maschinenwert ein und aus (F48)', (
+    tester,
+  ) async {
+    await starten(tester);
+    waage.add(ScaleReading(net: 0, gross: 1234, at: DateTime.now()));
+    await tester.pump();
+    await tester.pump();
+
+    // Standardmäßig nicht sichtbar.
+    expect(find.text('0 g'), findsOneWidget);
+    expect(find.textContaining('Maschine zeigt'), findsNothing);
+
+    // Ein Tipp blendet die Zeile ein, erneuter Tipp wieder aus.
+    await tester.tap(find.text('0 g'));
+    await tester.pump();
+    expect(find.text('Maschine zeigt 1.234 g'), findsOneWidget);
+
+    await tester.tap(find.text('0 g'));
+    await tester.pump();
+    expect(find.textContaining('Maschine zeigt'), findsNothing);
+    await ende(tester);
+  });
+
+  testWidgets('ohne gross (ältere Box) passiert beim Tipp auf die Zahl nichts (F48)', (
+    tester,
+  ) async {
+    await starten(tester);
+    await wiegen(tester, 42);
+    expect(find.text('42 g'), findsOneWidget);
+    await tester.tap(find.text('42 g'));
+    await tester.pump();
+    expect(find.textContaining('Maschine zeigt'), findsNothing);
+    await ende(tester);
+  });
 }

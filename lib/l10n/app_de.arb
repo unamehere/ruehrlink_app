@@ -368,6 +368,8 @@
   "scaleNotConnected": "Maschine nicht verbunden",
   "scaleGrams": "{grams} g",
   "@scaleGrams": {"placeholders": {"grams": {"type": "int"}}},
+  "scaleMachineGross": "Maschine zeigt {grams} g",
+  "@scaleMachineGross": {"placeholders": {"grams": {"type": "int", "format": "decimalPattern"}}},
   "scaleOf": "von {grams} g",
   "@scaleOf": {"placeholders": {"grams": {"type": "int"}}},
   "scaleRemaining": "noch {grams} g",
