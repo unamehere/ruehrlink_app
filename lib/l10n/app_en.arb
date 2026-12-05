@@ -549,6 +549,8 @@
   "cookClose": "Exit cooking mode",
   "cookPrepare": "Get ready",
   "cookSend": "Send to machine",
+  "cookToMachine": "To machine",
+  "cookStartMachine": "Start machine",
   "cookWeighTarget": "Weigh {amount}",
   "cookAddTarget": "Add {amount}",
   "cookAddHint": "No scale needed – add it and continue.",

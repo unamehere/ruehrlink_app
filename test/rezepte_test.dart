@@ -976,6 +976,66 @@ void main() {
       expect(tester.takeException(), isNull);
       await close(tester);
     });
+
+    testWidgets(
+      'Kochmodus: nach letzter Zutat auf Maschinenteil lenken, Weiterblättern bleibt frei (F45)',
+      (tester) async {
+        await open(tester, const Size(390, 844));
+        // Risotto mit Parmesan: Schritt 1 hat 2 Zutaten (Zwiebel, Olivenöl) + Maschine.
+        await tester.scrollUntilVisible(
+          find.text('Risotto mit Parmesan'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+        await tester.pump();
+        await tester.tap(find.text('Risotto mit Parmesan'));
+        await settle(tester);
+        await tester.tap(find.text('Jetzt kochen'));
+        await settle(tester);
+        await tester.tap(find.text('Weiter'));
+        await settle(tester);
+        await tester.tap(find.text('Erledigt, weiter'));
+        await settle(tester);
+
+        // Zutat 1 von 2: Hauptknopf „Nächste Zutat“.
+        expect(find.text('Nächste Zutat'), findsOneWidget);
+        await tester.tap(find.text('Nächste Zutat'));
+        await settle(tester);
+
+        // Letzte offene Zutat auf Seite mit Maschine: Hauptknopf „Zur Maschine“, daneben Pfeil „Weiter“.
+        expect(find.text('Zur Maschine'), findsOneWidget);
+        expect(find.byTooltip('Weiter'), findsOneWidget);
+        await tester.tap(find.text('Zur Maschine'));
+        await settle(tester);
+
+        // Alle Zutaten erledigt, Maschine noch nicht gestartet: „Maschine starten“ + Pfeil „Weiter“.
+        expect(find.text('Maschine starten'), findsOneWidget);
+        expect(find.byTooltip('Weiter'), findsOneWidget);
+        expect(find.text('An die Maschine senden'), findsOneWidget);
+
+        // Weiterblättern bleibt ohne Start möglich (Pfeil „Weiter“).
+        await tester.tap(find.byTooltip('Weiter'));
+        await settle(tester);
+        expect(find.text('Schritt 2 von 4'), findsOneWidget);
+
+        // Zurück zu Schritt 1 und Maschine über den Hauptknopf starten → danach wieder „Weiter“.
+        await tester.tap(find.byTooltip('Zurück'));
+        await settle(tester);
+        expect(find.text('Maschine starten'), findsOneWidget);
+        await tester.tap(find.text('Maschine starten'));
+        await settle(tester);
+        expect(find.text('Weiter'), findsOneWidget);
+        expect(find.text('Maschine starten'), findsNothing);
+        expect(tester.takeException(), isNull);
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).first),
+        );
+        unawaited(container.read(sequenceControllerProvider).abort());
+        await settle(tester);
+        await close(tester);
+      },
+    );
   });
 }
 

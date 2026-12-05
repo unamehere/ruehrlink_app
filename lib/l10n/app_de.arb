@@ -667,6 +667,8 @@
   "cookClose": "Kochmodus beenden",
   "cookPrepare": "Bereitstellen",
   "cookSend": "An die Maschine senden",
+  "cookToMachine": "Zur Maschine",
+  "cookStartMachine": "Maschine starten",
   "cookWeighTarget": "{amount} abwiegen",
   "cookAddTarget": "{amount} zugeben",
   "@cookAddTarget": {"placeholders": {"amount": {"type": "String"}}},
