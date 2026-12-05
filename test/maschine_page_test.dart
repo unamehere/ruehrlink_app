@@ -1,8 +1,16 @@
 // Maschinen-Bildschirm gegen die simulierte Brücke, in Handy- und Tablet-Größe.
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ruehrlink/app.dart';
+import 'package:ruehrlink/core/api/bridge_providers.dart';
+import 'package:ruehrlink/core/models/models.dart';
 import 'package:ruehrlink/core/storage/app_storage.dart';
+import 'package:ruehrlink/features/maschine/maschine_page.dart';
+import 'package:ruehrlink/l10n/l10n.dart';
+import 'package:ruehrlink/ui/widgets/value_dial.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -100,6 +108,146 @@ void main() {
     await tester.pump();
     expect(find.byType(TextField), findsNothing);
     expect(find.text('1:30'), findsOneWidget);
+    expect(send().onPressed, isNotNull);
+    await _close(tester);
+  });
+
+  testWidgets('Temperatur-Vorschlag verlässt ungültige Eingabe und gibt Senden wieder frei (APP-M10)', (
+    tester,
+  ) async {
+    await _openMaschine(tester, const Size(1280, 800));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ValueDial).first,
+        matching: find.text('Aus'),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '999');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    FilledButton send() => tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Senden'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(send().onPressed, isNull);
+
+    // Temperatur-Vorschlag wählen → Eingabefeld schließt sich, Senden wird wieder aktiv.
+    await tester.tap(find.text('Vorschläge'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Kochen 100 °C'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('100 °C'), findsOneWidget);
+    expect(send().onPressed, isNotNull);
+    await _close(tester);
+  });
+
+  testWidgets('Disconnect während ungültiger Eingabe sperrt Senden nach Reconnect nicht (APP-M10)', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(1280, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    const caps = ApplianceCaps(
+      model: 'kcl95',
+      name: 'KCL95',
+      tempMin: 20,
+      tempMax: 180,
+      timeMaxS: 10800,
+      speeds: [
+        SpeedOption(v: 0, label: 'Aus', group: SpeedGroup.off),
+        SpeedOption(v: 1, label: '1', group: SpeedGroup.continuous),
+      ],
+      hasScale: false,
+      remoteStart: false,
+    );
+    const online = BridgeInfo(
+      id: 'rl',
+      name: 'Rührlink',
+      fw: '0.7.0',
+      api: 2,
+      appliance: ApplianceInfo(paired: true, connected: true, caps: caps),
+    );
+    const offline = BridgeInfo(
+      id: 'rl',
+      name: 'Rührlink',
+      fw: '0.7.0',
+      api: 2,
+      appliance: ApplianceInfo(paired: true, connected: false),
+    );
+    var info = online;
+    SharedPreferences.setMockInitialValues({'setupDone': true});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [
+        appStorageProvider.overrideWithValue(AppStorage(prefs)),
+        bridgeInfoProvider.overrideWith((ref) async => info),
+        applianceStatusProvider.overrideWith(
+          (ref) => Stream.value(
+            ApplianceStatus.disconnected.copyWith(connected: true),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('de'),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MaschinePage(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ValueDial).first,
+        matching: find.text('Aus'),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '999');
+    await tester.pump();
+    FilledButton send() => tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Senden'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(send().onPressed, isNull);
+
+    // Kurzer Verbindungsverlust baut ValueDial ab.
+    info = offline;
+    container.invalidate(bridgeInfoProvider);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(ValueDial), findsNothing);
+
+    // Nach Reconnect muss Senden wieder freigegeben sein.
+    info = online;
+    container.invalidate(bridgeInfoProvider);
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ValueDial), findsWidgets);
     expect(send().onPressed, isNotNull);
     await _close(tester);
   });

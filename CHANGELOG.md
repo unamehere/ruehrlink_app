@@ -24,6 +24,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Behoben
 
+- Maschine: Eine ungültige Direkteingabe bei Temperatur oder Zeit blockiert „Senden“ nach einem
+  Verbindungsabbruch, Tab-Wechsel oder Temperatur-Vorschlag nicht mehr dauerhaft.
 - Waage im Kochmodus: Nach dem Wechsel zur nächsten Zutat wartet die Anzeige jetzt zuverlässig auf die
   erfolgreiche automatische Tara und einen frischen Messwert – das Gewicht der vorherigen Zutat löst keinen
   falschen Haken mehr aus; schlägt Tara fehl, lässt sie sich direkt erneut versuchen.

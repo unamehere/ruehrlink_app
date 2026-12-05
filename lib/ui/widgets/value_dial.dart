@@ -77,7 +77,21 @@ class _ValueDialState extends State<ValueDial> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
   bool _editing = false;
+  bool _reportedInvalid = false;
   String? _error;
+
+  void _reportValidity(bool valid, {bool deferred = false}) {
+    final invalid = !valid;
+    if (invalid == _reportedInvalid) return;
+    _reportedInvalid = invalid;
+    final cb = widget.editor?.onValidityChanged;
+    if (cb == null) return;
+    if (deferred) {
+      Future.microtask(() => cb(valid));
+    } else {
+      cb(valid);
+    }
+  }
 
   @override
   void initState() {
@@ -90,7 +104,33 @@ class _ValueDialState extends State<ValueDial> {
   }
 
   @override
+  void didUpdateWidget(ValueDial oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.editor != null && widget.editor == null) {
+      _editing = false;
+      _error = null;
+      _focus.unfocus();
+      if (_reportedInvalid) {
+        _reportedInvalid = false;
+        final cb = oldWidget.editor?.onValidityChanged;
+        if (cb != null) Future.microtask(() => cb(true));
+      }
+    } else if (_editing && widget.value != oldWidget.value) {
+      // Wert von außen geändert (z. B. Temperatur-Vorschlag): laufende Eingabe verlassen.
+      _editing = false;
+      _error = null;
+      _focus.unfocus();
+      _reportValidity(true, deferred: true);
+    }
+  }
+
+  @override
   void dispose() {
+    if (_reportedInvalid) {
+      _reportedInvalid = false;
+      final cb = widget.editor?.onValidityChanged;
+      if (cb != null) Future.microtask(() => cb(true));
+    }
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -114,18 +154,18 @@ class _ValueDialState extends State<ValueDial> {
     if (editor == null || !mounted) return;
     final error = editor.validate(_controller.text);
     if (error != null) {
-      editor.onValidityChanged?.call(false);
+      _reportValidity(false);
       setState(() => _error = error);
       if (keepFocus) _focus.requestFocus();
       return;
     }
-    editor.onSubmit(_controller.text);
-    editor.onValidityChanged?.call(true);
+    _reportValidity(true);
     setState(() {
       _editing = false;
       _error = null;
     });
     _focus.unfocus();
+    editor.onSubmit(_controller.text);
   }
 
   /// − und + beenden eine laufende Eingabe ohne Übernahme.
@@ -133,7 +173,7 @@ class _ValueDialState extends State<ValueDial> {
       ? null
       : () {
           if (_editing) {
-            widget.editor?.onValidityChanged?.call(true);
+            _reportValidity(true);
             setState(() {
               _editing = false;
               _error = null;
@@ -174,7 +214,7 @@ class _ValueDialState extends State<ValueDial> {
             ),
             onSubmitted: (_) => _submit(),
             onChanged: (text) =>
-                editor.onValidityChanged?.call(editor.validate(text) == null),
+                _reportValidity(editor.validate(text) == null),
           )
         : Semantics(
             liveRegion: true,

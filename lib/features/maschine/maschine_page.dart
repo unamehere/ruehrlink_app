@@ -224,6 +224,7 @@ class _SendButton extends ConsumerWidget {
           : () async {
               FocusManager.instance.primaryFocus?.unfocus();
               await Future<void>.delayed(Duration.zero);
+              if (!context.mounted) return;
               if (ref.read(invalidInputsProvider).isEmpty) {
                 await ref.read(machineControllerProvider.notifier).send();
               }
