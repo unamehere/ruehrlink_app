@@ -175,7 +175,7 @@ void main() {
       await tester.tap(find.text('Mehr'));
       await _warten(tester);
       expect(find.text('Sprache'), findsOneWidget);
-      expect(find.text('Automatisch'), findsWidgets); // Sprache und Darstellung
+      expect(find.text('Auto'), findsWidgets); // Sprache und Darstellung
 
       await tester.tap(find.text('English'));
       await _warten(tester);
@@ -197,7 +197,7 @@ void main() {
       // Zurück auf automatisch: wieder Deutsch wie das Handy, Wahl gelöscht.
       await tester.tap(find.text('More'));
       await _warten(tester);
-      await tester.tap(find.text('Automatic').first); // Sprachkarte steht über der Darstellung
+      await tester.tap(find.text('Auto').first); // Sprachkarte steht über der Darstellung
       await _warten(tester);
       expect(find.text('Sprache'), findsOneWidget);
       expect(prefs.getString('language'), isNull);

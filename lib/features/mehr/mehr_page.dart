@@ -227,14 +227,28 @@ class MehrPage extends ConsumerWidget {
   }
 }
 
-/// Schriftgröße klein / mittel / groß – wirkt sofort in der ganzen App.
-class _TextSizeCard extends ConsumerWidget {
-  const _TextSizeCard();
+/// Einheitlicher Umschalter (Titel über dem SegmentedButton), damit die drei
+/// Beschriftungen auch auf 360 dp Breite und bei großer Schrift einzeilig bleiben.
+class _ChoiceCard<T> extends StatelessWidget {
+  const _ChoiceCard({
+    required this.icon,
+    required this.title,
+    required this.segments,
+    required this.selected,
+    required this.onChanged,
+    this.footnote,
+  });
+
+  final IconData icon;
+  final String title;
+  final List<({T value, String label})> segments;
+  final T selected;
+  final ValueChanged<T> onChanged;
+  final String? footnote;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final size = ref.watch(textSizeProvider);
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(Tokens.m),
@@ -243,97 +257,45 @@ class _TextSizeCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.format_size_rounded, size: 32),
+                Icon(icon, size: 32),
                 const SizedBox(width: Tokens.m),
                 Expanded(
-                  child: Text(
-                    l10n.textSizeTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+                  child: Text(title, style: theme.textTheme.titleMedium),
                 ),
               ],
             ),
             const SizedBox(height: Tokens.m),
-            SegmentedButton<TextSize>(
+            SegmentedButton<T>(
               showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: TextSize.small,
-                  label: Text(l10n.textSizeSmall),
+              style: ButtonStyle(
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: Tokens.s),
                 ),
-                ButtonSegment(
-                  value: TextSize.medium,
-                  label: Text(l10n.textSizeMedium),
-                ),
-                ButtonSegment(
-                  value: TextSize.large,
-                  label: Text(l10n.textSizeLarge),
-                ),
-              ],
-              selected: {size},
-              onSelectionChanged: (s) =>
-                  ref.read(textSizeProvider.notifier).set(s.first),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Sprache automatisch / Deutsch / Englisch – wirkt sofort und bleibt gespeichert.
-class _LanguageCard extends ConsumerWidget {
-  const _LanguageCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final wahl = ref.watch(sprachwahlProvider);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Tokens.m),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.language_rounded, size: 32),
-                const SizedBox(width: Tokens.m),
-                Expanded(
-                  child: Text(
-                    l10n.languageTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
+                textStyle: WidgetStatePropertyAll(
+                  theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: Tokens.m),
-            SegmentedButton<Sprachwahl>(
-              showSelectedIcon: false,
+              ),
               segments: [
-                ButtonSegment(
-                  value: Sprachwahl.auto,
-                  label: Text(l10n.languageAuto),
-                ),
-                ButtonSegment(
-                  value: Sprachwahl.de,
-                  label: Text(l10n.languageDe),
-                ),
-                ButtonSegment(
-                  value: Sprachwahl.en,
-                  label: Text(l10n.languageEn),
-                ),
+                for (final s in segments)
+                  ButtonSegment<T>(
+                    value: s.value,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(s.label, maxLines: 1, softWrap: false),
+                    ),
+                  ),
               ],
-              selected: {wahl},
-              onSelectionChanged: (s) =>
-                  ref.read(sprachwahlProvider.notifier).set(s.first),
+              selected: {selected},
+              onSelectionChanged: (s) => onChanged(s.first),
             ),
-            if (wahl == Sprachwahl.auto) ...[
+            if (footnote != null) ...[
               const SizedBox(height: Tokens.s),
               Text(
-                l10n.languageAutoDetail,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                footnote!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -344,7 +306,52 @@ class _LanguageCard extends ConsumerWidget {
   }
 }
 
-/// Darstellung automatisch / hell / dunkel – wirkt sofort in der ganzen App.
+/// Schriftgröße klein / mittel / groß – wirkt sofort in der ganzen App.
+class _TextSizeCard extends ConsumerWidget {
+  const _TextSizeCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final size = ref.watch(textSizeProvider);
+    return _ChoiceCard<TextSize>(
+      icon: Icons.format_size_rounded,
+      title: l10n.textSizeTitle,
+      segments: [
+        (value: TextSize.small, label: l10n.textSizeSmall),
+        (value: TextSize.medium, label: l10n.textSizeMedium),
+        (value: TextSize.large, label: l10n.textSizeLarge),
+      ],
+      selected: size,
+      onChanged: (s) => ref.read(textSizeProvider.notifier).set(s),
+    );
+  }
+}
+
+/// Sprache Auto / Deutsch / English – wirkt sofort und bleibt gespeichert.
+class _LanguageCard extends ConsumerWidget {
+  const _LanguageCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final wahl = ref.watch(sprachwahlProvider);
+    return _ChoiceCard<Sprachwahl>(
+      icon: Icons.language_rounded,
+      title: l10n.languageTitle,
+      segments: [
+        (value: Sprachwahl.auto, label: l10n.languageAuto),
+        (value: Sprachwahl.de, label: l10n.languageDe),
+        (value: Sprachwahl.en, label: l10n.languageEn),
+      ],
+      selected: wahl,
+      onChanged: (s) => ref.read(sprachwahlProvider.notifier).set(s),
+      footnote: wahl == Sprachwahl.auto ? l10n.languageAutoDetail : null,
+    );
+  }
+}
+
+/// Darstellung Auto / hell / dunkel – wirkt sofort in der ganzen App.
 class _ThemeCard extends ConsumerWidget {
   const _ThemeCard();
 
@@ -352,48 +359,16 @@ class _ThemeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final choice = ref.watch(themeChoiceProvider);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Tokens.m),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.brightness_6_outlined, size: 32),
-                const SizedBox(width: Tokens.m),
-                Expanded(
-                  child: Text(
-                    l10n.themeTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: Tokens.m),
-            SegmentedButton<AppThemeChoice>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: AppThemeChoice.auto,
-                  label: Text(l10n.themeAuto),
-                ),
-                ButtonSegment(
-                  value: AppThemeChoice.light,
-                  label: Text(l10n.themeLight),
-                ),
-                ButtonSegment(
-                  value: AppThemeChoice.dark,
-                  label: Text(l10n.themeDark),
-                ),
-              ],
-              selected: {choice},
-              onSelectionChanged: (s) =>
-                  ref.read(themeChoiceProvider.notifier).set(s.first),
-            ),
-          ],
-        ),
-      ),
+    return _ChoiceCard<AppThemeChoice>(
+      icon: Icons.brightness_6_outlined,
+      title: l10n.themeTitle,
+      segments: [
+        (value: AppThemeChoice.auto, label: l10n.themeAuto),
+        (value: AppThemeChoice.light, label: l10n.themeLight),
+        (value: AppThemeChoice.dark, label: l10n.themeDark),
+      ],
+      selected: choice,
+      onChanged: (s) => ref.read(themeChoiceProvider.notifier).set(s),
     );
   }
 }
