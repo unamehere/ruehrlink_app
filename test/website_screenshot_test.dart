@@ -1,3 +1,8 @@
+// Pixelvergleich: Referenzbilder stammen von Linux (CI) – unter macOS (ios.yml) weicht die
+// Schriftglättung ab, dort mit --exclude-tags golden ausgelassen.
+@Tags(['golden'])
+library;
+
 import 'dart:async';
 import 'dart:io';
 

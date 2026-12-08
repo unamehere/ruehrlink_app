@@ -97,7 +97,7 @@ jobs:
       - run: flutter pub get
       # Auch hier: ein Push auf testflight wartet nicht auf ci.yml.
       - run: flutter analyze
-      - run: flutter test
+      - run: flutter test --exclude-tags golden   # Goldens nur unter Linux (ci.yml/release.yml)
       - name: Zertifikat und Profil bereitstellen
         env:
           IOS_CERT_P12_B64: ${{ secrets.IOS_CERT_P12_B64 }}

@@ -1,3 +1,8 @@
+// Pixelvergleich: Referenzbilder stammen von Linux (CI) – unter macOS (ios.yml) weicht die
+// Schriftglättung ab, dort mit --exclude-tags golden ausgelassen.
+@Tags(['golden'])
+library;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ruehrlink/ui/icons/ruehr_icon.dart';
