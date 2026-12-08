@@ -1,0 +1,152 @@
+# iOS-Pipeline: signierte IPA bauen und zu TestFlight hochladen (interne Tester, ohne Beta-Review).
+#
+# Auslöser:
+#   - Tag v<version>          wie die Android-Release-Pipeline (release.yml)
+#   - Push auf Zweig testflight   beliebigen Stand schicken: git push origin HEAD:testflight -f
+#   - manuell (Actions → iOS → Run workflow) – GitHub zeigt den Knopf erst, wenn ios.yml auf main liegt
+# Ein Push auf development lädt bewusst NICHT hoch (würde TestFlight zumüllen); Entwicklungsbuilds: release.yml.
+#
+# Version: wie release.yml (Tag = v<pubspec>, sonst <basis>-dev.<lauf>; Build-Nummer = Minuten seit 1.1.2026).
+# Apple erlaubt im Bundle nur x.y.z → CFBundleShortVersionString = Basis, die volle Version (z. B. 0.6.2-rc.1)
+# kommt wie bei Android per APP_VERSION in die App.
+#
+# Signierung manuell (Zertifikat + Profil aus Secrets), nicht automatisch per API-Key: deterministisch, und die
+# Pipeline braucht keinen Zugriff auf die Zertifikatsverwaltung. Team und Profilname stehen im Xcode-Projekt
+# (Runner, Release/Profile) und in ios/ExportOptions.plist – Team-ID ist kein Geheimnis.
+#
+# Einmalig im Apple-Konto (Team NMX Drive Systems GmbH, LF969TJ5C3):
+#   App-ID de.ruehrlink.app · Apple-Distribution-Zertifikat aus der CSR in ~/.ruehrlink/ios/ ·
+#   Provisioning-Profil „App Store Connect“ mit dem Namen „Ruehrlink App Store“ · App in App Store Connect ·
+#   Team-API-Key (App Store Connect → Benutzer und Zugriff → Integrationen) · interne TestFlight-Gruppe.
+#
+# Secrets (Repo → Settings → Secrets and variables → Actions):
+#   IOS_CERT_P12_B64     Distribution-Zertifikat + Schlüssel als .p12, base64
+#   IOS_CERT_PASSWORD    Passwort der .p12
+#   IOS_PROFILE_B64      „Ruehrlink App Store“.mobileprovision, base64
+#   ASC_KEY_ID  ASC_ISSUER_ID  ASC_KEY_P8_B64 (AuthKey_<id>.p8, base64)
+# Originale liegen nur in ~/.ruehrlink/ beim Herausgeber; GitHub ist KEIN Backup (Secrets sind nicht lesbar).
+name: iOS
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [testflight]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  testflight:
+    # Apple nimmt seit 28.04.2026 nur Builds mit iOS-26-SDK an – Image ausdrücklich, nicht macos-latest.
+    runs-on: macos-26
+    steps:
+      # Zuerst: ohne Secrets nach Sekunden abbrechen, statt Runner-Minuten zu verbrauchen.
+      - name: Secrets prüfen
+        env:
+          IOS_CERT_P12_B64: ${{ secrets.IOS_CERT_P12_B64 }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          IOS_PROFILE_B64: ${{ secrets.IOS_PROFILE_B64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: |
+          fehlt=0
+          for n in IOS_CERT_P12_B64 IOS_CERT_PASSWORD IOS_PROFILE_B64 ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_B64; do
+            if [ -z "${!n}" ]; then echo "::error::Secret $n fehlt"; fehlt=1; fi
+          done
+          exit $fehlt
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: Version aus pubspec.yaml
+        run: |
+          V="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "pubspec.yaml hat $V, Tag ist $GITHUB_REF_NAME"; exit 1; }
+          else
+            V="${V%%-*}-dev.$GITHUB_RUN_NUMBER"   # wie release.yml, z. B. 0.6.2-dev.57
+          fi
+          echo "V=$V" >> "$GITHUB_ENV"
+          echo "BUILD_NAME=${V%%-*}" >> "$GITHUB_ENV"   # Apple: nur x.y.z
+          echo "BUILD=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"   # Minuten seit 1.1.2026
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          channel: stable
+          cache: true
+      - name: App und eingebaute Firmware – gleiche Mittelzahl (0.6.x ↔ 0.6.y)
+        run: |
+          APP="$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
+          FW="$(tr -d '[:space:]' < FIRMWARE_VERSION)"
+          # nur MAJOR.MINOR vergleichen, Testzusatz (-rc.1) abschneiden
+          if [ "$(echo "${APP%%-*}" | cut -d. -f1,2)" != "$(echo "${FW%%-*}" | cut -d. -f1,2)" ]; then
+            echo "App $APP und Firmware $FW passen nicht: MAJOR.MINOR muss gleich sein"; exit 1
+          fi
+      - name: Eingebaute Firmware holen (FIRMWARE_VERSION, aus ruehrlink_esp)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FW="$(tr -d '[:space:]' < FIRMWARE_VERSION)"
+          gh release download "fw-v$FW" -R unamehere/ruehrlink_esp -p "ruehrlink-$FW.rlfw" -D assets/firmware
+      - run: flutter pub get
+      # Auch hier: ein Push auf testflight wartet nicht auf ci.yml.
+      - run: flutter analyze
+      - run: flutter test
+      - name: Zertifikat und Profil bereitstellen
+        env:
+          IOS_CERT_P12_B64: ${{ secrets.IOS_CERT_P12_B64 }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          IOS_PROFILE_B64: ${{ secrets.IOS_PROFILE_B64 }}
+        run: |
+          KC="$RUNNER_TEMP/ruehrlink.keychain-db"
+          KC_PW="$(openssl rand -hex 24)"
+          echo "$IOS_CERT_P12_B64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KC_PW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PW" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$IOS_CERT_PASSWORD" -t cert -f pkcs12 -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PW" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          security find-identity -v -p codesigning "$KC"
+
+          echo "$IOS_PROFILE_B64" | base64 --decode > "$RUNNER_TEMP/profil.mobileprovision"
+          UUID="$(security cms -D -i "$RUNNER_TEMP/profil.mobileprovision" | plutil -extract UUID raw -o - -)"
+          [ -n "$UUID" ] || { echo "::error::IOS_PROFILE_B64 ist kein gültiges Provisioning-Profil"; exit 1; }
+          # Xcode bis 15 liest den ersten Ordner, ab 16 den zweiten
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"
+            cp "$RUNNER_TEMP/profil.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+          rm "$RUNNER_TEMP/profil.mobileprovision"
+      - name: IPA bauen
+        run: |
+          flutter build ipa --release --build-name "$BUILD_NAME" --build-number "$BUILD" \
+            --dart-define=APP_VERSION="$V" --export-options-plist ios/ExportOptions.plist
+          cp build/ios/ipa/*.ipa "ruehrlink-app-$V.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ruehrlink-app-${{ env.V }}
+          path: ruehrlink-app-${{ env.V }}.ipa
+          retention-days: 14
+      - name: Zu TestFlight hochladen
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          echo "$ASC_KEY_P8_B64" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          xcrun altool --upload-app --type ios -f "ruehrlink-app-$V.ipa" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+      - name: Schlüssel entfernen
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/ruehrlink.keychain-db" 2>/dev/null || true
+          rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision \
+                "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.mobileprovision
+          rm -rf "$HOME/.appstoreconnect"
