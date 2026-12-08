@@ -17,13 +17,16 @@
 # Einmalig im Apple-Konto (Team NMX Drive Systems GmbH, LF969TJ5C3):
 #   App-ID de.ruehrlink.app · Apple-Distribution-Zertifikat aus der CSR in ~/.ruehrlink/ios/ ·
 #   Provisioning-Profil „App Store Connect“ mit dem Namen „Ruehrlink App Store“ · App in App Store Connect ·
-#   Team-API-Key (App Store Connect → Benutzer und Zugriff → Integrationen) · interne TestFlight-Gruppe.
+#   app-spezifisches Passwort der hochladenden Apple-ID (account.apple.com → Anmelden und Sicherheit) ·
+#   interne TestFlight-Gruppe.
 #
 # Secrets (Repo → Settings → Secrets and variables → Actions):
 #   IOS_CERT_P12_B64     Distribution-Zertifikat + Schlüssel als .p12, base64
 #   IOS_CERT_PASSWORD    Passwort der .p12
 #   IOS_PROFILE_B64      „Ruehrlink App Store“.mobileprovision, base64
-#   ASC_KEY_ID  ASC_ISSUER_ID  ASC_KEY_P8_B64 (AuthKey_<id>.p8, base64)
+#   APPLE_ID_EMAIL       Apple-ID, die hochlädt (Mitglied im Team)
+#   APPLE_APP_PASSWORD   app-spezifisches Passwort dieser Apple-ID
+# (IOS_TEAM_ID ist gesetzt, wird aber nicht gebraucht: das Team steht im Xcode-Projekt.)
 # Originale liegen nur in ~/.ruehrlink/ beim Herausgeber; GitHub ist KEIN Backup (Secrets sind nicht lesbar).
 name: iOS
 
@@ -51,12 +54,11 @@ jobs:
           IOS_CERT_P12_B64: ${{ secrets.IOS_CERT_P12_B64 }}
           IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
           IOS_PROFILE_B64: ${{ secrets.IOS_PROFILE_B64 }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          APPLE_ID_EMAIL: ${{ secrets.APPLE_ID_EMAIL }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
           fehlt=0
-          for n in IOS_CERT_P12_B64 IOS_CERT_PASSWORD IOS_PROFILE_B64 ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_B64; do
+          for n in IOS_CERT_P12_B64 IOS_CERT_PASSWORD IOS_PROFILE_B64 APPLE_ID_EMAIL APPLE_APP_PASSWORD; do
             if [ -z "${!n}" ]; then echo "::error::Secret $n fehlt"; fehlt=1; fi
           done
           exit $fehlt
@@ -135,18 +137,15 @@ jobs:
           retention-days: 14
       - name: Zu TestFlight hochladen
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          APPLE_ID_EMAIL: ${{ secrets.APPLE_ID_EMAIL }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
-          mkdir -p "$HOME/.appstoreconnect/private_keys"
-          echo "$ASC_KEY_P8_B64" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          # @env: – Passwort nicht auf der Befehlszeile (sonst in der Prozessliste sichtbar)
           xcrun altool --upload-app --type ios -f "ruehrlink-app-$V.ipa" \
-            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+            -u "$APPLE_ID_EMAIL" -p @env:APPLE_APP_PASSWORD
       - name: Schlüssel entfernen
         if: always()
         run: |
           security delete-keychain "$RUNNER_TEMP/ruehrlink.keychain-db" 2>/dev/null || true
           rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision \
                 "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.mobileprovision
-          rm -rf "$HOME/.appstoreconnect"
