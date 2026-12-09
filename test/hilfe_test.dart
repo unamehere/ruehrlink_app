@@ -6,6 +6,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ruehrlink/app.dart';
@@ -158,6 +159,72 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MaschineKoppelnAnleitung), findsNothing);
   });
+
+  for (final (sprache, ignorieren, connect) in [
+    ('de', 'Netzwerk ignorieren', 'jetzt „Connect …“'),
+    ('en', 'Forget network', 'now tap “Connect …”'),
+  ]) {
+    testWidgets('Bildanleitung „Maschine koppeln“ ($sprache): Bilder und Texte in der richtigen Reihenfolge, '
+        '„$ignorieren …“ vor „Connect …“', (tester) async {
+      _handy(tester);
+      await tester.pumpWidget(
+        _app(const MaschineKoppelnAnleitung(), locale: Locale(sprache)),
+      );
+      await tester.pumpAndSettle();
+      final l10n = lookupAppLocalizations(Locale(sprache));
+      final weiter = sprache == 'de' ? 'Weiter' : 'Next';
+
+      final bilder = <String>[];
+      final texte = <String>[];
+      for (var i = 0; i < maschineKoppelnBilder.length; i++) {
+        final svg = tester.widget<SvgPicture>(find.byType(SvgPicture));
+        bilder.add((svg.bytesLoader as SvgAssetLoader).assetName);
+        texte.add(
+          [
+            l10n.helpGuideStep1,
+            l10n.helpGuideStep2,
+            l10n.helpGuideStep3,
+            l10n.helpGuideStep4,
+            l10n.helpGuideStep5,
+            l10n.helpGuideStep6,
+            l10n.helpGuideStep7,
+          ].firstWhere((t) => find.text(t).evaluate().isNotEmpty),
+        );
+        if (i < maschineKoppelnBilder.length - 1) {
+          await tester.tap(find.text(weiter));
+          await tester.pumpAndSettle();
+        }
+      }
+
+      expect(bilder, [
+        'assets/anleitung/maschine-koppeln/01-startseite-zahnrad.svg',
+        'assets/anleitung/maschine-koppeln/02-einstellungen-wifi.svg',
+        'assets/anleitung/maschine-koppeln/03-netzwerk-ignorieren.svg',
+        'assets/anleitung/maschine-koppeln/04-wiederherstellung.svg',
+        'assets/anleitung/maschine-koppeln/05-wifi-connect.svg',
+        'assets/anleitung/maschine-koppeln/06-wifi-startet.svg',
+        'assets/anleitung/maschine-koppeln/07-ssid-angezeigt.svg',
+      ]);
+      expect(texte, [
+        l10n.helpGuideStep1,
+        l10n.helpGuideStep2,
+        l10n.helpGuideStep3,
+        l10n.helpGuideStep4,
+        l10n.helpGuideStep5,
+        l10n.helpGuideStep6,
+        l10n.helpGuideStep7,
+      ]);
+
+      // „Netzwerk ignorieren“ (Bild 3) kommt vor „Connect“ (Bild 5) – Text und Bild passen zusammen.
+      final ignorierenSeite = texte.indexWhere((t) => t.contains(ignorieren));
+      final connectSeite = texte.indexWhere((t) => t.contains(connect));
+      expect(ignorierenSeite, 2);
+      expect(connectSeite, 4);
+      expect(bilder[ignorierenSeite], contains('netzwerk-ignorieren'));
+      expect(bilder[connectSeite], contains('wifi-connect'));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('Bilder der Anleitung liegen klein im Projekt', () {
     for (final pfad in maschineKoppelnBilder) {

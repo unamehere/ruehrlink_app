@@ -19,6 +19,7 @@ import 'package:ruehrlink/features/rezepte/rezept_teilen.dart';
 import 'package:ruehrlink/features/waage/scale.dart';
 import 'package:ruehrlink/features/waage/scale_view.dart';
 import 'package:ruehrlink/l10n/l10n.dart';
+import 'package:ruehrlink/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Recipe _recipe(String id, {int rev = 0, String title = 'Test'}) => Recipe(
@@ -1033,6 +1034,71 @@ void main() {
         );
         unawaited(container.read(sequenceControllerProvider).abort());
         await settle(tester);
+        await close(tester);
+      },
+    );
+
+    testWidgets(
+      'Kochmodus: nach letzter Zutat scrollt der Maschinenteil ins Bild und leuchtet kurz auf (F45)',
+      (tester) async {
+        await open(tester, const Size(390, 844));
+        await tester.scrollUntilVisible(
+          find.text('Risotto mit Parmesan'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+        await tester.pump();
+        await tester.tap(find.text('Risotto mit Parmesan'));
+        await settle(tester);
+        await tester.tap(find.text('Jetzt kochen'));
+        await settle(tester);
+        await tester.tap(find.text('Weiter'));
+        await settle(tester);
+        await tester.tap(find.text('Erledigt, weiter'));
+        await settle(tester);
+        await tester.tap(find.text('Nächste Zutat'));
+        await settle(tester);
+
+        // Kasten mit den Maschinenwerten (140 °C) und der Bereich, in dem er scrollt.
+        final kasten = find
+            .ancestor(
+              of: find.text(_de.temperatureValue(140)),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first;
+        final bereich = find
+            .ancestor(of: kasten, matching: find.byType(Scrollable))
+            .first;
+        bool imBild() {
+          final k = tester.getRect(kasten);
+          final b = tester.getRect(bereich);
+          return k.top >= b.top - 0.5 && k.bottom <= b.bottom + 0.5;
+        }
+
+        Color? rahmen() {
+          final deko =
+              tester.widget<AnimatedContainer>(kasten).decoration
+                  as BoxDecoration?;
+          return deko?.border?.top.color;
+        }
+
+        // Vorher: unter der Waage, nicht (ganz) im Bild, nicht hervorgehoben.
+        expect(imBild(), isFalse, reason: 'Maschinenteil liegt vorher unten');
+        expect(rahmen(), Colors.transparent);
+
+        await tester.tap(find.text('Zur Maschine'));
+        await tester.pump(); // hervorheben
+        await tester.pump(); // ensureVisible startet nach dem Bild
+        await tester.pump(const Duration(milliseconds: 500)); // Scrollen fertig
+        expect(rahmen(), Tokens.glow, reason: 'kurz hervorgehoben');
+        expect(imBild(), isTrue, reason: 'ins Bild gescrollt');
+        expect(tester.takeException(), isNull);
+
+        // Hervorhebung verschwindet nach knapp 2 s wieder.
+        await settle(tester);
+        expect(rahmen(), Colors.transparent);
+        expect(find.text('Maschine starten'), findsOneWidget);
         await close(tester);
       },
     );

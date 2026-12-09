@@ -1,5 +1,6 @@
 // Maschinen-Bildschirm gegen die simulierte Brücke, in Handy- und Tablet-Größe.
-import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -112,145 +113,194 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('Temperatur-Vorschlag verlässt ungültige Eingabe und gibt Senden wieder frei (APP-M10)', (
-    tester,
-  ) async {
-    await _openMaschine(tester, const Size(1280, 800));
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ValueDial).first,
-        matching: find.text('Aus'),
-      ),
-    );
-    await tester.pump();
-    await tester.enterText(find.byType(TextField), '999');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
-    FilledButton send() => tester.widget<FilledButton>(
-      find.ancestor(
-        of: find.text('Senden'),
-        matching: find.byType(FilledButton),
-      ),
-    );
-    expect(send().onPressed, isNull);
+  testWidgets(
+    'Temperatur-Vorschlag verlässt ungültige Eingabe und gibt Senden wieder frei (APP-M10)',
+    (tester) async {
+      await _openMaschine(tester, const Size(1280, 800));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ValueDial).first,
+          matching: find.text('Aus'),
+        ),
+      );
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '999');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      FilledButton send() => tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('Senden'),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(send().onPressed, isNull);
 
-    // Temperatur-Vorschlag wählen → Eingabefeld schließt sich, Senden wird wieder aktiv.
-    await tester.tap(find.text('Vorschläge'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Kochen 100 °C'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(TextField), findsNothing);
-    expect(find.text('100 °C'), findsOneWidget);
-    expect(send().onPressed, isNotNull);
-    await _close(tester);
-  });
+      // Temperatur-Vorschlag wählen → Eingabefeld schließt sich, Senden wird wieder aktiv.
+      await tester.tap(find.text('Vorschläge'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Kochen 100 °C'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('100 °C'), findsOneWidget);
+      expect(send().onPressed, isNotNull);
+      await _close(tester);
+    },
+  );
 
-  testWidgets('Disconnect während ungültiger Eingabe sperrt Senden nach Reconnect nicht (APP-M10)', (
-    tester,
-  ) async {
-    tester.view
-      ..physicalSize = const Size(1280, 800)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'Disconnect während ungültiger Eingabe sperrt Senden nach Reconnect nicht (APP-M10)',
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(1280, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    const caps = ApplianceCaps(
-      model: 'kcl95',
-      name: 'KCL95',
-      tempMin: 20,
-      tempMax: 180,
-      timeMaxS: 10800,
-      speeds: [
-        SpeedOption(v: 0, label: 'Aus', group: SpeedGroup.off),
-        SpeedOption(v: 1, label: '1', group: SpeedGroup.continuous),
-      ],
-      hasScale: false,
-      remoteStart: false,
-    );
-    const online = BridgeInfo(
-      id: 'rl',
-      name: 'Rührlink',
-      fw: '0.7.0',
-      api: 2,
-      appliance: ApplianceInfo(paired: true, connected: true, caps: caps),
-    );
-    const offline = BridgeInfo(
-      id: 'rl',
-      name: 'Rührlink',
-      fw: '0.7.0',
-      api: 2,
-      appliance: ApplianceInfo(paired: true, connected: false),
-    );
-    var info = online;
-    SharedPreferences.setMockInitialValues({'setupDone': true});
-    final prefs = await SharedPreferences.getInstance();
-    final container = ProviderContainer(
-      overrides: [
-        appStorageProvider.overrideWithValue(AppStorage(prefs)),
-        bridgeInfoProvider.overrideWith((ref) async => info),
-        applianceStatusProvider.overrideWith(
-          (ref) => Stream.value(
-            ApplianceStatus.disconnected.copyWith(connected: true),
+      const caps = ApplianceCaps(
+        model: 'kcl95',
+        name: 'KCL95',
+        tempMin: 20,
+        tempMax: 180,
+        timeMaxS: 10800,
+        speeds: [
+          SpeedOption(v: 0, label: 'Aus', group: SpeedGroup.off),
+          SpeedOption(v: 1, label: '1', group: SpeedGroup.continuous),
+        ],
+        hasScale: false,
+        remoteStart: false,
+      );
+      const online = BridgeInfo(
+        id: 'rl',
+        name: 'Rührlink',
+        fw: '0.7.0',
+        api: 2,
+        appliance: ApplianceInfo(paired: true, connected: true, caps: caps),
+      );
+      const offline = BridgeInfo(
+        id: 'rl',
+        name: 'Rührlink',
+        fw: '0.7.0',
+        api: 2,
+        appliance: ApplianceInfo(paired: true, connected: false),
+      );
+      var info = online;
+      SharedPreferences.setMockInitialValues({'setupDone': true});
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [
+          appStorageProvider.overrideWithValue(AppStorage(prefs)),
+          bridgeInfoProvider.overrideWith((ref) async => info),
+          applianceStatusProvider.overrideWith(
+            (ref) => Stream.value(
+              ApplianceStatus.disconnected.copyWith(connected: true),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            locale: Locale('de'),
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: MaschinePage(),
           ),
         ),
-      ],
-    );
-    addTearDown(container.dispose);
+      );
+      await tester.pump();
+      await tester.pump();
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(
-          locale: Locale('de'),
-          localizationsDelegates: [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: MaschinePage(),
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ValueDial).first,
+          matching: find.text('Aus'),
         ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump();
+      );
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '999');
+      await tester.pump();
+      FilledButton send() => tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('Senden'),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(send().onPressed, isNull);
 
-    await tester.tap(
-      find.descendant(
+      // Kurzer Verbindungsverlust baut ValueDial ab.
+      info = offline;
+      container.invalidate(bridgeInfoProvider);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(ValueDial), findsNothing);
+
+      // Nach Reconnect muss Senden wieder freigegeben sein.
+      info = online;
+      container.invalidate(bridgeInfoProvider);
+      await tester.pump();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ValueDial), findsWidgets);
+      expect(send().onPressed, isNotNull);
+      await _close(tester);
+    },
+  );
+
+  testWidgets(
+    'Ungültige Direkteingabe, Tab gewechselt und zurück → Fehler sichtbar, nach Korrektur Senden frei (APP-M10)',
+    (tester) async {
+      await _openMaschine(tester, const Size(390, 844));
+      FilledButton send() => tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('Senden'),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      final aus = find.descendant(
         of: find.byType(ValueDial).first,
         matching: find.text('Aus'),
-      ),
-    );
-    await tester.pump();
-    await tester.enterText(find.byType(TextField), '999');
-    await tester.pump();
-    FilledButton send() => tester.widget<FilledButton>(
-      find.ancestor(
-        of: find.text('Senden'),
-        matching: find.byType(FilledButton),
-      ),
-    );
-    expect(send().onPressed, isNull);
+      );
+      await tester.ensureVisible(aus);
+      await tester.pump();
+      await tester.tap(aus);
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '999');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(send().onPressed, isNull, reason: 'ungültig → Senden gesperrt');
 
-    // Kurzer Verbindungsverlust baut ValueDial ab.
-    info = offline;
-    container.invalidate(bridgeInfoProvider);
-    await tester.pump();
-    await tester.pump();
-    expect(find.byType(ValueDial), findsNothing);
+      // Zum Kochen-Tab und zurück.
+      await tester.tap(find.text('Kochen').last);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Maschine').last);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
 
-    // Nach Reconnect muss Senden wieder freigegeben sein.
-    info = online;
-    container.invalidate(bridgeInfoProvider);
-    await tester.pump();
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-    expect(find.byType(ValueDial), findsWidgets);
-    expect(send().onPressed, isNotNull);
-    await _close(tester);
-  });
+      // Der Tab bleibt erhalten: die ungültige Eingabe steht sichtbar noch da (gewollt, der Koch sieht
+      // den Fehler) – sie darf Senden aber nicht dauerhaft sperren: korrigieren gibt es wieder frei.
+      expect(tester.takeException(), isNull);
+      expect(
+        send().onPressed,
+        isNull,
+        reason: 'Fehler bleibt sichtbar, bis korrigiert',
+      );
+      await tester.enterText(find.byType(TextField), '120');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(send().onPressed, isNotNull, reason: 'nach Korrektur Senden frei');
+      await _close(tester);
+    },
+  );
 
   testWidgets('Temperatur-Vorschlag beendet laufende Direkteingabe (F42)', (
     tester,
@@ -290,14 +340,22 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     await tester.enterText(find.byType(TextField), '10');
     await tester.pump();
-    expect(send().onPressed, isNull, reason: 'Senden bei ungültiger Eingabe gesperrt');
+    expect(
+      send().onPressed,
+      isNull,
+      reason: 'Senden bei ungültiger Eingabe gesperrt',
+    );
 
     // 3. Denselben Vorschlag wieder wählen → Eingabe zu, Wert = 100 °C, Senden wieder aktiv
     await waehleKochen();
     expect(find.byType(TextField), findsNothing);
     expect(find.text('100 °C'), findsOneWidget);
     expect(find.textContaining('Bitte 20–180 °C'), findsNothing);
-    expect(send().onPressed, isNotNull, reason: 'Senden nach Vorschlag wieder aktiv');
+    expect(
+      send().onPressed,
+      isNotNull,
+      reason: 'Senden nach Vorschlag wieder aktiv',
+    );
 
     // 4. Auch bei gültigem anderen Wert im Feld übernimmt derselbe Vorschlag wieder 100 °C
     await tester.tap(find.text('100 °C'));

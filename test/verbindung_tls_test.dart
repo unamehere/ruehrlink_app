@@ -143,4 +143,34 @@ void main() {
     expect(find.text('Rührlink Küche'), findsOneWidget);
     probeWartet.complete(null);
   });
+
+  testWidgets('Kopplung scheitert → Hinweis, Suche startet neu ohne Stream-Fehler (APP-S7)', (tester) async {
+    final scan = _EinzelScan();
+    addTearDown(scan.close);
+    // Gefundene Box spricht kein TLS (≤ 0.6): Kopplung über HTTP. Im Test beantwortet jede HTTP-Anfrage
+    // mit 400 – die Box lehnt die Kopplungsanfrage also ab.
+    await _zeige(tester, ziel.withTls(8443, 'a' * 64), discovery: scan);
+    expect(scan.scans, 1);
+
+    await tester.ensureVisible(find.text('Rührlink Küche'));
+    await tester.tap(find.text('Rührlink Küche'));
+    await tester.pump();
+    for (var i = 0; i < 10 && find.text('Zurück').evaluate().isNotEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    // Zurück auf der Auswahl: Fehlerhinweis, neue Suche, Box wieder in der Liste.
+    expect(tester.takeException(), isNull);
+    expect(find.text('Zurück'), findsNothing);
+    expect(
+      find.text(lookupAppLocalizations(const Locale('de')).connectionPairTimeout),
+      findsOneWidget,
+    );
+    expect(scan.scans, 2);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Rührlink Küche'), findsOneWidget);
+  });
 }
