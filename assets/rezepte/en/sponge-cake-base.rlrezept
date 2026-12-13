@@ -50,7 +50,7 @@
   ],
   "steps": [
     {
-      "text": "Put the eggs, sugar, vanilla sugar and salt into the bowl.",
+      "text": "Put the eggs, sugar, vanilla sugar and salt in the bowl.",
       "ingredients": [
         {
           "amount": 4,
@@ -76,7 +76,7 @@
       "tool": "schneebesen"
     },
     {
-      "text": "Whip until pale, thick and creamy.",
+      "text": "Whisk until pale, thick and creamy.",
       "machine": {
         "temperature": 0,
         "time": 360,
@@ -104,7 +104,7 @@
       ]
     },
     {
-      "text": "Pour into a springform tin (26 cm) lined with baking paper on the bottom and bake at 175 °C (conventional) for 25–30 minutes. Only remove from the tin once cooled."
+      "text": "Pour into a 26 cm springform tin with the base lined with baking paper, and bake at 175 °C (conventional) for 25–30 minutes. Leave to cool before removing from the tin."
     }
   ]
 }

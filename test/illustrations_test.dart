@@ -40,6 +40,8 @@ void main() {
       expect(Illustrations.forName(en), Illustrations.forName(de), reason: en);
     });
     expect(Illustrations.forName('Chicken broth'), contains('pot_of_food'));
+    expect(Illustrations.forName('Vegetable stock'), contains('pot_of_food'));
+    expect(Illustrations.forName('Sourdough loaf'), contains('bread'));
     expect(Illustrations.forName('Eggplant'), isNull);
     expect(Illustrations.forName('Boiling'), isNull);
   });

@@ -204,47 +204,47 @@ const _demoEnglisch = {
   'Salz und Hefe dazugeben.': 'Add the salt and yeast.',
   'Salz': 'salt',
   'Trockenhefe': 'dried yeast',
-  'Langsam unterrühren.': 'Stir in slowly.',
+  'Langsam unterrühren.': 'Mix slowly.',
   'Zu einem glatten Teig kneten.': 'Knead into a smooth dough.',
-  'Abgedeckt 1 Stunde gehen lassen, formen und bei 230 °C etwa 40 Minuten backen.': 'Cover and leave to rise for 1 hour, shape and bake at 230 °C for about 40 minutes.',
+  'Abgedeckt 1 Stunde gehen lassen, formen und bei 230 °C etwa 40 Minuten backen.': 'Cover and leave to prove for 1 hour, shape and bake at 230 °C for about 40 minutes.',
   // Pfannkuchen
   'Pfannkuchen': 'Pancakes',
   'Süß': 'Sweet',
   'Schnell': 'Quick',
   'Mehl und Milch in die Schüssel geben.':
-      'Put the flour and milk into the bowl.',
+      'Put the flour and milk in the bowl.',
   'Weizenmehl': 'plain flour',
   'Milch': 'milk',
   'Eier und Salz dazugeben.': 'Add the eggs and salt.',
   'Eier': 'eggs',
   'Prise Salz': 'pinch of salt',
-  'Glatt rühren.': 'Stir until smooth.',
+  'Glatt rühren.': 'Whisk until smooth.',
   '20 Minuten quellen lassen, dann in einer heißen Pfanne mit etwas Butter dünn ausbacken.': 'Leave to rest for 20 minutes, then fry thin pancakes in a hot pan with a little butter.',
   // Risotto
   'Risotto mit Parmesan': 'Parmesan risotto',
   'Herzhaft': 'Savoury',
   'Warm': 'Warm',
   'Zwiebel fein würfeln, mit dem Öl anbraten.':
-      'Finely dice the onion and fry it in the oil.',
+      'Finely dice the onion and fry in the oil.',
   'Zwiebel': 'onion',
   'Olivenöl': 'olive oil',
   'Reis hinzufügen und glasig dünsten.':
-      'Add the rice and sweat until translucent.',
+      'Add the rice and cook until translucent.',
   'Risottoreis': 'risotto rice',
   'Brühe dazugießen und garen, bis der Reis bissfest ist.':
       'Pour in the stock and cook until the rice is al dente.',
   'Gemüsebrühe, heiß': 'vegetable stock, hot',
   'Parmesan und Butter unterrühren, abschmecken.':
-      'Stir in the Parmesan and butter, season to taste.',
+      'Stir in the Parmesan and butter, then season to taste.',
   'Parmesan': 'Parmesan',
   'Butter': 'butter',
   // Baiser
   'Baiser': 'Meringue',
   'Backen': 'Baking',
-  'Eiweiß und Salz in die saubere, fettfreie Schüssel geben, steif schlagen.': 'Put the egg whites and salt into the clean, grease-free bowl and whisk until stiff.',
+  'Eiweiß und Salz in die saubere, fettfreie Schüssel geben, steif schlagen.': 'Put the egg whites and salt in a clean, grease-free bowl and whisk until stiff.',
   'Eiweiß': 'egg whites',
   'Zucker langsam einrieseln lassen und weiterschlagen.':
-      'Slowly sprinkle in the sugar and keep whisking.',
+      'Gradually add the sugar while continuing to whisk.',
   'Zucker': 'sugar',
-  'Tupfen aufs Blech spritzen und bei 100 °C etwa 90 Minuten trocknen lassen.': 'Pipe small mounds onto the baking tray and dry at 100 °C for about 90 minutes.',
+  'Tupfen aufs Blech spritzen und bei 100 °C etwa 90 Minuten trocknen lassen.': 'Pipe small mounds onto a baking tray and dry at 100 °C for about 90 minutes.',
 };

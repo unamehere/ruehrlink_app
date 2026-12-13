@@ -66,7 +66,7 @@
       ]
     },
     {
-      "text": "Stir in slowly, then knead into a smooth dough.",
+      "text": "Mix slowly, then knead into a smooth dough.",
       "machine": {
         "temperature": 0,
         "time": 60,
@@ -81,7 +81,7 @@
       }
     },
     {
-      "text": "Cover and leave to rise for about 1 hour. Shape into a loaf and leave to rise for another 45 minutes. Score and bake at 230 °C (conventional) for 35–40 minutes, with a dish of water in the oven at the start."
+      "text": "Cover and leave to prove for about 1 hour. Shape into a loaf and leave to prove for another 45 minutes. Score the top and bake at 230 °C (conventional) for 35–40 minutes, with a dish of water in the oven at the start."
     }
   ]
 }

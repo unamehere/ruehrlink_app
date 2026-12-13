@@ -15,7 +15,7 @@
     {
       "amount": 400,
       "unit": "ml",
-      "name": "cream (at least 30 % fat), cold"
+      "name": "whipping cream (at least 30% fat), cold"
     },
     {
       "amount": 1,
@@ -30,12 +30,12 @@
   ],
   "steps": [
     {
-      "text": "Put the cold cream into the bowl.",
+      "text": "Pour the cold cream into the bowl.",
       "ingredients": [
         {
           "amount": 400,
           "unit": "ml",
-          "name": "cream (at least 30 % fat), cold"
+          "name": "whipping cream (at least 30% fat), cold"
         }
       ],
       "tool": "schneebesen"
@@ -49,7 +49,7 @@
       }
     },
     {
-      "text": "Add the vanilla sugar and, if you like, cream stabiliser.",
+      "text": "Add the vanilla sugar and cream stabiliser, if using.",
       "ingredients": [
         {
           "amount": 1,
@@ -64,7 +64,7 @@
       ]
     },
     {
-      "text": "Whip until stiff. If it is still too soft, whip a few seconds more.",
+      "text": "Whip until stiff. If it's still too soft, whip for a few seconds longer.",
       "machine": {
         "temperature": 0,
         "time": 90,

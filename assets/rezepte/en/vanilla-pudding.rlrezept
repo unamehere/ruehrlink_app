@@ -45,7 +45,7 @@
   ],
   "steps": [
     {
-      "text": "Put the milk, sugar, cornflour, egg yolks, salt and the seeds of the vanilla pod into the bowl.",
+      "text": "Put the milk, sugar, cornflour, egg yolks, salt and the seeds from the vanilla pod in the bowl.",
       "ingredients": [
         {
           "amount": 500,
@@ -81,7 +81,7 @@
       "tool": "kochRuehrelement"
     },
     {
-      "text": "Stir until smooth, then bring to the boil while stirring until the pudding thickens.",
+      "text": "Mix until smooth, then bring to the boil, stirring until the pudding thickens.",
       "machine": {
         "temperature": 0,
         "time": 30,
@@ -96,7 +96,7 @@
       }
     },
     {
-      "text": "Pour into small bowls, cover directly on the surface with cling film and leave to cool."
+      "text": "Pour into small bowls, press cling film directly onto the surface and leave to cool."
     }
   ]
 }

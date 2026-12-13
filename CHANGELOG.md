@@ -26,6 +26,8 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Geändert
 
+- Englische Texte, Hilfen, Demo- und Grundrezepte gegengelesen und in natürlicherem britischem Englisch formuliert
+  (u. a. einheitliche Geräte- und Kochbegriffe).
 - Mehr-Tab aufgeräumt und in klare Gruppen gegliedert (Rührlink & Maschine, Kochen & Rezepte, Anzeige, Hilfe &
   Über, Zurücksetzen). In den Umschaltern für Sprache und Darstellung steht jetzt „Auto“ statt „Automatisch“,
   damit nichts mehr auf schmalen Handys oder bei großer Schrift auf zwei Zeilen umbricht.

@@ -44,7 +44,7 @@
   ],
   "steps": [
     {
-      "text": "Put the butter into the bowl.",
+      "text": "Put the butter in the bowl.",
       "ingredients": [
         {
           "amount": 50,
@@ -78,7 +78,7 @@
       }
     },
     {
-      "text": "Pour in the cold milk and bring to the boil while stirring until the sauce thickens.",
+      "text": "Pour in the cold milk and bring to the boil, stirring until the sauce thickens.",
       "ingredients": [
         {
           "amount": 500,
