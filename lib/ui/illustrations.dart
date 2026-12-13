@@ -15,6 +15,7 @@ abstract final class Illustrations {
   /// den deutschen geprüft – sonst träfe „brot“ in „chicken broth“ das Brot. Reihenfolge zählt.
   static const _englisch = <(String, String)>[
     ('broth', 'pot_of_food'),
+    ('stock', 'pot_of_food'),
     ('ice cream', 'ice'),
     ('cheesecake', 'shortcake'),
     ('cream cheese', 'cheese_wedge'),
@@ -73,6 +74,7 @@ abstract final class Illustrations {
     ('herb', 'herb'),
     ('parsley', 'herb'),
     ('basil', 'herb'),
+    ('coriander', 'herb'),
     ('peanut', 'peanuts'),
     ('coconut', 'coconut'),
     ('hazelnut', 'peanuts'),
@@ -96,6 +98,7 @@ abstract final class Illustrations {
     ('noodle', 'spaghetti'),
     ('soup', 'pot_of_food'),
     ('stew', 'pot_of_food'),
+    ('loaf', 'bread'),
   ];
 
   static final _englischMuster = [

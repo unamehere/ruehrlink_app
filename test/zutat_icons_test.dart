@@ -68,8 +68,9 @@ void main() {
       'Vanilla sugar': 'Vanillezucker',
       'Water, lukewarm': 'Wasser, lauwarm',
       'Milk, cold': 'Milch, kalt',
-      'Butter, soft': 'Butter, weich',
-      'Cream (at least 30 % fat), cold': 'Sahne (mind. 30 % Fett), kalt',
+      'Butter, softened': 'Butter, weich',
+      'Whipping cream (at least 30% fat), cold':
+          'Sahne (mind. 30 % Fett), kalt',
       'Cream stabiliser': 'Sahnesteif',
       'Fresh yeast': 'Frische Hefe',
       'Dry yeast': 'Trockenhefe',
@@ -90,6 +91,10 @@ void main() {
       'Lemon juice': 'Zitronensaft',
       'Salt': 'Salz',
       'Sour cream': 'Saure Sahne',
+      'Soured cream': 'Saure Sahne',
+      'Beef mince': 'Hackfleisch',
+      'Fast-action yeast': 'Trockenhefe',
+      'Coriander': 'Kräuter',
       'Garlic cloves': 'Knoblauchzehen',
     };
     paare.forEach((en, de) {
