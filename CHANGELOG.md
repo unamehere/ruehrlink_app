@@ -34,6 +34,13 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Behoben
 
+- Mehr → Rührlink zurücksetzen: Läuft gerade ein Programm oder die Maschine, sagt die App klar, dass erst gestoppt
+  werden muss, statt „Ist der Rührlink erreichbar?“ zu fragen.
+- iPhone & iPad: Bleibt der Rührlink länger nicht erreichbar oder findet die WLAN-Suche nichts, weist die App dezent
+  auf die Freigabe „Lokales Netzwerk“ in den iOS-Einstellungen hin (mit Knopf „Einstellungen öffnen“).
+- SD-Karte aus dem Rührlink gezogen und neu eingesteckt: Die App lädt die Speicherinfo sofort neu, zeigt unter Mehr →
+  Verbindung den aktuellen Speicher und in den Rezepten nur „SD-Karte nicht gefunden“ statt zusätzlich „Speicher
+  gewechselt“.
 - Kochmodus: Auf Seiten mit Zutaten und Maschinenteil scrollt die App nach der letzten Zutat zum Maschinenteil, hebt
   ihn kurz hervor und bietet „Zur Maschine“ bzw. „Maschine starten“ als Hauptknopf an – weiterblättern bleibt
   jederzeit möglich (F45).

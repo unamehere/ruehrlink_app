@@ -232,8 +232,12 @@ class MehrPage extends ConsumerWidget {
     if (wipe) await ref.read(recipeLibraryProvider.notifier).kopieVergessen(angebot: false);
     try {
       await ref.read(bridgeApiProvider).reset(wipe: wipe);
-    } on BridgeException {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.resetFailed)));
+    } on BridgeException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(e.code == 'busy' ? l10n.resetBusy : l10n.resetFailed),
+        ),
+      );
       return;
     }
     if (wipe) await ref.read(recipeLibraryProvider.notifier).kopieVergessen();

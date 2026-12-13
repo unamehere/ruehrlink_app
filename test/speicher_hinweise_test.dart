@@ -118,4 +118,36 @@ void main() {
     expect(find.byType(Card), findsNothing);
     expect(find.byIcon(Icons.close_rounded), findsNothing);
   });
+
+  testWidgets('bf-019: Karte gezogen (neue Kennung + missing) → nur Karten-Hinweis, kein „Speicher gewechselt“', (
+    tester,
+  ) async {
+    await _zeige(
+      tester,
+      lib: 'b',
+      kopie: CachedLibrary(rev: 3, lib: 'a', recipes: const []),
+      speicher: const StorageInfo(backend: 'flash', totalKB: 1868, freeKB: 1800, lib: 'b', sd: 'missing'),
+    );
+    expect(find.text('SD-Karte nicht gefunden'), findsOneWidget);
+    expect(find.text('Speicher gewechselt'), findsNothing);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pump();
+    expect(find.text('SD-Karte nicht gefunden'), findsNothing);
+    expect(find.text('Speicher gewechselt'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bf-019: Karte unlesbar (neue Kennung + unreadable) → nur Karten-Hinweis, kein „Speicher gewechselt“', (
+    tester,
+  ) async {
+    await _zeige(
+      tester,
+      lib: 'b',
+      kopie: CachedLibrary(rev: 3, lib: 'a', recipes: const []),
+      speicher: const StorageInfo(backend: 'flash', totalKB: 1868, freeKB: 1800, lib: 'b', sd: 'unreadable'),
+    );
+    expect(find.text('SD-Karte nicht lesbar'), findsOneWidget);
+    expect(find.text('Speicher gewechselt'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
