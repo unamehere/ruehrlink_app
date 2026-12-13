@@ -42,7 +42,10 @@ final _name = RegExp(r'^\s*(\w+)\s*[,}]');
 
 void main() {
   test('„another {x}“ zählt als Platzhalter, nicht als Plural-Zweig', () {
-    expect(_platzhalter('The Rührlink is waiting for another {seconds} s.'), {'seconds'});
+    expect(
+      _platzhalter('The Rührlink will wait for another {seconds} s.'),
+      {'seconds'},
+    );
   });
   final de = _texte('lib/l10n/app_de.arb');
   final en = _texte('lib/l10n/app_en.arb');
