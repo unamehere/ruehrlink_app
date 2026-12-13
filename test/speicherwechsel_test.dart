@@ -1,4 +1,5 @@
 // bf-002: Rezeptbibliothek nach einem Speicherwechsel (Karte getauscht, herausgezogen, aus anderer Box).
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,6 +42,40 @@ class _KartenApi extends FakeBridgeApi {
 
   /// Token ungültig: jedes Speichern → 401.
   bool unauthorized = false;
+
+  int infoCalls = 0;
+  StorageInfo storage = const StorageInfo(
+    backend: 'sd',
+    totalKB: 30000000,
+    freeKB: 29000000,
+    lib: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    sd: 'ok',
+  );
+  final _ctrl = StreamController<BridgeEvent>.broadcast();
+
+  @override
+  Future<BridgeInfo> info() async {
+    infoCalls++;
+    return BridgeInfo(
+      id: 'DEMO',
+      name: 'Rührlink (Demo)',
+      fw: '0.7.0',
+      api: 2,
+      storage: storage,
+    );
+  }
+
+  @override
+  Stream<BridgeEvent> events() => _ctrl.stream;
+
+  /// Simuliert das Wiederverbinden nach einem Neustart der Box.
+  void verbindeNeu() => _ctrl.add(const ConnectionEvent(online: true));
+
+  @override
+  void close() {
+    unawaited(_ctrl.close());
+    super.close();
+  }
 
   @override
   Future<RecipeChanges> recipeChanges(int since) async {
@@ -287,6 +322,43 @@ void main() {
       api.tausche(neueLib: 'd' * 32, neueRev: 0);
       final c2 = await starte();
       expect(c2.read(recipeLibraryProvider).offer, isEmpty);
+    });
+
+    test('bf-019: Abgleich mit neuer Kennung holt Box-Info sofort neu', () async {
+      store.libraries['demo'] = CachedLibrary(rev: 5, lib: 'a' * 32, recipes: [_r('x', rev: 5)]);
+      api.tausche(neueLib: 'a' * 32, neueRev: 5, rezepte: {'x': _r('x', rev: 5)});
+      final c = await starte();
+      c.listen(bridgeInfoProvider, (_, _) {});
+      final vorher = await c.read(bridgeInfoProvider.future);
+      expect((vorher.storage?.backend, vorher.storage?.sd, api.infoCalls), ('sd', 'ok', 1));
+
+      // Karte gezogen, Box läuft auf internem Speicher mit neuer Kennung.
+      api
+        ..tausche(neueLib: 'b' * 32, neueRev: 1, rezepte: {'y': _r('y', rev: 1)})
+        ..storage = StorageInfo(backend: 'flash', totalKB: 1868, freeKB: 1800, lib: 'b' * 32, sd: 'missing');
+      await c.read(recipeLibraryProvider.notifier).sync();
+      final nachher = await c.read(bridgeInfoProvider.future);
+      expect(api.infoCalls, greaterThanOrEqualTo(2));
+      expect((nachher.storage?.backend, nachher.storage?.sd), ('flash', 'missing'));
+    });
+
+    test('bf-019: Wiederverbinden nach Box-Neustart holt Box-Info und Rezepte neu', () async {
+      store.libraries['demo'] = CachedLibrary(rev: 5, lib: 'a' * 32, recipes: [_r('x', rev: 5)]);
+      api.tausche(neueLib: 'a' * 32, neueRev: 5, rezepte: {'x': _r('x', rev: 5)});
+      final c = await starte();
+      c.listen(bridgeInfoProvider, (_, _) {});
+      await c.read(bridgeInfoProvider.future);
+      final callsVorher = api.infoCalls;
+
+      api
+        ..tausche(neueLib: 'b' * 32, neueRev: 1, rezepte: {'y': _r('y', rev: 1)})
+        ..storage = StorageInfo(backend: 'flash', totalKB: 1868, freeKB: 1800, lib: 'b' * 32, sd: 'missing')
+        ..verbindeNeu();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final nachher = await c.read(bridgeInfoProvider.future);
+      expect(api.infoCalls, greaterThan(callsVorher));
+      expect((nachher.storage?.backend, nachher.storage?.sd), ('flash', 'missing'));
+      expect(c.read(recipeLibraryProvider).recipes.keys, ['y']);
     });
   });
 }

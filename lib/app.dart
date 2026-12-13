@@ -51,6 +51,7 @@ class _RuehrlinkAppState extends ConsumerState<RuehrlinkApp>
     onHide: () => ref.read(appForegroundProvider.notifier).set(false),
     onResume: () {
       ref.read(bridgeApiProvider).reconnect();
+      ref.invalidate(bridgeInfoProvider);
       ref.invalidate(applianceStatusProvider);
       ref.invalidate(sequenceProvider);
     },

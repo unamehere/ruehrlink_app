@@ -20,6 +20,7 @@ import '../../ui/theme.dart';
 import '../../ui/widgets/big_button.dart';
 import '../../ui/widgets/hint_card.dart';
 import '../einrichtung/setup_controller.dart';
+import 'ios_local_network_hint.dart';
 import 'storage_row.dart';
 
 final _discoveredBridgesProvider =
@@ -251,9 +252,15 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
               builder: (context, ref, _) {
                 final found = ref.watch(_discoveredBridgesProvider);
                 if (found.hasError) {
-                  return Text(
-                    l10n.connectionDiscoveryFailed,
-                    style: theme.textTheme.bodyLarge,
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        l10n.connectionDiscoveryFailed,
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                      const IosDiscoveryNetworkHint(empty: true, failed: true),
+                    ],
                   );
                 }
                 final bridges = found.value ?? const <DiscoveredBridge>[];
@@ -301,6 +308,10 @@ class _VerbindungPageState extends ConsumerState<VerbindungPage> {
                           ),
                         ],
                       ),
+                    IosDiscoveryNetworkHint(
+                      empty: bridges.isEmpty,
+                      failed: _error == l10n.bridgeUnreachableHint,
+                    ),
                   ],
                 );
               },

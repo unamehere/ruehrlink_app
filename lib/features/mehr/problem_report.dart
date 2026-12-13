@@ -65,7 +65,7 @@ class ProblemReport {
   String get _connection => switch (target) {
     DemoTarget() => 'Demo-Modus (kein Rührlink)',
     final NetworkTarget t =>
-      'Rührlink ${t.name ?? t.id ?? ''} unter ${t.host}:${t.port}'.replaceAll(
+      'Rührlink ${t.name ?? t.id ?? ''} unter ${t.host}:${t.secure ? '${t.tlsPort} (verschlüsselt)' : '${t.port} (unverschlüsselt)'}'.replaceAll(
         '  ',
         ' ',
       ),

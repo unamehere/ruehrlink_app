@@ -134,6 +134,7 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
     };
     final sub = _api.events().listen((e) {
       if (e is RecipesChangedEvent && e.rev != state.rev) unawaited(sync());
+      if (e is ConnectionEvent && e.online) unawaited(sync());
     });
     ref.onDispose(sub.cancel);
     unawaited(_start());
@@ -189,6 +190,11 @@ class RecipeLibrary extends Notifier<RecipeLibraryState> {
         since = 0;
       }
       if (!ref.mounted) return;
+      if (otherStorage) {
+        // Speicher der Box hat gewechselt (Karte gezogen/getauscht): Box-Info
+        // sofort neu holen, damit Kartenstatus und Speicherart aktuell sind (bf-019).
+        ref.invalidate(bridgeInfoProvider);
+      }
       final angebotVorher = state.offer;
       var offer = angebotVorher;
       if (otherStorage) {

@@ -44,7 +44,8 @@ class _SpeicherHinweiseState extends ConsumerState<SpeicherHinweise> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final lib = ref.watch(recipeLibraryProvider);
-    final info = ref.watch(bridgeInfoProvider).value;
+    final infoState = ref.watch(bridgeInfoProvider);
+    final info = infoState.value;
     final storage = info?.storage;
     final prefs = ref.watch(appStorageProvider);
     // Je Box und Zustand weggetippt; läuft die Karte wieder („ok“), gilt das Wegtippen nicht mehr.
@@ -52,7 +53,8 @@ class _SpeicherHinweiseState extends ConsumerState<SpeicherHinweise> {
     if (storage?.sd == 'ok' && prefs.cardHintDismissed?.startsWith('${info!.id}|') == true) {
       prefs.setCardHintDismissed('');
     }
-    final karte = storage != null && storage.cardProblem && prefs.cardHintDismissed != kartenKey;
+    final cardProblem = storage?.cardProblem ?? false;
+    final karte = cardProblem && prefs.cardHintDismissed != kartenKey;
 
     final hinweise = <Widget>[
       if (lib.offer.isNotEmpty)
@@ -73,14 +75,16 @@ class _SpeicherHinweiseState extends ConsumerState<SpeicherHinweise> {
             ),
           ],
         )
-      else if (lib.storageChanged)
+      // Meldet die Box eine fehlende oder unlesbare Karte, nur die Karten-Meldung zeigen
+      // und nicht zusätzlich/stattdessen „Speicher gewechselt“ (bf-019).
+      else if (lib.storageChanged && !cardProblem && !infoState.isRefreshing)
         _Karte(
           icon: Icons.sd_card_outlined,
           text: l10n.libChangedTitle,
           detail: l10n.libChangedText,
           onClose: () => ref.read(recipeLibraryProvider.notifier).storageChangeSeen(),
         ),
-      if (karte)
+      if (karte && storage != null)
         _Karte(
           icon: Icons.sd_card_alert_outlined,
           text: storage.sd == 'unreadable' ? l10n.libCardUnreadableTitle : l10n.libCardMissingTitle,

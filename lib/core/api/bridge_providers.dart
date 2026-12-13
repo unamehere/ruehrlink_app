@@ -85,7 +85,8 @@ final bridgeApiProvider = Provider<BridgeApi>((ref) {
 });
 
 /// Brücke und Gerät inkl. `caps`. Wird neu geholt, wenn das Gerät sich
-/// verbindet oder trennt – dann können sich die Fähigkeiten ändern.
+/// verbindet oder trennt oder die Verbindung zur Box neu steht (Neustart,
+/// Speicherwechsel) – dann können sich Fähigkeiten oder Speicher ändern.
 final bridgeInfoProvider = FutureProvider<BridgeInfo>((ref) async {
   ref.listen(applianceStatusProvider.select((s) => s.value?.connected), (
     previous,
@@ -96,7 +97,12 @@ final bridgeInfoProvider = FutureProvider<BridgeInfo>((ref) async {
     }
   });
   final api = ref.watch(bridgeApiProvider);
+  final sub = api.events().listen((e) {
+    if (e is ConnectionEvent && e.online) ref.invalidateSelf();
+  });
+  ref.onDispose(sub.cancel);
   final info = await api.info();
+  if (!ref.mounted) return info;
   // Box wurde im laufenden Betrieb auf 0.7 aktualisiert → jetzt umsteigen, nicht erst beim nächsten Start.
   final target = ref.read(bridgeTargetProvider);
   if (info.has('tls') && target is NetworkTarget && !target.secure) {

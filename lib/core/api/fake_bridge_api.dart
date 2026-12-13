@@ -565,6 +565,9 @@ class FakeBridgeApi implements BridgeApi {
   @override
   Future<void> reset({bool wipe = false}) async {
     await _wait();
+    if (_status.active || _status.running || _seq.active) {
+      throw const BridgeException(BridgeErrorKind.rejected, 409, 'busy');
+    }
     _paired = false;
     _update(ApplianceStatus.disconnected);
   }
