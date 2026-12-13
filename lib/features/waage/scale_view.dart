@@ -63,6 +63,10 @@ class ScaleView extends ConsumerStatefulWidget {
 enum _AutoTarePhase { pending, taring, waitingFreshReading, failed, ready }
 
 class _ScaleViewState extends ConsumerState<ScaleView> {
+  final _smoother = ScaleSmoother();
+  final DateTime _clockOrigin = DateTime(2026);
+  int _ticks = 0;
+  ScaleReading? _lastRawReading;
   late final Timer _tick;
   bool _taring = false;
   late _AutoTarePhase _autoTarePhase;
@@ -76,14 +80,20 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
   bool _showGross = false;
   ScaleZone? _lastZone;
 
+  DateTime _smootherNow() => _clockOrigin.add(scaleUpdateInterval * _ticks);
+
   @override
   void initState() {
     super.initState();
     _autoTarePhase = widget.autoTare
         ? _AutoTarePhase.pending
         : _AutoTarePhase.ready;
-    // Neu zeichnen, damit „verbindet …“ erscheint, wenn keine Werte mehr kommen.
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+    // Fester 1-Hz-Takt für ruhige Anzeige und „verbindet …“ bei Stille.
+    _tick = Timer.periodic(scaleUpdateInterval, (_) {
+      _ticks++;
+      _smoother.tick(_smootherNow());
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -118,8 +128,8 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
       await ref.read(bridgeApiProvider).tareScale();
       unawaited(HapticFeedback.selectionClick());
       if (!mounted) return;
+      final current = ref.read(scaleProvider).value;
       if (needsAutoTare) {
-        final current = ref.read(scaleProvider).value;
         // Manchmal (Demo-Modus, schnelles WS) kommt der 0-g-Messwert schon während tareScale().
         final gotZero =
             current != null &&
@@ -127,7 +137,10 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
             displayGrams(current.net) == 0;
         setState(() {
           _taring = false;
+          _smoother.reset();
+          _lastRawReading = current;
           if (gotZero) {
+            _smoother.add(current, now: _smootherNow());
             _tareBaseline = null;
             _autoTarePhase = _AutoTarePhase.ready;
           } else {
@@ -136,7 +149,15 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
           }
         });
       } else {
-        setState(() => _taring = false);
+        final gotFresh = current != null && !identical(current, before);
+        setState(() {
+          _taring = false;
+          _smoother.reset(keepDisplayed: !gotFresh);
+          _lastRawReading = current;
+          if (gotFresh) {
+            _smoother.add(current, now: _smootherNow());
+          }
+        });
       }
     } on BridgeException {
       if (!auto) {
@@ -169,14 +190,21 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final reading = ref.watch(scaleProvider).value;
+    final rawReading = ref.watch(scaleProvider).value;
     final connected =
         ref.watch(applianceStatusProvider).value?.connected ?? false;
     final live =
-        reading != null &&
-        DateTime.now().difference(reading.at) < scaleStaleAfter;
-    final net = live ? reading.net : null;
-    final gross = live ? reading.gross : null;
+        rawReading != null &&
+        DateTime.now().difference(rawReading.at) < scaleStaleAfter;
+    if (rawReading != null && !identical(rawReading, _lastRawReading)) {
+      _lastRawReading = rawReading;
+      if (live) {
+        _smoother.add(rawReading, now: _smootherNow());
+      }
+    }
+    final reading = live ? _smoother.current : null;
+    final net = reading?.net;
+    final gross = reading?.gross;
     final target = widget.target;
     // Tara gibt es erst mit Fähigkeit `scale.tare` (alle bisherigen Firmwares haben sie).
     final canTare =
@@ -196,7 +224,7 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
     }
     if (_autoTarePhase == _AutoTarePhase.waitingFreshReading &&
         live &&
-        !identical(reading, _tareBaseline)) {
+        !identical(rawReading, _tareBaseline)) {
       _autoTarePhase = _AutoTarePhase.ready;
       _tareBaseline = null;
     }
