@@ -23,7 +23,8 @@
   "statusTarget": "Target",
   "statusHeating": "Heating",
   "statusHeatingUp": "Heating up…",
-  "statusHot": "Bowl hot – take care",
+  "statusHot": "Bowl hot",
+  "statusHotTemp": "Bowl hot · {temp} °C",
   "temperatureValue": "{value} °C",
 
   "machineTitle": "Machine",

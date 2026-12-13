@@ -23,7 +23,9 @@
   "statusTarget": "Ziel",
   "statusHeating": "Heizt",
   "statusHeatingUp": "Heizt auf …",
-  "statusHot": "Schüssel heiß – Vorsicht",
+  "statusHot": "Schüssel heiß",
+  "statusHotTemp": "Schüssel heiß · {temp} °C",
+  "@statusHotTemp": {"placeholders": {"temp": {"type": "int"}}},
   "temperatureValue": "{value} °C",
   "@temperatureValue": {"placeholders": {"value": {"type": "int"}}},
 
