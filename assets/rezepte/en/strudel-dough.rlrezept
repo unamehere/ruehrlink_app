@@ -34,7 +34,7 @@
   ],
   "steps": [
     {
-      "text": "Put the flour, milk, oil and salt into the bowl.",
+      "text": "Put the flour, milk, oil and salt in the bowl.",
       "ingredients": [
         {
           "amount": 250,
@@ -60,7 +60,7 @@
       "tool": "knethaken"
     },
     {
-      "text": "Stir in slowly, then knead until the dough is smooth and comes away from the bowl.",
+      "text": "Mix slowly, then knead until the dough is smooth and comes away from the sides of the bowl.",
       "machine": {
         "temperature": 0,
         "time": 60,
@@ -75,7 +75,7 @@
       }
     },
     {
-      "text": "Shape into a ball, brush thinly with oil and leave to rest covered for at least 30 minutes. Stretch paper-thin on a floured cloth."
+      "text": "Shape into a ball, brush lightly with oil, cover and leave to rest for at least 30 minutes. Stretch paper-thin on a floured cloth."
     }
   ]
 }

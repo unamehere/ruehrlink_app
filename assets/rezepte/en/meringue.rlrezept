@@ -35,7 +35,7 @@
   ],
   "steps": [
     {
-      "text": "Put the egg whites, salt and lemon juice into the clean, grease-free bowl.",
+      "text": "Put the egg whites, salt and lemon juice in a clean, grease-free bowl.",
       "ingredients": [
         {
           "amount": 4,
@@ -56,7 +56,7 @@
       "tool": "schneebesen"
     },
     {
-      "text": "Whip until the egg whites are foamy.",
+      "text": "Whisk until the egg whites are foamy.",
       "machine": {
         "temperature": 0,
         "time": 60,
@@ -74,7 +74,7 @@
       ]
     },
     {
-      "text": "Whip until stiff, firm and glossy.",
+      "text": "Whisk until stiff, firm and glossy.",
       "machine": {
         "temperature": 0,
         "time": 240,
@@ -82,7 +82,7 @@
       }
     },
     {
-      "text": "Pipe or spoon small mounds onto a baking tray lined with baking paper. Dry at 100 °C (fan 80 °C) for 1–2 hours and let cool in the switched-off oven."
+      "text": "Pipe or spoon small mounds onto a baking tray lined with baking paper. Dry at 100 °C (fan 80 °C) for 1½–2 hours, then leave to cool in the oven once switched off."
     }
   ]
 }
