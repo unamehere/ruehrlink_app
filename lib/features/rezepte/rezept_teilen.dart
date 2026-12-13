@@ -99,10 +99,11 @@ Future<void> oeffneRezeptDatei(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Kanal zu MainActivity.kt: „Öffnen mit Rührlink“ (VIEW) und Teilen an Rührlink (SEND).
+/// Kanal zu MainActivity.kt (Android: „Öffnen mit Rührlink“ VIEW und Teilen an Rührlink SEND) bzw.
+/// RezeptDateiEmpfang in SceneDelegate.swift (iOS: „Öffnen mit Rührlink“).
 const _kanal = MethodChannel('de.ruehrlink.app/rezept_datei');
 
-/// Holt Dateien ab, die Android an die App übergibt, und öffnet die Vorschau. Liegt im Rahmen der
+/// Holt Dateien ab, die Android oder iOS an die App übergibt, und öffnet die Vorschau. Liegt im Rahmen der
 /// Tabs, also erst nach der Einrichtung aktiv – eine vorher empfangene Datei wartet so lange.
 class RezeptEmpfangWatcher extends ConsumerStatefulWidget {
   const RezeptEmpfangWatcher({super.key, required this.child});
@@ -118,7 +119,7 @@ class _RezeptEmpfangWatcherState extends ConsumerState<RezeptEmpfangWatcher> {
   @override
   void initState() {
     super.initState();
-    if (kIsWeb || !Platform.isAndroid) return;
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
     _kanal.setMethodCallHandler((call) async {
       if (call.method == 'available') await _abholen();
     });
@@ -127,7 +128,9 @@ class _RezeptEmpfangWatcherState extends ConsumerState<RezeptEmpfangWatcher> {
 
   @override
   void dispose() {
-    if (!kIsWeb && Platform.isAndroid) _kanal.setMethodCallHandler(null);
+    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+      _kanal.setMethodCallHandler(null);
+    }
     super.dispose();
   }
 

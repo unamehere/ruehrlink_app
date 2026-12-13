@@ -23,6 +23,54 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- Nur Standardverschlüsselung (TLS zur Box, Security 2 bei der Einrichtung) – nach Apples Einteilung
+	     „exempt“. Ohne den Schlüssel fragt App Store Connect bei jedem Build nach der Exportkontrolle. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- Rezept-Dateien (.rlrezept): „Öffnen mit Rührlink“ aus Dateien, Mail, Messenger. iOS übergibt eine
+	     Kopie in der Inbox der App (nicht das Original); gelesen wird nur diese eine Datei. -->
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>de.ruehrlink.rezept</string>
+			<key>UTTypeDescription</key>
+			<string>Rührlink-Rezept</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>rlrezept</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/vnd.ruehrlink.rezept</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Rührlink-Rezept</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>de.ruehrlink.rezept</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>de</string>
