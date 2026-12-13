@@ -355,6 +355,14 @@ void main() {
       for (final r in Richtwert.values) {
         expect(caps.clampTemperature(r.grad), r.grad);
       }
+      // Schnellwahl „Aus“ (0 °C) steht an erster Stelle und schaltet die Heizung aus.
+      expect(Richtwert.values.first, Richtwert.aus);
+      expect(Richtwert.aus.grad, 0);
+      const heiss = MachineSettings(temperature: 100, time: 600, speed: 6);
+      expect(
+        waehleRichtwert(caps, heiss, Richtwert.aus.grad),
+        const MachineSettings(temperature: 0, time: 600, speed: 6),
+      );
     });
   });
 }

@@ -311,4 +311,54 @@ void main() {
 
     await _close(tester);
   });
+
+  testWidgets('Temperatur-Schnellwahl „Aus“ steht zuerst und setzt Temperatur auf 0 (feat-020)', (
+    tester,
+  ) async {
+    await _openMaschine(tester, const Size(1280, 800));
+
+    Future<void> oeffneVorschlaege() async {
+      await tester.tap(find.byTooltip('Temperatur-Vorschläge'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    // Erst auf 100 °C stellen.
+    await oeffneVorschlaege();
+    final items = tester
+        .widgetList<CheckedPopupMenuItem<int>>(
+          find.byType(CheckedPopupMenuItem<int>),
+        )
+        .toList();
+    expect(items.first.value, 0);
+    expect(items.first.checked, isTrue);
+    await tester.tap(find.text('Kochen 100 °C'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('100 °C'), findsOneWidget);
+
+    // Über „Aus“ im Menü wieder auf 0 °C (Heizung aus) zurückstellen.
+    await oeffneVorschlaege();
+    final ausItem = find.ancestor(
+      of: find.text('Aus'),
+      matching: find.byType(CheckedPopupMenuItem<int>),
+    );
+    expect(ausItem, findsOneWidget);
+    expect(tester.widget<CheckedPopupMenuItem<int>>(ausItem).checked, isFalse);
+    await tester.tap(ausItem);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('100 °C'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(ValueDial).first,
+        matching: find.text('Aus'),
+      ),
+      findsOneWidget,
+    );
+    await _close(tester);
+  });
 }
