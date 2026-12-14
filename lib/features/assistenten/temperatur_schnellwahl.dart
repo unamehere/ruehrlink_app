@@ -27,7 +27,7 @@ class TemperaturVorschlaege extends ConsumerWidget {
       for (final r in Richtwert.values)
         if (caps.clampTemperature(r.grad) == r.grad) r,
     ];
-    if (werte.isEmpty) return const SizedBox.shrink();
+    if (werte.every((r) => r.grad == 0)) return const SizedBox.shrink();
     return PopupMenuButton<int>(
       tooltip: l10n.tempPresetsTooltip,
       position: PopupMenuPosition.under,
@@ -43,7 +43,11 @@ class TemperaturVorschlaege extends ConsumerWidget {
           CheckedPopupMenuItem<int>(
             value: r.grad,
             checked: s.temperature == r.grad,
-            child: Text(l10n.tempPresetLabel(richtwertName(l10n, r), r.grad)),
+            child: Text(
+              r.grad == 0
+                  ? richtwertName(l10n, r)
+                  : l10n.tempPresetLabel(richtwertName(l10n, r), r.grad),
+            ),
           ),
       ],
       child: Padding(
@@ -89,6 +93,7 @@ MachineSettings waehleRichtwert(
 }
 
 String richtwertName(AppLocalizations l10n, Richtwert r) => switch (r) {
+  Richtwert.aus => l10n.valueOff,
   Richtwert.schmelzen => l10n.tempPresetMelt,
   Richtwert.pochieren => l10n.tempPresetPoach,
   Richtwert.sieden => l10n.tempPresetSimmer,

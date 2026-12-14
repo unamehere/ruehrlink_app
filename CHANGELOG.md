@@ -9,6 +9,9 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Neu
 
+- Heiße Schüssel: Meldet die Maschine „heiß“ oder hat die Schüssel 50 °C und mehr, zeigt der Maschinen-Kopf dezent
+  ein kleines Symbol mit „Schüssel heiß“ – auch wenn gerade nichts läuft. Es verschwindet unter 45 °C.
+- Temperatur-Schnellwahl: „Aus“ (nicht heizen) steht jetzt als erste Option zur Wahl.
 - Mehr → Rührlink & Maschine: Neue Einstellung **„Schüssel ohne Erkennung“** (ab Werk aus) für z. B.
   Kunststoff-Nachbauschüsseln. Ist sie an, starten Abläufe ohne Hitze auch ohne erkannte Schüssel (ab Firmware mit
   `sequence.bowl_check`) und Hinweise zur fehlenden Schüssel entfallen für kalte Schritte; beim Heizen bleibt der
@@ -26,6 +29,11 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Geändert
 
+- Waage: Die Anzeige ist ruhiger – sie mittelt kurz und aktualisiert gleichmäßig einmal pro Sekunde; beim
+  Einschütten springt sie sofort mit. Wird an der Maschine tariert, übernimmt die App das als Tara, statt ins Minus
+  zu springen.
+- Einrichtung per WPS: klarer Knopf „WPS starten“ mit dem Hinweis, danach innerhalb von 2 Minuten die WPS-Taste am
+  Router zu drücken; während des Wartens zeigt ein Balken die verbleibende Zeit.
 - Englische Texte, Hilfen, Demo- und Grundrezepte gegengelesen und in natürlicherem britischem Englisch formuliert
   (u. a. einheitliche Geräte- und Kochbegriffe).
 - Mehr-Tab aufgeräumt und in klare Gruppen gegliedert (Rührlink & Maschine, Kochen & Rezepte, Anzeige, Hilfe &

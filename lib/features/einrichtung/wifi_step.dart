@@ -306,18 +306,50 @@ class _WifiStepState extends ConsumerState<WifiStep> {
     },
   );
 
+  /// WPS in zwei klaren Schritten (feat-020): erst hier „WPS starten“, dann am Router die Taste.
+  Widget _wpsKnopf() {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _wps,
+          icon: const Icon(Icons.router_outlined),
+          label: Text(l10n.setupWpsStart),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.setupWpsStartDetail,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  /// Schritt 2: Rührlink wartet auf die WPS-Taste – Karte mit Restzeit und Fortschritt.
+  Widget _wpsWarten(int rest) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HintCard(
+          icon: Icons.router_outlined,
+          text: l10n.setupWpsPress,
+          detail: l10n.setupWpsRemaining(rest),
+          emphasized: true,
+        ),
+        const SizedBox(height: Tokens.s),
+        LinearProgressIndicator(value: rest / 120),
+      ],
+    );
+  }
+
   /// Schnellwege ohne Netzwahl (auch für versteckte Netze oder leere Liste): WLAN-QR scannen, WPS.
   Widget _schnellwege() {
     final l10n = context.l10n;
     final rest = _wpsRest;
-    if (rest != null) {
-      return HintCard(
-        icon: Icons.router_outlined,
-        text: l10n.setupWpsPress,
-        detail: l10n.setupWpsRemaining(rest),
-        emphasized: true,
-      );
-    }
+    if (rest != null) return _wpsWarten(rest);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -326,12 +358,7 @@ class _WifiStepState extends ConsumerState<WifiStep> {
           icon: const Icon(Icons.qr_code_scanner_rounded),
           label: Text(l10n.setupWifiScanQr),
         ),
-        if (_wpsMoeglich)
-          TextButton.icon(
-            onPressed: _busy ? null : _wps,
-            icon: const Icon(Icons.router_outlined),
-            label: Text(l10n.setupWpsHint),
-          ),
+        if (_wpsMoeglich) _wpsKnopf(),
       ],
     );
   }
@@ -377,19 +404,10 @@ class _WifiStepState extends ConsumerState<WifiStep> {
           ),
         if (_wpsRest != null) ...[
           const SizedBox(height: Tokens.m),
-          HintCard(
-            icon: Icons.router_outlined,
-            text: l10n.setupWpsPress,
-            detail: l10n.setupWpsRemaining(_wpsRest!),
-            emphasized: true,
-          ),
+          _wpsWarten(_wpsRest!),
         ] else if (_wpsMoeglich) ...[
           const SizedBox(height: Tokens.s),
-          TextButton.icon(
-            onPressed: _busy ? null : _wps,
-            icon: const Icon(Icons.router_outlined),
-            label: Text(l10n.setupWpsHint),
-          ),
+          _wpsKnopf(),
         ],
         const SizedBox(height: Tokens.s),
         TextButton.icon(

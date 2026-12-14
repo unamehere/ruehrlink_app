@@ -247,6 +247,7 @@ abstract final class SchokoladeWerte {
 /// Richtwerte als Schnellwahl. Quelle: Anleitung Z. 4104–4114 (bei Spannen die Mitte bzw. untere Grenze).
 /// vorläufig, an der Maschine prüfen (zeigt der Schüsselfühler diese Werte für den Inhalt?).
 enum Richtwert {
+  aus(0), //          Heizung aus
   schmelzen(60), //   Z. 4104
   pochieren(75), //   Z. 4106 (72–82 °C)
   sieden(98), //      Z. 4108 (98–99 °C)

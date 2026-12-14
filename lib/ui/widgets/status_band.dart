@@ -9,10 +9,26 @@ import 'smooth_countdown.dart';
 /// Verbindungszustand für das [StatusBand].
 enum BandState { connecting, bridgeUnreachable, ready }
 
+/// Ab dieser Schüsseltemperatur (°C) zeigt die App dezent „Schüssel heiß“,
+/// auch wenn gerade nichts heizt oder läuft.
+const bowlHotThresholdC = 50;
+
+/// Unterhalb dieser Temperatur (°C) verschwindet der Hinweis wieder (Hysterese
+/// gegen Flackern), sofern auch das Maschinen-Flag `hot` aus ist.
+const bowlHotClearThresholdC = 45;
+
+/// Ermittelt mit Hysterese, ob die Schüssel als heiß zu kennzeichnen ist.
+bool isBowlHot(ApplianceStatus? status, {required bool wasHot}) {
+  if (status == null || !status.connected) return false;
+  if (status.hot || status.bowlTemp >= bowlHotThresholdC) return true;
+  if (wasHot && status.bowlTemp >= bowlHotClearThresholdC) return true;
+  return false;
+}
+
 /// Großes Statusband: verbunden? · läuft? · Schüssel (Ist/Ziel) · Stufe · Restzeit,
 /// dazu „Heizt“ und „Schüssel heiß“. Wird in „Kochen“, „Maschine“ und später im
 /// Kochmodus gezeigt.
-class StatusBand extends StatelessWidget {
+class StatusBand extends StatefulWidget {
   const StatusBand({
     super.key,
     required this.state,
@@ -35,19 +51,42 @@ class StatusBand extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<StatusBand> createState() => _StatusBandState();
+}
+
+class _StatusBandState extends State<StatusBand> {
+  bool _bowlHot = false;
+
+  ApplianceStatus? get _connectedStatus =>
+      widget.state == BandState.ready && (widget.status?.connected ?? false)
+      ? widget.status
+      : null;
+
+  @override
+  void initState() {
+    super.initState();
+    _bowlHot = isBowlHot(_connectedStatus, wasHot: false);
+  }
+
+  @override
+  void didUpdateWidget(StatusBand oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _bowlHot = isBowlHot(_connectedStatus, wasHot: _bowlHot);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     // Werte nur zeigen, wenn Brücke erreichbar und Gerät verbunden ist.
-    final s = state == BandState.ready && (status?.connected ?? false)
-        ? status
-        : null;
+    final s = _connectedStatus;
     final connected = s != null;
     final keepWarm = s?.keepWarm ?? false;
     final running = (s?.running ?? false) || (s?.active ?? false) || keepWarm;
+    final bowlHot = _bowlHot;
 
-    final (Color bg, Color fg) = switch ((state, connected, running)) {
+    final (Color bg, Color fg) = switch ((widget.state, connected, running)) {
       (BandState.bridgeUnreachable, _, _) => (
         scheme.errorContainer,
         scheme.onErrorContainer,
@@ -57,7 +96,7 @@ class StatusBand extends StatelessWidget {
       _ => (scheme.surfaceContainerHighest, scheme.onSurface),
     };
 
-    final headline = switch (state) {
+    final headline = switch (widget.state) {
       BandState.connecting => l10n.statusConnecting,
       BandState.bridgeUnreachable => l10n.statusBridgeUnreachable,
       BandState.ready when !connected => l10n.statusMachineDisconnected,
@@ -67,7 +106,7 @@ class StatusBand extends StatelessWidget {
     };
 
     final radius = BorderRadius.circular(Tokens.radius);
-    if (compact) {
+    if (widget.compact) {
       return SmoothCountdown(
         seconds: s?.remainingS ?? 0,
         running: running,
@@ -77,57 +116,73 @@ class StatusBand extends StatelessWidget {
           return Semantics(
             container: true,
             liveRegion: true,
-            button: onTap != null,
+            button: widget.onTap != null,
             child: Material(
               color: bg,
               borderRadius: radius,
               child: InkWell(
                 borderRadius: radius,
-                onTap: onTap,
+                onTap: widget.onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: Tokens.m,
                     vertical: Tokens.s + 4,
                   ),
-                  child: Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        connected
-                            ? Icons.check_circle_rounded
-                            : Icons.cancel_rounded,
-                        color: fg,
-                        size: 24,
-                      ),
-                      const SizedBox(width: Tokens.s),
-                      Expanded(
-                        child: Text(
-                          heatingUp ? l10n.statusHeatingUp : headline,
-                          style: theme.textTheme.titleMedium?.copyWith(
+                      Row(
+                        children: [
+                          Icon(
+                            connected
+                                ? Icons.check_circle_rounded
+                                : Icons.cancel_rounded,
                             color: fg,
+                            size: 24,
                           ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (s != null) ...[
-                        Text(
-                          l10n.temperatureValue(s.bowlTemp),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: fg,
-                          ),
-                        ),
-                        if (running) ...[
-                          const SizedBox(width: Tokens.m),
-                          Text(
-                            formatDuration(left),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: fg,
+                          const SizedBox(width: Tokens.s),
+                          Expanded(
+                            child: Text(
+                              heatingUp ? l10n.statusHeatingUp : headline,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: fg,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          if (s != null) ...[
+                            if (!bowlHot)
+                              Text(
+                                l10n.temperatureValue(s.bowlTemp),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: fg,
+                                ),
+                              ),
+                            if (running) ...[
+                              if (!bowlHot) const SizedBox(width: Tokens.m),
+                              Text(
+                                formatDuration(left),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: fg,
+                                ),
+                              ),
+                            ],
+                          ],
+                          if (widget.onTap != null) ...[
+                            const SizedBox(width: Tokens.s),
+                            Icon(Icons.expand_more_rounded, color: fg),
+                          ],
                         ],
-                      ],
-                      if (onTap != null) ...[
-                        const SizedBox(width: Tokens.s),
-                        Icon(Icons.expand_more_rounded, color: fg),
+                      ),
+                      if (s != null && bowlHot) ...[
+                        const SizedBox(height: Tokens.s),
+                        _HotBowlChip(
+                          text: l10n.statusHotTemp(s.bowlTemp),
+                          surface: bg,
+                          foreground: fg,
+                          compact: true,
+                        ),
                       ],
                     ],
                   ),
@@ -159,7 +214,7 @@ class StatusBand extends StatelessWidget {
                     Icon(
                       connected
                           ? Icons.check_circle_rounded
-                          : (state == BandState.connecting
+                          : (widget.state == BandState.connecting
                                 ? Icons.sync_rounded
                                 : Icons.cancel_rounded),
                       color: fg,
@@ -193,7 +248,8 @@ class StatusBand extends StatelessWidget {
                         label: l10n.dialSpeed,
                         value: s.speedSet == 0
                             ? l10n.valueOff
-                            : (speedLabel?.call(s.speedSet) ?? '${s.speedSet}'),
+                            : (widget.speedLabel?.call(s.speedSet) ??
+                                  '${s.speedSet}'),
                         color: fg,
                       ),
                       SmoothCountdown(
@@ -216,7 +272,7 @@ class StatusBand extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (s.heating || s.hot || keepWarm) ...[
+                  if (s.heating || bowlHot || keepWarm) ...[
                     const SizedBox(height: Tokens.m),
                     Wrap(
                       spacing: Tokens.s,
@@ -234,11 +290,11 @@ class StatusBand extends StatelessWidget {
                             text: l10n.statusHeating,
                             color: fg,
                           ),
-                        if (s.hot)
-                          _Flag(
-                            icon: Icons.warning_amber_rounded,
+                        if (bowlHot)
+                          _HotBowlChip(
                             text: l10n.statusHot,
-                            color: fg,
+                            surface: bg,
+                            foreground: fg,
                           ),
                       ],
                     ),
@@ -283,7 +339,7 @@ class _Value extends StatelessWidget {
   }
 }
 
-/// Kleiner Hinweis im Band, z. B. „Heizt“ oder „Schüssel heiß“.
+/// Kleiner Hinweis im Band, z. B. „Heizt“.
 class _Flag extends StatelessWidget {
   const _Flag({required this.icon, required this.text, required this.color});
 
@@ -318,4 +374,65 @@ class _Flag extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Dezente Kennzeichnung für heiße Schüssel in warmer Akzentfarbe (kein Alarm).
+class _HotBowlChip extends StatelessWidget {
+  const _HotBowlChip({
+    required this.text,
+    required this.surface,
+    required this.foreground,
+    this.compact = false,
+  });
+
+  final String text;
+  final Color surface;
+  final Color foreground;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final darkBg =
+        ThemeData.estimateBrightnessForColor(surface) == Brightness.dark;
+    final accent = darkBg ? Tokens.glow : Tokens.accent;
+    final textStyle = compact
+        ? Theme.of(context).textTheme.bodyMedium
+        : Theme.of(context).textTheme.titleMedium;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: darkBg ? 0.16 : 0.10),
+        border: Border.all(
+          color: accent.withValues(alpha: darkBg ? 0.65 : 0.45),
+          width: 1.5,
+        ),
+        borderRadius: BorderRadius.circular(Tokens.radius),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? Tokens.s + 4 : Tokens.m,
+          vertical: compact ? 4 : Tokens.s,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.local_fire_department_outlined,
+              color: accent,
+              size: compact ? 20 : 24,
+            ),
+            const SizedBox(width: Tokens.s),
+            Flexible(
+              child: Text(
+                text,
+                style: textStyle?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

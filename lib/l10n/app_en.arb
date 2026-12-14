@@ -23,7 +23,8 @@
   "statusTarget": "Target",
   "statusHeating": "Heating",
   "statusHeatingUp": "Heating up…",
-  "statusHot": "Bowl hot – take care",
+  "statusHot": "Bowl hot",
+  "statusHotTemp": "Bowl hot · {temp} °C",
   "temperatureValue": "{value} °C",
 
   "machineTitle": "Machine",
@@ -818,6 +819,8 @@
   "setupWifiQrInvalid": "That isn't a Wi-Fi QR code. Please enter the password or scan another code.",
   "setupCameraDenied": "Camera access isn't available or allowed. Please enable it in your phone's settings, or enter the code manually.",
   "setupWpsHint": "Or connect with the WPS button on your router",
+  "setupWpsStart": "Start WPS",
+  "setupWpsStartDetail": "Then press the WPS button on your router within 2 minutes.",
   "setupWpsPress": "Press the WPS button on your router now",
   "setupWpsRemaining": "The Rührlink will wait for another {seconds} s.",
   "@setupWpsRemaining": {"placeholders": {"seconds": {"type": "int"}}},

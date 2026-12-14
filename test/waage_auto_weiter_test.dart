@@ -276,4 +276,50 @@ void main() {
     expect(find.textContaining('Maschine zeigt'), findsNothing);
     await ende(tester);
   });
+
+  testWidgets('1-Hz-Takt glättet kleine Änderungen, große Änderung wirkt sofort (feat-020)', (
+    tester,
+  ) async {
+    await starten(tester);
+    await wiegen(tester, 50);
+    expect(find.text('50 g'), findsOneWidget);
+
+    // Kleine Änderung (≤ 20 g) wartet auf den 1-Hz-Takt.
+    await wiegen(tester, 54);
+    expect(find.text('50 g'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('50 g'), findsOneWidget);
+
+    // Nach 1 s wird der geglättete Median aus [50, 54] = 52 g angezeigt.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('52 g'), findsOneWidget);
+
+    // Großer Sprung (> 20 g) aktualisiert sofort ohne auf den nächsten Takt zu warten.
+    await wiegen(tester, 90);
+    expect(find.text('90 g'), findsOneWidget);
+    await ende(tester);
+  });
+
+  testWidgets('Maschinen-Tara wird in ScaleView als 0 g übernommen (feat-020)', (
+    tester,
+  ) async {
+    await starten(tester);
+    waage.add(ScaleReading(net: 60, gross: 560, at: DateTime.now()));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('60 g'), findsOneWidget);
+
+    // Tara an der Maschine: Rohwert springt auf ~0, Brücken-Netto auf -500 g.
+    waage.add(ScaleReading(net: -500, gross: 0.4, at: DateTime.now()));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('0 g'), findsOneWidget);
+
+    // Danach wieder positiv weiterwiegen.
+    waage.add(ScaleReading(net: -460, gross: 40.4, at: DateTime.now()));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('40 g'), findsOneWidget);
+    await ende(tester);
+  });
 }
