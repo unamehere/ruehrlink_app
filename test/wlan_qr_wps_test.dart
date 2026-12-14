@@ -83,8 +83,9 @@ void main() {
 
   testWidgets('AC4: WPS-Hinweis, Taste gedrückt → weiter', (tester) async {
     await _bisPasswort(tester);
-    expect(find.text('Oder per WPS-Taste am Router verbinden'), findsOneWidget);
-    await _tippe(tester, find.text('Oder per WPS-Taste am Router verbinden'), 100);
+    expect(find.text('WPS starten'), findsOneWidget);
+    expect(find.text('Danach hast du 2 Minuten, um die WPS-Taste am Router zu drücken.'), findsOneWidget);
+    await _tippe(tester, find.text('WPS starten'), 100);
     expect(find.text('Jetzt die WPS-Taste am Router drücken'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     await tester.pump(const Duration(seconds: 1));
@@ -94,7 +95,7 @@ void main() {
 
   testWidgets('AC5: WPS-Zeit abgelaufen → Meldung, Formular bleibt', (tester) async {
     await _bisPasswort(tester, ergebnis: 'timeout');
-    await _tippe(tester, find.text('Oder per WPS-Taste am Router verbinden'), 4000);
+    await _tippe(tester, find.text('WPS starten'), 4000);
     expect(find.textContaining('keine WPS-Taste gedrückt'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     await _ende(tester);
@@ -102,14 +103,14 @@ void main() {
 
   testWidgets('AC5: mehrere Router im WPS-Modus', (tester) async {
     await _bisPasswort(tester, ergebnis: 'overlap');
-    await _tippe(tester, find.text('Oder per WPS-Taste am Router verbinden'), 4000);
+    await _tippe(tester, find.text('WPS starten'), 4000);
     expect(find.textContaining('Mehrere Router'), findsOneWidget);
     await _ende(tester);
   });
 
   testWidgets('AC6: Firmware ohne WPS → kein Hinweis', (tester) async {
     await _bisPasswort(tester, wps: null);
-    expect(find.text('Oder per WPS-Taste am Router verbinden'), findsNothing);
+    expect(find.text('WPS starten'), findsNothing);
     expect(find.byTooltip('WLAN-QR-Code scannen'), findsOneWidget);
     await _ende(tester);
   });
@@ -138,7 +139,7 @@ void main() {
     await _bisPasswort(tester);
     await _tippe(tester, find.widgetWithIcon(TextButton, Icons.arrow_back_rounded));
     expect(find.text('WLAN-QR-Code scannen'), findsOneWidget);
-    expect(find.text('Oder per WPS-Taste am Router verbinden'), findsOneWidget);
+    expect(find.text('WPS starten'), findsOneWidget);
     await _ende(tester);
   });
 }

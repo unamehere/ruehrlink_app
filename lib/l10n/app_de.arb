@@ -107,6 +107,8 @@
   "setupWifiQrInvalid": "Das ist kein WLAN-QR-Code. Passwort bitte eintippen oder einen anderen Code scannen.",
   "setupCameraDenied": "Die Kamera ist nicht verfügbar oder nicht erlaubt. Bitte in den Einstellungen des Handys erlauben – oder den Code eintippen.",
   "setupWpsHint": "Oder per WPS-Taste am Router verbinden",
+  "setupWpsStart": "WPS starten",
+  "setupWpsStartDetail": "Danach hast du 2 Minuten, um die WPS-Taste am Router zu drücken.",
   "setupWpsPress": "Jetzt die WPS-Taste am Router drücken",
   "setupWpsRemaining": "Der Rührlink wartet noch {seconds} s.",
   "@setupWpsRemaining": {"placeholders": {"seconds": {"type": "int"}}},
