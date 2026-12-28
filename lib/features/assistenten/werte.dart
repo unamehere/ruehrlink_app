@@ -242,6 +242,41 @@ abstract final class SchokoladeWerte {
 }
 
 // ---------------------------------------------------------------------------
+// Milchreis
+
+abstract final class MilchreisWerte {
+  /// Verhältnis, Temperatur, Zeit, Stufe und Werkzeug aus einem Rezept für genau diese Maschine.
+  /// Quelle: Anleitung S. 57 „Reispudding“ (150 g Rundkornreis, 1 l Vollmilch, 75 g Zucker, 95 °C,
+  /// 1 h 15, Rührintervall 2, Flexi-Rührelement; Stufe und Werkzeug stehen nur als Symbol im PDF).
+  /// Geschmack und Konsistenz: vorläufig, an der Maschine prüfen.
+  static const milchMlJeG = 1000 / 150;
+  static const zuckerGJeG = 75 / 150;
+  static const temperatur = 95;
+  static const stufe = StufeRef.intervall('2');
+
+  /// Unabhängig von der Menge: Die Maschine zählt erst herunter, wenn die Temperatur erreicht ist –
+  /// mehr Milch verlängert also nur das Aufheizen.
+  static const zeitS = 75 * 60;
+
+  /// Darunter bedeckt die Milch den Schüsselboden kaum. Schätzung.
+  static const minReisG = 75;
+
+  /// 300 g Reis brauchen 2 l Milch. Höchstmenge beim Kochen sind 3 l (Anleitung Z. 3791); der Abstand
+  /// zum Rand ist Schätzung.
+  static const maxReisG = 300;
+
+  /// Was der Assistent überhaupt annimmt (Vertippen, leere Schüssel).
+  static const eingabeMinG = 20;
+  static const eingabeMaxG = 1000;
+
+  /// Typische Mengen; die erste ist die Bezugsmenge.
+  static const mengenG = [150, 75, 225, 300];
+
+  /// 150 g ergeben etwa 4 Portionen. Schätzung.
+  static const reisJePortionG = 37.5;
+}
+
+// ---------------------------------------------------------------------------
 // B5: Temperatur-Schnellwahl im manuellen Modus
 
 /// Richtwerte als Schnellwahl. Quelle: Anleitung Z. 4104–4114 (bei Spannen die Mitte bzw. untere Grenze).

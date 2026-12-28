@@ -187,6 +187,39 @@ AssistentPlan schokoladePlan({required Schokolade sorte, required int g}) {
   );
 }
 
+/// Milchreis: Milch und Zucker im festen Verhältnis zum Reis, Garzeit unabhängig von der Menge.
+AssistentPlan milchreisPlan({required int reisG}) => AssistentPlan(
+  zutaten: [
+    ZutatMenge(Zutat.reis, reisG.toDouble(), Einheit.g),
+    ZutatMenge(
+      Zutat.milch,
+      _runde(reisG * MilchreisWerte.milchMlJeG, 10),
+      Einheit.ml,
+    ),
+    ZutatMenge(
+      Zutat.zucker,
+      _runde(reisG * MilchreisWerte.zuckerGJeG, 1),
+      Einheit.g,
+    ),
+    const ZutatMenge(Zutat.prisesalz, 1, Einheit.prise),
+  ],
+  werkzeug: Werkzeug.flexi,
+  schritte: const [
+    PlanSchritt(
+      SchrittArt.garen,
+      MilchreisWerte.stufe,
+      MilchreisWerte.zeitS,
+      temperatur: MilchreisWerte.temperatur,
+    ),
+  ],
+  hinweise: [
+    if (reisG < MilchreisWerte.minReisG) Hinweis.wenigReis,
+    if (reisG > MilchreisWerte.maxReisG) Hinweis.vielReis,
+    Hinweis.dicktNach,
+    Hinweis.spritzschutz,
+  ],
+);
+
 double _runde(double x, double auf) => (x / auf).round() * auf;
 
 /// Hefe auf 0,5 g, mindestens 0,5 g.

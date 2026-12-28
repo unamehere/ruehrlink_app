@@ -24,6 +24,7 @@ import 'features/mehr/sicherung_page.dart';
 import 'features/mehr/verbindung_page.dart';
 import 'features/rezepte/kochmodus_page.dart';
 import 'features/rezepte/recipe_editor_page.dart';
+import 'features/rezepte/recipe_library.dart';
 import 'features/rezepte/recipe_page.dart';
 import 'features/rezepte/rezept_teilen.dart';
 import 'features/rezepte/rezept_vorschau_page.dart';
@@ -195,6 +196,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                           id: state.pathParameters['id']!,
                           servings: int.tryParse(
                             state.uri.queryParameters['portionen'] ?? '',
+                          ),
+                          faktor: faktorAusText(
+                            state.uri.queryParameters['faktor'],
                           ),
                         ),
                       ),

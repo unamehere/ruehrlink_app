@@ -17,6 +17,9 @@ import '../../ui/werkzeug.dart';
 import '../../ui/widgets/speed_slider.dart';
 import '../kochen/programs.dart';
 import '../rezepte/recipe_library.dart';
+import '../rezepte/wiege_sequenz.dart';
+import '../waage/menge_erfassen.dart';
+import '../waage/scale_sheet.dart';
 import 'als_rezept.dart';
 import 'assistent.dart';
 import 'katalog.dart';
@@ -38,6 +41,15 @@ class _AssistentPageState extends ConsumerState<AssistentPage> {
   int _seite = 0;
   bool _startet = false;
 
+  /// Zutaten einwiegen (nur mit [Assistent.ausgangsZutat]): gerade offen, abgehakte und gezeigte
+  /// Zutat als Index in [_zuWiegen].
+  bool _wiegt = false;
+  final _drin = <int>{};
+  int _aktuell = 0;
+
+  /// Die Ausgangszutat liegt schon in der Schüssel (gewogen, nicht eingetippt).
+  bool _ausgangDrin = false;
+
   Assistent get _as => widget.assistent;
   bool get _ergebnis => _seite >= _as.fragen.length;
 
@@ -46,8 +58,36 @@ class _AssistentPageState extends ConsumerState<AssistentPage> {
     _seite++;
   });
 
+  /// Menge aus einer [WiegeFrage]. Eine neue Menge heißt: noch einmal einwiegen.
+  void _menge(WiegeFrage f, int gramm, {required bool gewogen}) {
+    if (gewogen || _antworten[f.id] != gramm) {
+      _ausgangDrin = gewogen;
+      _drin.clear();
+      _aktuell = 0;
+    }
+    _waehle(f, gramm);
+  }
+
+  /// Was noch in die Schüssel muss: alles außer der schon eingewogenen Ausgangszutat.
+  List<Ingredient> _zuWiegen(AppLocalizations l10n) => [
+    for (final z in _as.plan(_antworten).zutaten)
+      if (!(_ausgangDrin && z.zutat == _as.ausgangsZutat))
+        zutatAlsIngredient(l10n, z),
+  ];
+
+  /// Nächste offene Zutat nach [i] (ringsum), `null` = keine mehr.
+  int? _naechste(int i, int n) {
+    for (var k = 1; k < n; k++) {
+      final j = (i + k) % n;
+      if (!_drin.contains(j)) return j;
+    }
+    return null;
+  }
+
   void _zurueck() {
-    if (_seite == 0) {
+    if (_wiegt) {
+      setState(() => _wiegt = false);
+    } else if (_seite == 0) {
       Navigator.of(context).pop();
     } else {
       setState(() => _seite--);
@@ -90,8 +130,12 @@ class _AssistentPageState extends ConsumerState<AssistentPage> {
         body: AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
           child: KeyedSubtree(
-            key: ValueKey(_seite),
-            child: _ergebnis ? _buildErgebnis(context) : _buildFrage(context),
+            key: ValueKey((_seite, _wiegt)),
+            child: _wiegt
+                ? _buildEinwiegen(context)
+                : _ergebnis
+                ? _buildErgebnis(context)
+                : _buildFrage(context),
           ),
         ),
       ),
@@ -105,6 +149,19 @@ class _AssistentPageState extends ConsumerState<AssistentPage> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final f = _as.fragen[_seite];
+    if (f is WiegeFrage) {
+      return MengeErfassenSeite(
+        titel: f.titel(l10n),
+        detail: f.detail?.call(l10n),
+        einheit: 'g',
+        grammJeEinheit: 1,
+        min: f.minG.toDouble(),
+        max: f.maxG.toDouble(),
+        vorher: (_antworten[f.id] as int?)?.toDouble(),
+        onFertig: (m, {required gewogen}) =>
+            _menge(f, m.round(), gewogen: gewogen),
+      );
+    }
     final optionen = f.optionen(_antworten);
     final gewaehlt = _antworten[f.id] ?? f.standard(_antworten);
     return AdaptivePage(
@@ -152,6 +209,50 @@ class _AssistentPageState extends ConsumerState<AssistentPage> {
   }
 
   // -------------------------------------------------------------------------
+  // Zutaten einwiegen
+
+  Widget _buildEinwiegen(BuildContext context) {
+    final l10n = context.l10n;
+    final zutaten = _zuWiegen(l10n);
+    final n = zutaten.length;
+    final naechste = _naechste(_aktuell, n);
+    final autoWeiter = ref.watch(weighAutoNextProvider) && naechste != null;
+    return AdaptivePage(
+      primary: WiegeSequenz(
+        ingredients: zutaten,
+        current: _aktuell,
+        done: _drin,
+        onReached: (i) => setState(() => _drin.add(i)),
+        onSettled: autoWeiter
+            ? (i) => setState(() {
+                _drin.add(i);
+                _aktuell = _naechste(i, n) ?? i;
+              })
+            : null,
+        onSelect: (i) => setState(() => _aktuell = i),
+        onToggle: (i) =>
+            setState(() => _drin.contains(i) ? _drin.remove(i) : _drin.add(i)),
+      ),
+      bottom: BigButton(
+        label: naechste == null
+            ? l10n.asWeighDone
+            : l10n.cookWeighNextNamed(weighText(l10n, zutaten[naechste])),
+        icon: naechste == null
+            ? Icons.check_circle_rounded
+            : Icons.arrow_forward_rounded,
+        onPressed: () => setState(() {
+          _drin.add(_aktuell);
+          if (naechste == null) {
+            _wiegt = false;
+          } else {
+            _aktuell = naechste;
+          }
+        }),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
   // Ergebnis
 
   Widget _buildErgebnis(BuildContext context) {
@@ -169,6 +270,10 @@ class _AssistentPageState extends ConsumerState<AssistentPage> {
       for (final h in plan.hinweise)
         if (zeigeHinweis(h, sicherheit)) h,
     ];
+
+    // Erst einwiegen anbieten; „Starten“ bleibt frei (z. B. mit dem Messbecher abgemessen).
+    final einwiegen =
+        _as.ausgangsZutat != null && _drin.length < _zuWiegen(l10n).length;
 
     final ueberschrift = TextStyle(
       fontSize: theme.textTheme.titleLarge?.fontSize,
@@ -311,11 +416,26 @@ class _AssistentPageState extends ConsumerState<AssistentPage> {
     return AdaptivePage(
       primary: links,
       secondary: rechts,
-      bottom: BigButton(
-        label: l10n.asStart,
-        icon: Icons.play_arrow_rounded,
-        busy: _startet,
-        onPressed: program == null || busy ? null : () => _starte(program),
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (einwiegen) ...[
+            BigButton(
+              label: l10n.asWeighIngredients,
+              icon: Icons.scale_rounded,
+              onPressed: () => setState(() => _wiegt = true),
+            ),
+            const SizedBox(height: Tokens.s),
+          ],
+          BigButton(
+            label: l10n.asStart,
+            icon: Icons.play_arrow_rounded,
+            kind: einwiegen ? BigButtonKind.secondary : BigButtonKind.primary,
+            busy: _startet,
+            onPressed: program == null || busy ? null : () => _starte(program),
+          ),
+        ],
       ),
     );
   }
@@ -385,6 +505,7 @@ class _AssistentPageState extends ConsumerState<AssistentPage> {
 
   String _antwortText(AppLocalizations l10n, Frage f) {
     final wert = _antworten[f.id] ?? f.standard(_antworten);
+    if (f is WiegeFrage) return l10n.asGrams(wert as int);
     for (final o in f.optionen(_antworten)) {
       if (o.wert == wert) return o.text(l10n);
     }
