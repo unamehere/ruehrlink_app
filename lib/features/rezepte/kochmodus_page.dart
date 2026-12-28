@@ -26,7 +26,7 @@ import '../kochen/programs.dart';
 import '../maschine/bowl_setting.dart';
 import '../waage/scale_sheet.dart';
 import 'recipe_library.dart';
-import 'weigh_step_slot.dart';
+import 'wiege_sequenz.dart';
 
 /// Kochmodus: ein Schritt pro Bildschirm, große Knöpfe, „Weiter“.
 ///
@@ -40,12 +40,20 @@ import 'weigh_step_slot.dart';
 /// einem Schritt mit offenen Zutaten wegwischt, sieht oben dezent „Schritt 2: 2 Zutaten offen“,
 /// zurück geht es mit der ersten offenen Zutat weiter.
 class KochmodusPage extends ConsumerStatefulWidget {
-  const KochmodusPage({super.key, required this.id, this.servings});
+  const KochmodusPage({
+    super.key,
+    required this.id,
+    this.servings,
+    this.faktor,
+  });
 
   final String id;
 
   /// Portionen von der Rezeptseite; `null` = wie im Rezept.
   final int? servings;
+
+  /// Mengenfaktor, wenn nach einer vorhandenen Zutat umgerechnet wurde; geht vor [servings].
+  final double? faktor;
 
   @override
   ConsumerState<KochmodusPage> createState() => _KochmodusPageState();
@@ -211,7 +219,7 @@ class _KochmodusPageState extends ConsumerState<KochmodusPage> {
     }
     final base = recipe.servings < 1 ? 1 : recipe.servings;
     final servings = widget.servings ?? base;
-    final factor = servings / base;
+    final factor = widget.faktor ?? servings / base;
     // Seiten: Bereitstellen, je Schritt ggf. erst „Werkzeug wechseln“, dann der Schritt, Fertig.
     final pages = <_Seite>[
       const _Seite.bereitstellen(),
@@ -694,7 +702,7 @@ class _PreparePage extends StatelessWidget {
           Text(l10n.cookPrepare, style: theme.textTheme.headlineMedium),
           const SizedBox(height: Tokens.s),
           Text(
-            l10n.recipeServings((recipe.servings * factor).round()),
+            portionenText(l10n, recipe.servings, factor),
             style: theme.textTheme.titleMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -827,7 +835,7 @@ class _StepPage extends StatelessWidget {
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _WeighSequence(
+              WiegeSequenz(
                 ingredients: toWeigh,
                 current: weighIndex,
                 done: weighDone,
@@ -910,149 +918,6 @@ class _StepPage extends StatelessWidget {
 List<Ingredient> zuWiegen(RecipeStep step, double factor) => [
   for (final i in step.ingredients) i.scaled(factor),
 ];
-
-/// Waage für alle Wiegezutaten eines Schritts, eine nach der anderen: „Zutat 2 von 4“, die Waage
-/// für die gezeigte Zutat (Key = Index → eigene Tara) und eine kleine Liste mit Haken. Weiter
-/// geht es über den Hauptknopf der Seite; Antippen in der Liste springt zu einer Zutat.
-class _WeighSequence extends StatelessWidget {
-  const _WeighSequence({
-    required this.ingredients,
-    required this.current,
-    required this.done,
-    required this.onReached,
-    this.onSettled,
-    required this.onSelect,
-    required this.onToggle,
-  });
-
-  final List<Ingredient> ingredients;
-  final int current;
-  final Set<int> done;
-  final ValueChanged<int> onReached;
-  final ValueChanged<int>? onSettled;
-  final ValueChanged<int> onSelect;
-
-  /// Haken von Hand setzen/wegnehmen (z. B. ohne Waage abgewogen).
-  final ValueChanged<int> onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final n = ingredients.length;
-    final alle = List.generate(n, done.contains).every((d) => d);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (n > 1)
-          // ‹ Zutat 2 von 4 › – vor und zurück, auch zu schon gewogenen Zutaten.
-          Padding(
-            padding: const EdgeInsets.only(bottom: Tokens.s),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: l10n.cookWeighPrev,
-                  icon: const Icon(Icons.chevron_left_rounded),
-                  onPressed: current > 0 ? () => onSelect(current - 1) : null,
-                ),
-                Flexible(
-                  child: Text(
-                    l10n.cookWeighProgress(current + 1, n),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: l10n.cookWeighNext,
-                  icon: const Icon(Icons.chevron_right_rounded),
-                  onPressed: current < n - 1
-                      ? () => onSelect(current + 1)
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        if (ingredients[current].grams != null)
-          WeighStepSlot(
-            key: ValueKey(current),
-            ingredient: ingredients[current],
-            onReached: () => onReached(current),
-            onSettled: onSettled == null ? null : () => onSettled!(current),
-          )
-        else
-          _AddCard(
-            key: ValueKey(current),
-            ingredient: ingredients[current],
-            done: done.contains(current),
-          ),
-        if (n > 1) ...[
-          const SizedBox(height: Tokens.s),
-          for (final (i, z) in ingredients.indexed)
-            InkWell(
-              borderRadius: BorderRadius.circular(Tokens.radius),
-              onTap: i == current ? null : () => onSelect(i),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
-                child: Row(
-                  children: [
-                    // Antippen = abhaken / wieder offen (eigene, große Tippfläche).
-                    Semantics(
-                      checked: done.contains(i),
-                      child: InkResponse(
-                        radius: 24,
-                        onTap: () => onToggle(i),
-                        child: Tooltip(
-                          message: done.contains(i)
-                              ? l10n.cookWeighUntick
-                              : l10n.cookWeighTick,
-                          child: SizedBox.square(
-                            dimension: 40,
-                            child: Icon(
-                              done.contains(i)
-                                  ? Icons.check_circle_rounded
-                                  : Icons.radio_button_unchecked_rounded,
-                              size: 26,
-                              color: done.contains(i)
-                                  ? const Color(0xFF2E7D32)
-                                  : i == current
-                                  ? Tokens.glow
-                                  : scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: Tokens.s),
-                    Expanded(
-                      child: Text(
-                        weighText(context.l10n, z),
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: i == current ? FontWeight.w600 : null,
-                          color: i == current ? null : scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          if (alle) ...[
-            const SizedBox(height: Tokens.s),
-            Text(
-              l10n.cookWeighAllDone,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-          ],
-        ],
-      ],
-    );
-  }
-}
 
 class _StepPhoto extends ConsumerWidget {
   const _StepPhoto({required this.sha});
@@ -1556,64 +1421,6 @@ Program einzelschrittProgramm(Recipe recipe, RecipeStep step) => Program(
       ProgramStep(settings: p, label: fitUtf8(step.text, 31)),
   ],
 );
-
-/// Zutat ohne Waage („2 Eier“, „1 Prise Salz“): groß anzeigen, abgehakt wird mit dem Hauptknopf
-/// oder dem Kreis in der Liste.
-class _AddCard extends StatelessWidget {
-  const _AddCard({super.key, required this.ingredient, required this.done});
-
-  final Ingredient ingredient;
-  final bool done;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Tokens.l),
-        child: Column(
-          children: [
-            Stack(
-              alignment: Alignment.bottomRight,
-              children: [
-                if (ZutatIcons.forName(ingredient.name) != null)
-                  ZutatIcon(ingredient.name, size: 96)
-                else
-                  Icon(
-                    Icons.add_circle_outline_rounded,
-                    size: 80,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                if (done)
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    size: 36,
-                    color: Color(0xFF2E7D32),
-                  ),
-              ],
-            ),
-            const SizedBox(height: Tokens.m),
-            Text(
-              l10n.cookAddTarget(ingredientText(context.l10n, ingredient, 1)),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: Tokens.s),
-            Text(
-              l10n.cookAddHint,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// Stufe in der Phasenzeile: „Stufe 3“, aber „Stufe aus“ / „Speed off“.
 String _stufeKlein(AppLocalizations l10n, ApplianceCaps? caps, int v) {

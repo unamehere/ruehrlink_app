@@ -49,6 +49,7 @@ enum SchrittArt {
   anschlagen,
   schlagen,
   schmelzen,
+  garen,
 }
 
 /// Ein Schritt des Ablaufs, noch geräteneutral.
@@ -92,6 +93,9 @@ enum Zutat {
   prisesalz,
   sahne,
   schokolade,
+  reis,
+  milch,
+  zucker,
 }
 
 enum Einheit { g, ml, stueck, prise }
@@ -123,6 +127,10 @@ enum Hinweis {
   fettfrei,
   lieberKuerzer,
   schokoladeHacken,
+  // Reismengen ohne Sicherheits-Kennung: Sie sagen, ob es klappt, und bleiben immer sichtbar.
+  wenigReis,
+  vielReis,
+  dicktNach,
   warmhalten(sicherheit: true),
   spritzschutz(sicherheit: true);
 
@@ -192,6 +200,24 @@ class Frage {
   final Object Function(Antworten a) standard;
 }
 
+/// Frage nach einer Menge in Gramm, die der Koch einfach in die Schüssel füllt (oder eintippt).
+/// Die Antwort ist ein `int`; [optionen] sind nur typische Mengen.
+class WiegeFrage extends Frage {
+  const WiegeFrage({
+    required super.id,
+    required super.titel,
+    required super.optionen,
+    required super.standard,
+    required this.minG,
+    required this.maxG,
+    super.detail,
+  });
+
+  /// Kleinste und größte Menge, die angenommen wird.
+  final int minG;
+  final int maxG;
+}
+
 /// Ein Assistent: Fragen → [plan].
 abstract class Assistent {
   const Assistent();
@@ -201,6 +227,10 @@ abstract class Assistent {
   String untertitel(AppLocalizations l10n);
   String get bild;
   List<Frage> get fragen;
+
+  /// Zutat, mit der der Koch anfängt und nach der alles andere gerechnet wird (zu einer
+  /// [WiegeFrage]); `null` = der Assistent fragt die Menge ab.
+  Zutat? get ausgangsZutat => null;
 
   /// Name des Programms auf der Brücke (kurz, z. B. „Pizzateig für 4“).
   String programmName(AppLocalizations l10n, Antworten a);
@@ -282,6 +312,7 @@ String schrittLabel(AppLocalizations l10n, SchrittArt art) => switch (art) {
   SchrittArt.anschlagen => l10n.asStepStartWhip,
   SchrittArt.schlagen => l10n.asStepWhip,
   SchrittArt.schmelzen => l10n.asStepMelt,
+  SchrittArt.garen => l10n.asStepSimmer,
 };
 
 /// Auf [schritt] Sekunden runden, mindestens [schritt].

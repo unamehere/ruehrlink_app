@@ -542,6 +542,20 @@ String fitUtf8(String s, int maxBytes) {
 double scaleAmount(double amount, int base, int servings) =>
     base <= 0 ? amount : amount * servings / base;
 
+/// Mengenfaktor aus der Adresse (`?faktor=0.7`); `null` bei fehlendem oder unbrauchbarem Wert.
+double? faktorAusText(String? s) {
+  final f = double.tryParse(s ?? '');
+  return f != null && f.isFinite && f > 0 ? f : null;
+}
+
+/// „4 Portionen“; ergibt der Faktor keine ganze Zahl, „≈ 3 Portionen“ (mindestens 1).
+String portionenText(AppLocalizations l10n, int base, double factor) {
+  final genau = (base < 1 ? 1 : base) * factor;
+  final n = genau.round() < 1 ? 1 : genau.round();
+  final text = l10n.recipeServings(n);
+  return (genau - n).abs() < 0.01 ? text : '≈ $text';
+}
+
 /// Menge lesbar runden: ab 100 auf 5, ab 10 auf ganze, darunter auf eine Nachkommastelle.
 /// `0` = ohne Mengenangabe → leer.
 /// Dezimalzeichen nach [sprache] (`de`: Komma).

@@ -9,6 +9,11 @@ Die Firmware der Box hat ein eigenes Changelog (`ruehrlink_esp/CHANGELOG.md`).
 
 ### Neu
 
+- **Milchreis-Assistent mit „Waage zuerst“:** Reis in die Schüssel füllen, OK tippen – Milch, Zucker und Salz werden
+  passend dazu berechnet und lassen sich nacheinander einwiegen. Ohne Waage kann man die Reismenge eintippen.
+- **Rezepte nach vorhandener Zutat umrechnen:** Auf der Rezeptseite eine Zutat wählen und wiegen oder eintippen, wie
+  viel davon da ist („350 g Mehl“, „3 Eier“). Alle Mengen passen sich an, auch im Kochmodus; Zeiten und
+  Temperaturen bleiben wie im Rezept.
 - Heiße Schüssel: Meldet die Maschine „heiß“ oder hat die Schüssel 50 °C und mehr, zeigt der Maschinen-Kopf dezent
   ein kleines Symbol mit „Schüssel heiß“ – auch wenn gerade nichts läuft. Es verschwindet unter 45 °C.
 - Temperatur-Schnellwahl: „Aus“ (nicht heizen) steht jetzt als erste Option zur Wahl.

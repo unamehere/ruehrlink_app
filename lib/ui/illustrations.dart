@@ -128,6 +128,7 @@ abstract final class Illustrations {
     ('kuchen', 'shortcake'),
     ('torte', 'shortcake'),
     ('sahne', 'glass_of_milk'),
+    ('milchreis', 'cooked_rice'), // vor „milch“
     ('milch', 'glass_of_milk'),
     ('joghurt', 'glass_of_milk'),
     ('quark', 'glass_of_milk'),

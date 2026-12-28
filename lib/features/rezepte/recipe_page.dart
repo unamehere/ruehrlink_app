@@ -12,6 +12,7 @@ import '../../ui/werkzeug.dart';
 import '../../ui/widgets/big_button.dart';
 import '../../ui/zutat_icons.dart';
 import '../kochen/programs.dart';
+import 'ausgangsmenge.dart';
 import 'recipe_library.dart';
 import 'recipe_widgets.dart';
 import 'rezept_teilen.dart';
@@ -30,6 +31,9 @@ class RecipePage extends ConsumerStatefulWidget {
 class _RecipePageState extends ConsumerState<RecipePage> {
   int? _servings;
 
+  /// Nach einer vorhandenen Zutat umgerechnet; geht vor [_servings].
+  Ausgangsmenge? _ausgang;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -38,7 +42,7 @@ class _RecipePageState extends ConsumerState<RecipePage> {
     if (recipe == null) return _RecipeMissing(id: widget.id);
     final base = recipe.servings < 1 ? 1 : recipe.servings;
     final servings = _servings ?? base;
-    final factor = servings / base;
+    final factor = _ausgang?.faktor ?? servings / base;
     final caps = ref.watch(bridgeInfoProvider).value?.readyCaps;
     final programs = ref.watch(bridgeProgramsProvider).value ?? const [];
     final mitIcons = ZutatIcon.irgendeins(
@@ -73,10 +77,23 @@ class _RecipePageState extends ConsumerState<RecipePage> {
           ),
         ],
         const SizedBox(height: Tokens.l),
-        _ServingsStepper(
-          servings: servings,
-          onChanged: (v) => setState(() => _servings = v),
-        ),
+        if (_ausgang case final a?)
+          _AusgangKarte(
+            text: a.text(l10n),
+            portionen: portionenText(l10n, base, factor),
+            onZurueck: () => setState(() => _ausgang = null),
+          )
+        else
+          _ServingsStepper(
+            servings: servings,
+            onChanged: (v) => setState(() => _servings = v),
+          ),
+        if (recipe.ingredients.any((i) => i.amount > 0))
+          TextButton.icon(
+            onPressed: () => _umrechnen(recipe),
+            icon: const Icon(Icons.scale_rounded),
+            label: Text(l10n.recipeByIngredient),
+          ),
         const SizedBox(height: Tokens.l),
         Text(l10n.recipeIngredients, style: theme.textTheme.headlineSmall),
         const SizedBox(height: Tokens.s),
@@ -233,11 +250,21 @@ class _RecipePageState extends ConsumerState<RecipePage> {
                 label: l10n.recipeCook,
                 icon: Icons.play_arrow_rounded,
                 onPressed: () => context.go(
-                  '/rezepte/${recipe.id}/kochen?portionen=$servings',
+                  '/rezepte/${recipe.id}/kochen?'
+                  '${_ausgang == null ? 'portionen=$servings' : 'faktor=$factor'}',
                 ),
               ),
       ),
     );
+  }
+
+  Future<void> _umrechnen(Recipe recipe) async {
+    final a = await Navigator.of(context).push(
+      MaterialPageRoute<Ausgangsmenge>(
+        builder: (_) => AusgangsmengePage(zutaten: recipe.ingredients),
+      ),
+    );
+    if (a != null && mounted) setState(() => _ausgang = a);
   }
 
   Future<void> _share(BuildContext button, Recipe recipe) async {
@@ -307,6 +334,51 @@ class _RecipePageState extends ConsumerState<RecipePage> {
           ],
         ),
       );
+}
+
+/// „Gerechnet für 350 g Mehl · ≈ 3 Portionen“ mit ✕ zurück zu den Portionen.
+class _AusgangKarte extends StatelessWidget {
+  const _AusgangKarte({
+    required this.text,
+    required this.portionen,
+    required this.onZurueck,
+  });
+
+  final String text;
+  final String portionen;
+  final VoidCallback onZurueck;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.recipeByIngredientActive(text),
+                style: theme.textTheme.titleLarge,
+              ),
+              Text(
+                portionen,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        IconButton.filledTonal(
+          tooltip: l10n.recipeByIngredientReset,
+          onPressed: onZurueck,
+          icon: const Icon(Icons.close_rounded),
+        ),
+      ],
+    );
+  }
 }
 
 /// Große −/+ Knöpfe für die Portionen (auch mit nassen Händen gut zu treffen).

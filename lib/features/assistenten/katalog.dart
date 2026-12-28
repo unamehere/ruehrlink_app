@@ -11,6 +11,7 @@ const List<Assistent> alleAssistenten = [
   EischneeAssistent(),
   SahneAssistent(),
   SchokoladeAssistent(),
+  MilchreisAssistent(),
 ];
 
 Assistent? assistentMitId(String id) {
@@ -65,6 +66,9 @@ String zutatName(AppLocalizations l10n, ZutatMenge z) => switch (z.zutat) {
     z.sorte is Schokolade
         ? schokoladeName(l10n, z.sorte! as Schokolade)
         : l10n.asIngChocolate,
+  Zutat.reis => l10n.asIngRice,
+  Zutat.milch => l10n.asIngMilk,
+  Zutat.zucker => l10n.asIngSugar,
 };
 
 String mengeText(AppLocalizations l10n, ZutatMenge z) {
@@ -91,6 +95,9 @@ String hinweisText(AppLocalizations l10n, Hinweis h) => switch (h) {
   Hinweis.schokoladeHacken => l10n.asHintChopChocolate,
   Hinweis.warmhalten => l10n.asHintKeepWarm,
   Hinweis.spritzschutz => l10n.asHintSplashGuard,
+  Hinweis.wenigReis => l10n.asHintLittleRice(MilchreisWerte.minReisG),
+  Hinweis.vielReis => l10n.asHintMuchRice(MilchreisWerte.maxReisG),
+  Hinweis.dicktNach => l10n.asHintThickens,
 };
 
 // ---------------------------------------------------------------------------
@@ -455,4 +462,54 @@ class SchokoladeAssistent extends Assistent {
     sorte: wert<Schokolade>(a, 'sorte'),
     g: wert<int>(a, 'menge'),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Milchreis („Waage zuerst“)
+
+class MilchreisAssistent extends Assistent {
+  const MilchreisAssistent();
+
+  @override
+  String get id => 'milchreis';
+  @override
+  String titel(AppLocalizations l10n) => l10n.asRiceTitle;
+  @override
+  String untertitel(AppLocalizations l10n) => l10n.asRiceSub;
+  @override
+  String get bild => Illustrations.forName('milchreis') ?? Illustrations.bowl;
+
+  @override
+  Zutat get ausgangsZutat => Zutat.reis;
+
+  @override
+  List<Frage> get fragen => [
+    WiegeFrage(
+      id: 'reis',
+      titel: (l) => l.asQRiceAmount,
+      detail: (l) => l.asQRiceAmountDetail,
+      minG: MilchreisWerte.eingabeMinG,
+      maxG: MilchreisWerte.eingabeMaxG,
+      optionen: (_) => [
+        for (final g in MilchreisWerte.mengenG) Option(g, (l) => l.asGrams(g)),
+      ],
+      standard: (_) => MilchreisWerte.mengenG.first,
+    ),
+  ];
+
+  @override
+  String programmName(AppLocalizations l10n, Antworten a) =>
+      l10n.asRiceName(wert<int>(a, 'reis'));
+
+  @override
+  String rezeptTitel(AppLocalizations l10n) => l10n.asSaveTitleRice;
+
+  @override
+  int portionen(Antworten a) {
+    final n = (wert<int>(a, 'reis') / MilchreisWerte.reisJePortionG).round();
+    return n < 1 ? 1 : n;
+  }
+
+  @override
+  AssistentPlan plan(Antworten a) => milchreisPlan(reisG: wert<int>(a, 'reis'));
 }

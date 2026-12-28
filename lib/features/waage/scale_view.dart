@@ -33,6 +33,7 @@ class ScaleView extends ConsumerStatefulWidget {
     this.autoTare = false,
     this.onReached,
     this.onSettled,
+    this.onNet,
   });
 
   /// Beim ersten Messwert einmal Tara setzen (Kochmodus: jede Zutat für sich wiegen).
@@ -46,6 +47,10 @@ class ScaleView extends ConsumerStatefulWidget {
   /// Zutat“). Ändert sich das Gewicht oder verlässt es den Bereich, beginnt die Zeit neu;
   /// „Hier bleiben“ bricht ab.
   final VoidCallback? onSettled;
+
+  /// Angezeigtes Gewicht nach Tara bei jeder Änderung; `null`, solange kein gültiger Wert da ist
+  /// (keine Verbindung, Tara läuft oder ist fehlgeschlagen).
+  final ValueChanged<double?>? onNet;
 
   /// Zielmenge in Gramm (`null` = einfach wiegen).
   final double? target;
@@ -79,6 +84,7 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
   bool _stay = false;
   bool _showGross = false;
   ScaleZone? _lastZone;
+  double? _gemeldet;
 
   DateTime _smootherNow() => _clockOrigin.add(scaleUpdateInterval * _ticks);
 
@@ -231,6 +237,14 @@ class _ScaleViewState extends ConsumerState<ScaleView> {
     // Erst nach erfolgreicher Auto-Tara und frischem Messwert bewerten, sonst zählt der Schüsselinhalt mit.
     final tareReady =
         !widget.autoTare || !canTare || _autoTarePhase == _AutoTarePhase.ready;
+    final gueltig = tareReady && !_taring ? net : null;
+    if (widget.onNet != null && gueltig != _gemeldet) {
+      _gemeldet = gueltig;
+      // nach dem Bauen: der Empfänger darf setState aufrufen
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onNet?.call(gueltig);
+      });
+    }
     final zone = net != null && target != null && tareReady
         ? scaleZone(net, target)
         : null;
